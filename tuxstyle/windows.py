@@ -82,7 +82,8 @@ FULL = {"pills": ('<rect x="4" y="18" width="56" height="28" rx="14" fill="%s"/>
 
 def _sign(kind, colour, width, scale=1, opacity=1):
     place = f' transform="translate({32 - 32 * scale:g} {32 - 32 * scale:g}) scale({scale:g})"' if scale != 1 else ""
-    return f'<path d="{SIGNS[kind]}" fill="none" stroke="{colour}"{f" stroke-opacity=\"{opacity:g}\"" if opacity != 1 else ""} stroke-width="{width:g}" stroke-linecap="round" stroke-linejoin="round"{place}/>'
+    faded = f' stroke-opacity="{opacity:g}"' if opacity != 1 else ""
+    return f'<path d="{SIGNS[kind]}" fill="none" stroke="{colour}"{faded} stroke-width="{width:g}" stroke-linecap="round" stroke-linejoin="round"{place}/>'
 
 
 def button(kind, style, colour, text, state="active", tinted=False, own=None):
@@ -217,7 +218,8 @@ def sheet(paper, title, frame, buttons, colour, tinted, light, rest="", rim=None
             full = chosen == "solid" or chosen in FULL
             ground = colour if full else {"rings": "transparent", "glass": f"alpha({colour}, .3)"}.get(chosen, ground)
             sign = mark or (ink(colour) if full else colour if buttons == "tiles" or name in own else text)
-            shape = f"background-image: none; background-color: {ground}; color: {sign}; {line} border-radius: {99 if chosen in ("rings", "pills", "glass") else 2 if chosen == "squares" else 9}px; min-width: 22px; min-height: 22px; padding: 0; box-shadow: none;"
+            round_ = 99 if chosen in ("rings", "pills", "glass") else 2 if chosen == "squares" else 9
+            shape = f"background-image: none; background-color: {ground}; color: {sign}; {line} border-radius: {round_}px; min-width: 22px; min-height: 22px; padding: 0; box-shadow: none;"
             lit = f"background-color: {hover}; color: {ink(hover)};"
             out.append(f"{old} {{ {shape} margin: 0 3px; }}\n{old}:hover {{ {lit} }}\n{new}, {new}:hover {{ {bare} padding: 5px 0; margin: 0 3px; }}\n{new} > image {{ {shape} margin: 0; -gtk-icon-size: 14px; }}\n{new}:hover > image {{ {lit} }}")
         if b_o is not None and b_o < 100:

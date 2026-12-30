@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.0 (2026-12-30)
+## 0.6.1 (2026-12-30)
 
 - Any size, on a slider, for the icons of the start menu, the ones next to the clock and the programs of the bar, on KDE Plasma.
 - Window buttons in eleven shapes: pills, squares, diamonds, hexagons, glass and neon are new. They have an opacity of their own.
