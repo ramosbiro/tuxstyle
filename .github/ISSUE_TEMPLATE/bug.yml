@@ -6,7 +6,7 @@ body:
     attributes: {label: What happened, and what did you expect?}
     validations: {required: true}
   - type: textarea
-    attributes: {label: Version (tuxstyle --version) and desktop (KDE, GNOME, Xfce…)}
+    attributes: {label: "Version (tuxstyle --version) and desktop (KDE, GNOME, Xfce…)"}
     validations: {required: true}
   - type: input
     attributes: {label: Distribution, placeholder: Fedora 45}

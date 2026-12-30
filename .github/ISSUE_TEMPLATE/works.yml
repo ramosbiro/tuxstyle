@@ -3,7 +3,7 @@ description: Tell us where TuxStyle works
 labels: [tested]
 body:
   - type: textarea
-    attributes: {label: Version (tuxstyle --version) and desktop (KDE, GNOME, Xfce…)}
+    attributes: {label: "Version (tuxstyle --version) and desktop (KDE, GNOME, Xfce…)"}
     validations: {required: true}
   - type: input
     attributes: {label: Distribution}
