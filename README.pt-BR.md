@@ -2,6 +2,8 @@
 
 **O seu sistema, do seu jeito.** O TuxStyle redesenha os ícones do seu Linux inteiro nas cores que você escolher e guarda cada visual como um *modo*, com o nome que você der.
 
+**[Experimente no site](https://ramosbiro.github.io/tuxstyle/?lang=pt)**, antes de instalar qualquer coisa.
+
 - **Ícones próprios.** Cerca de 170 desenhos, uma silhueta para cada coisa, atendendo quase 3 mil nomes de ícone. Os programas ficam com o logotipo deles, dentro da nossa moldura se você quiser.
 - **Colorido, escuro, claro ou o seu.** Uma cor para tudo, e depois você troca só o que quiser. As cores que você cria ficam salvas na paleta.
 - **Janelas.** Fundo, barra de título, botões, transparência e a borda da janela em evidência: ter ou não, a cor e a espessura.

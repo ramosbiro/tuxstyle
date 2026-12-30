@@ -37,5 +37,6 @@ window.tuxstyleDemo = (() => {
     look: () => tell({ update: { state: "latest" } }, 300),
     link: ({ to }) => window.open({ website: "https://ramosbiro.github.io/tuxstyle/", code: "https://github.com/ramosbiro/tuxstyle", report: "https://github.com/ramosbiro/tuxstyle/issues/new/choose" }[to], "_blank", "noopener"),
   };
+  window.tuxstyleData = D;
   return what => does[what.do]?.(what);
 })();

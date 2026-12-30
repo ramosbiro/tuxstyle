@@ -4,6 +4,8 @@
 
 [Em português](README.pt-BR.md)
 
+**[Try it in the page](https://ramosbiro.github.io/tuxstyle/)**, before installing anything.
+
 ![The window of TuxStyle: a small desktop on the left and, beside it, the colors of the window in use](docs/img/window.png)
 
 - **Icons of its own.** Around 170 drawings, one shape for each thing, behind almost 3,000 icon names. Programs keep their logo, in a frame of ours if you like.

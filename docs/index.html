@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TuxStyle: change the whole look of your Linux desktop</title>
+<meta name="description" content="Icons, windows, start menu and bar of your Linux desktop in the colors you choose, with one button that puts everything back. Try it in the page. Free and open source.">
+<link rel="canonical" href="https://ramosbiro.github.io/tuxstyle/">
+<link rel="alternate" hreflang="en" href="https://ramosbiro.github.io/tuxstyle/?lang=en">
+<link rel="alternate" hreflang="pt" href="https://ramosbiro.github.io/tuxstyle/?lang=pt">
+<meta property="og:title" content="TuxStyle: your desktop, in your style">
+<meta property="og:description" content="Icons, windows, menus and bar in the colors you choose. Try it in the page.">
+<meta property="og:image" content="https://ramosbiro.github.io/tuxstyle/cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://ramosbiro.github.io/tuxstyle/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fontes/overpass-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="wrap">
+  <a class="brand" href="#top"><img id="mark" src="icon.svg" alt="" width="40" height="40">TuxStyle</a>
+  <nav>
+    <button class="lang" type="button">PT</button>
+    <a class="gh" href="https://github.com/ramosbiro/tuxstyle">GitHub</a>
+  </nav>
+</header>
+<main id="top">
+<section class="wrap pitch">
+  <h1 data-pt="O seu Linux, do seu jeito.">Your Linux, your style.</h1>
+  <div>
+    <p data-pt="Ícones, janelas, menu iniciar e barra nas cores, na curva e no tamanho que você escolher. Um botão muda tudo, outro volta como era.">Icons, windows, start menu and bar in the colors, the curve and the size you choose. One button changes it all, another puts it back.</p>
+    <p class="go"><a class="main" href="#install" data-pt="Instalar">Install</a> <span data-pt="Livre e gratuito. 18 idiomas.">Free and open source. 18 languages.</span></p>
+  </div>
+</section>
+<section class="wrap">
+  <iframe id="app" src="app/index.html" title="TuxStyle, working in the page" data-pt-title="O TuxStyle funcionando na página"></iframe>
+  <p class="note" data-pt="É a janela do programa, funcionando. Toque na parte que quer mudar, segure um ícone para abrir o menu. <b>Aplicar no sistema</b> aqui veste esta página.">This is the window of the program, working. Tap the part you want to change, hold an icon to open the menu. Here, <b>Apply to the system</b> dresses this page.</p>
+</section>
+
+<section class="wrap" id="icons">
+  <h2 data-pt="Um desenho para cada coisa">One drawing for each thing</h2>
+  <p class="lead"><span id="many">170</span> <span data-pt="desenhos atendem quase 3 mil nomes de ícone. Os programas ficam com o logotipo deles, dentro da nossa moldura se você quiser.">drawings answer for almost 3,000 icon names. Programs keep their own logo, in a frame of ours if you like.</span></p>
+  <div id="wall" aria-hidden="true"></div>
+</section>
+
+<section class="wrap" id="parts">
+  <h2 data-pt="O que dá para mudar">What you can change</h2>
+  <dl>
+    <div><dt data-pt="Janelas">Windows</dt><dd data-pt="Fundo, barra de título, transparência, botões em três modelos e a borda da janela em evidência: ter ou não, a cor e a espessura.">Background, title bar, transparency, buttons in three styles, and the border of the window in use: with or without it, its color and its thickness.</dd></div>
+    <div><dt data-pt="Menu iniciar e menus">Start menu and menus</dt><dd data-pt="Cor, borda, opacidade, curva e tamanho dos ícones. O menu abre no canto ou no centro.">Color, border, opacity, curve and icon size. The menu opens in the corner or in the middle.</dd></div>
+    <div><dt data-pt="Barra">Bar</dt><dd data-pt="Em qualquer lado da tela, com os ícones no canto ou no centro, na espessura que você quiser, até o tamanho do relógio.">On any side of the screen, icons on the side or centered, as thick as you like, down to the size of the clock.</dd></div>
+    <div><dt data-pt="Modos">Modes</dt><dd data-pt="Escuro de noite, claro de dia, o que você inventar no fim de semana. Cada um com o nome que você der, e um arquivo para levar a outro computador.">Dark at night, light by day, whatever you come up with on the weekend. Each with the name you give it, and a file to take it to another computer.</dd></div>
+  </dl>
+</section>
+
+<section class="wrap" id="desktops">
+  <h2 data-pt="No ambiente que você já usa">On the desktop you already use</h2>
+  <p class="lead" data-pt="Fotos de sessões de verdade, antes e depois do mesmo modo verde. Arraste para comparar.">Photos of real sessions, before and after the same green mode. Drag to compare.</p>
+  <div class="tabs" role="group"></div>
+  <div class="compare"><img id="before" alt="" width="1280" height="720"><img id="after" alt="" width="1280" height="720"><input type="range" min="0" max="100" value="50" aria-label="Before and after" data-pt-label="Antes e depois"></div>
+  <p class="note" data-pt="No KDE Plasma muda tudo. Nos outros, cada ambiente permite uma parte, e o que ele não permite aparece apagado no programa. A <a href='https://github.com/ramosbiro/tuxstyle#readme'>tabela completa</a> está no GitHub.">On KDE Plasma everything changes. On the others, each desktop allows a part, and what it does not allow is shown dimmed in the program. The <a href="https://github.com/ramosbiro/tuxstyle#readme">full table</a> is on GitHub.</p>
+</section>
+
+<section class="wrap" id="install">
+  <h2 data-pt="Instalar">Install</h2>
+  <div class="ways">
+    <div><h3>Fedora, openSUSE</h3><pre>sudo dnf install ./tuxstyle-*.noarch.rpm</pre></div>
+    <div><h3>Debian, Ubuntu, Mint</h3><pre>sudo apt install ./tuxstyle_*_all.deb</pre></div>
+    <div><h3>Arch</h3><pre>git clone https://github.com/ramosbiro/tuxstyle
+cd tuxstyle/packaging && makepkg -si</pre></div>
+    <div><h3 data-pt="Bazzite, Aurora, SteamOS e outros, sem root">Bazzite, Aurora, SteamOS and others, without root</h3><pre>git clone https://github.com/ramosbiro/tuxstyle
+cd tuxstyle && make install-user</pre></div>
+  </div>
+  <p class="go"><a class="main" href="https://github.com/ramosbiro/tuxstyle/releases/latest" data-pt="Baixar o pacote">Download the package</a> <span data-pt="Ele procura versão nova de hora em hora.">It checks for a new version every hour.</span></p>
+</section>
+</main>
+<footer class="wrap">
+  <p data-pt="O TuxStyle é software livre, GPL-3.0 ou posterior. Feito por <a href='https://ramosbiro.github.io/'>Leandro Ramos</a>. Ícones de linha do <a href='https://tabler.io/icons'>Tabler Icons</a>.">TuxStyle is free software, GPL-3.0 or later. Made by <a href="https://ramosbiro.github.io/">Leandro Ramos</a>. Line icons from <a href="https://tabler.io/icons">Tabler Icons</a>.</p>
+  <p><span data-pt="Da mesma família:">From the same family:</span> <a href="https://ramosbiro.github.io/tuxtiles/">TuxTiles</a>, <a href="https://ramosbiro.github.io/tuxkeys/">TuxKeys</a>, <a href="https://ramosbiro.github.io/tuxgrip/">TuxGrip</a> <span data-pt="e">and</span> <a href="https://ramosbiro.github.io/tuxvolt/">TuxVolt</a>.</p>
+</footer>
+<script src="app/dress.js"></script>
+<script src="site.js"></script>
+</body>
+</html>
