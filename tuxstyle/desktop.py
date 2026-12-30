@@ -12,7 +12,7 @@ import time
 
 from gi.repository import Gio, GLib
 
-from . import __version__, effects, gtk, icons, layout, overlays, plasma, windows
+from . import __version__, effects, gtk, icons, layout, overlays, plasma, sizes, windows
 from .modes import clean, highlight, main, own_buttons
 from .modes import menus as around
 from .modes import windows as wanted
@@ -87,7 +87,7 @@ class Desktop:
         if before and before.get("desktop", self.name) != self.name:  # what was noted in another desktop says nothing here
             before = {}
         before = {"desktop": self.name, **self.read(), **(before or {})}  # what an older version did not note yet is still as it was
-        chosen = [key for key in ("scheme", "curve", "bar", "menus", "paper", "title", "frame", "rim", "rest", "glass", "buttons", "skin", "hem", "hem_w", "strip", "moves", "b_size", "b_side", "tx", "tx_o", "ts", "tg", "te", "font", "font_s", "font_b", "font_i", "air", "title_o", "frame_o", "rest_o", "hem_o", "strip_o", "touch", *layout.MENU, *layout.KEYS, *layout.SIZES) if mode[key] not in ("", None, {})]
+        chosen = [key for key in ("scheme", "curve", "bar", "menus", "paper", "title", "frame", "rim", "rest", "glass", "buttons", "skin", "hem", "hem_w", "strip", "moves", "b_size", "b_o", "b_side", "tx", "tx_o", "ts", "tg", "te", "font", "font_s", "font_b", "font_i", "air", "title_o", "frame_o", "rest_o", "hem_o", "strip_o", "touch", *layout.MENU, *layout.KEYS, *layout.SIZES) if mode[key] not in ("", None, {})]
         if set(before.get("applied", ())) - set(chosen):  # the mode of before changed things that this one leaves alone: they go back first
             self.restore(before)
         before.update(applied=chosen, mode=mode, drawn=self.drawn())
@@ -141,7 +141,7 @@ WORDS = ("tx", "tx_o", "ts", "ts_p", "ts_d", "ts_s", "tg", "tg_p", "tg_r", "te",
 
 
 class Plasma(Desktop):
-    name, can = "KDE Plasma", ("icons", "accent", "scheme", "curve", "bar", "menus", *layout.KEYS, *layout.SIZES, "paper", "title", "frame", "rim", "rest", "buttons", "glass", "skin", "hem", "hem_w", "strip", "moves", "b_size", "b_side", *layout.MENU, *WORDS, "font", "font_s", "font_b", "font_i", "air", "title_o", "frame_o", "rest_o", "hem_o", "strip_o", "touch")
+    name, can = "KDE Plasma", ("icons", "accent", "scheme", "curve", "bar", "menus", *layout.KEYS, *layout.SIZES, "paper", "title", "frame", "rim", "rest", "buttons", "glass", "skin", "hem", "hem_w", "strip", "moves", "b_size", "b_o", "b_side", *layout.MENU, *WORDS, "font", "font_s", "font_b", "font_i", "air", "title_o", "frame_o", "rest_o", "hem_o", "strip_o", "touch")
 
     def __init__(self):
         super().__init__()
@@ -448,7 +448,7 @@ class Plasma(Desktop):
             title = found["title"] or found["paper"] or ("#%02x%02x%02x" % tuple(map(int, colours)) if len(colours) == 3 and all(c.isdigit() for c in colours) else "#eff0f1" if self.light() else "#1b1e20")
             if mode["title_o"] is not None and mode["air"] is not None:  # a colour of its own, that nobody sees: so the ground of the window and the title are told apart
                 title = nudged = title[:5] + f"{int(title[5:], 16) ^ 5:02x}"
-            windows.decoration(os.path.join(home, PREFIX + code), mode["name"], mode["buttons"] or "lines", title, found["frame"], main(mode), bool(mode["tint"]), mode["curve"] if mode["curve"] is not None else 12, not effect, found["rest"], mode["rim"], own_buttons(mode), mode["b_size"] or 24, mode["title_o"], mode["frame_o"], mode["rest_o"], words(mode)[0])
+            windows.decoration(os.path.join(home, PREFIX + code), mode["name"], mode["buttons"] or "lines", title, found["frame"], main(mode), bool(mode["tint"]), mode["curve"] if mode["curve"] is not None else 12, not effect, found["rest"], mode["rim"], own_buttons(mode), mode["b_size"] or 24, mode["title_o"], mode["frame_o"], mode["rest_o"], words(mode)[0], mode["b_o"])
             self._decorate("org.kde.kwin.aurorae", "__aurorae__svg__" + PREFIX + code)
             self._sweep(home, PREFIX + code)
         if mode["b_side"]:
@@ -615,8 +615,12 @@ class Plasma(Desktop):
             self._glass(None)
         self._sweep(os.path.join(self.data, "aurorae", "themes"))
 
+    def _helper(self): return os.path.join(self.data, "plasma", "plasmoids", sizes.NAME)
+
     def arrange(self, mode):
         size = mode["size"]
+        if any(mode[key] is not None for key in ("launch", "tray", "apps")) or mode["align"] == "center":
+            sizes.write(self._helper())
         edge = self._plasma(layout.ask(layout.CHANGE, {**{key: mode[key] for key in (*layout.KEYS, *layout.SIZES)}, "apart": any(mode[key] not in ("", None) for key in ("curve", "menus", "hem", "hem_w")), "desk": layout.desk_size(size) if size else None}))
         if mode["start"] or mode["menu_w"] or mode["menu_h"]:
             self._middle((mode["start"] == "center" and (mode["edge"] or edge.strip()) in ("top", "bottom"), mode["menu_w"] or 0, mode["menu_h"] or 0))  # beside a bar on the side, the menu stays with its button
@@ -627,7 +631,11 @@ class Plasma(Desktop):
         now, had = self.read(), before.get("scheme")
         if before.get("layout") and before["layout"] != now["layout"]:
             try:
-                self._plasma(layout.ask(layout.BACK, json.loads(before["layout"])))
+                had_ = json.loads(before["layout"])
+                if self._plasma(layout.ask(layout.BACK, had_)).strip() == "again":
+                    time.sleep(.5)
+                    self._plasma(layout.ask(layout.BACK, {**had_, "last": True}))
+                    sizes.drop(self._helper())
             except ValueError:
                 pass
         self._dress_back(before, now)
@@ -685,7 +693,7 @@ class Gtk(Desktop):
         config, light = GLib.get_user_config_dir(), self.light()
         extra = f"{self.bar_css} {{ background-color: {gtk.rgba(light, mode['bar'], self.ground(mode))}; background-image: none; box-shadow: none; }}" if self.bar_css and mode["bar"] is not None else ""
         found = {key: value if key in self.can else "" for key, value in wanted(mode).items()}
-        more = windows.sheet(found["paper"], found["title"], found["frame"], mode["buttons"] if "buttons" in self.can else "", main(mode), bool(mode["tint"]), light, found["rest"], mode["rim"] if "rim" in self.can else None, own_buttons(mode), mode["frame_o"], mode["rest_o"], *words(mode))
+        more = windows.sheet(found["paper"], found["title"], found["frame"], mode["buttons"] if "buttons" in self.can else "", main(mode), bool(mode["tint"]), light, found["rest"], mode["rim"] if "rim" in self.can else None, own_buttons(mode), mode["frame_o"], mode["rest_o"], *words(mode), mode["b_o"])
         menu = {"skin": around(mode)["skin"], "hem": gtk.faint(around(mode)["hem"], mode["hem_o"]), "thick": mode["hem_w"]}
         for version in (3, 4):
             gtk.put(config, version, "\n".join(filter(None, (gtk.sheet(version, highlight(mode), mode["curve"], mode["menus"], light, extra, **menu), more))))

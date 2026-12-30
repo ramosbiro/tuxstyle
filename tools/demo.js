@@ -8,7 +8,7 @@ window.tuxstyleDemo = (() => {
     if (!given || typeof given !== "object") return mode;
     mode.name = String(given.name ?? "").replace(/[\p{C}\s]+/gu, " ").trim().slice(0, 40);
     if (["colorful", "light", "dark"].includes(given.base)) mode.base = given.base;
-    for (const k of ["tint", "border", "folder", "lines", "accent", "paper", "title", "frame", "rest", "skin", "hem", "strip", ...D.own]) { const v = given[k]; if (typeof v === "string" && (COLOUR.test(v) || (v === "auto" && !["tint", "folder", "lines", "rest"].includes(k)) || (v === "none" && ["frame", "rest", "hem", "strip", "plate", "plate_e"].includes(k)) || (v === "" && k !== "folder"))) mode[k] = v; }
+    for (const k of ["tint", "border", "folder", "lines", "lines_c", "accent", "paper", "title", "frame", "rest", "skin", "hem", "strip", ...D.own]) { const v = given[k]; if (typeof v === "string" && (COLOUR.test(v) || (v === "auto" && !["tint", "folder", "lines", "rest"].includes(k)) || (v === "none" && ["frame", "rest", "hem", "strip", "plate", "plate_e"].includes(k)) || (v === "" && k !== "folder"))) mode[k] = v; }
     if (["light", "dark"].includes(given.scheme)) mode.scheme = given.scheme;
     for (const [k, all] of Object.entries(D.places)) if (all.includes(given[k])) mode[k] = given[k];
     mode.width = between(given.width, .6, 3) ?? 1.7;

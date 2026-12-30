@@ -75,14 +75,18 @@ def draw(what, main=FOLDER):
     return {"folder": folder, "disk": disk}[kind](main if rest[0] == "main" else rest[0], rest[1])
 
 
-def line(glyph, text="#fcfcfc", detail=FOLDER):
-    """Two colours: the one of the text, that the desktop changes with its scheme, and the one of the mode."""
+def line(glyph, text="#fcfcfc", detail=FOLDER, colour="", width=None, size=None):
+    """Two colours: the one of the text, that the desktop changes with its scheme, or another one, and the one of the mode.
+    width: of the lines, that are 1.8 as they are drawn. size: a part of 100."""
     parts = tables()[1]["lines"][glyph]
-    svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><defs><style type="text/css" id="current-color-scheme">'
-           f'.ColorScheme-Text{{color:{text};}}</style></defs><path class="ColorScheme-Text" fill="currentColor" d="{parts[0]}"/>')
-    if len(parts) > 1:
-        svg += f'<path fill="{detail}" d="{parts[1]}"/>'
-    return svg + "</svg>"
+    more = (width or 1.8) - 1.8
+    fat = lambda ink: f' stroke="{ink}" stroke-width="{more:g}" stroke-linejoin="round"' if more > .01 else ""  # noqa: E731
+    first = f'fill="{colour}"{fat(colour)}' if colour else f'class="ColorScheme-Text" fill="currentColor"{fat("currentColor")}'
+    inside = f'<path {first} d="{parts[0]}"/>' + (f'<path fill="{detail}"{fat(detail)} d="{parts[1]}"/>' if len(parts) > 1 else "")
+    if size and size != 100:
+        inside = f'<g transform="translate({12 - 12 * size / 100:g} {12 - 12 * size / 100:g}) scale({size / 100:g})">{inside}</g>'
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><defs><style type="text/css" id="current-color-scheme">'
+            f'.ColorScheme-Text{{color:{text};}}</style></defs>{inside}</svg>')
 
 
 def frame(mode):
@@ -132,7 +136,7 @@ def write(folder_path, mode, light=False):
         for name, what in names[kind].items():
             key = json.dumps(what)
             if key not in done:
-                done[key] = line(what, "#232629" if light else "#fcfcfc", mode["lines"] or main(mode)) if kind == "lines" else dressed(what, mode)
+                done[key] = line(what, "#232629" if light else "#fcfcfc", mode["lines"] or main(mode), main(mode) if mode["lines_c"] == "auto" else mode["lines_c"], mode["lines_w"], mode["lines_s"]) if kind == "lines" else dressed(what, mode)
             with open(os.path.join(fresh, kind, name + ".svg"), "w", encoding="utf-8") as file:
                 file.write(done[key])
     if mode["programs"]:

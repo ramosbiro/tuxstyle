@@ -5,17 +5,19 @@ from . import effects
 
 COLOR = re.compile(r"#[0-9a-f]{6}")
 BASES = ("colorful", "light", "dark")
-PLAIN = {"name": "", "base": "colorful", "tint": "", "border": "", "width": 1.7, "folder": "#3daee9", "lines": "", "accent": "auto", "scheme": "", "curve": None, "bar": None, "menus": None,
+BUTTONS = ("dots", "rings", "lines", "tiles", "solid", "pills", "squares", "gems", "hexes", "glass", "neon")
+PLAIN = {"name": "", "base": "colorful", "tint": "", "border": "", "width": 1.7, "folder": "#3daee9", "lines": "", "lines_c": "", "lines_w": None, "lines_s": None, "accent": "auto", "scheme": "", "curve": None, "bar": None, "menus": None,
          "edge": "", "align": "", "start": "", "thick": None, "size": None,
-         "paper": "", "title": "", "frame": "", "rim": None, "rest": "", "skin": "", "hem": "", "hem_w": None, "strip": "", "tray": "", "launch": "", "clock": None, "glass": None, "buttons": "", "programs": "",
+         "paper": "", "title": "", "frame": "", "rim": None, "rest": "", "skin": "", "hem": "", "hem_w": None, "strip": "", "tray": None, "launch": None, "apps": None, "weather": "", "clock": None, "glass": None, "buttons": "", "programs": "",
          "air": None, "title_o": None, "frame_o": None, "rest_o": None, "hem_o": None, "strip_o": None, "icons_o": None, "touch": "",
          "tx": "", "tx_o": None, "ts": "", "ts_p": None, "ts_d": None, "ts_s": None, "tg": "", "tg_p": None, "tg_r": None, "te": "", "te_o": None, "te_w": None, "font": "", "font_s": None, "font_b": "", "font_i": "",
          "plate": "", "plate_o": None, "plate_e": "", "plate_w": None, "plate_r": None, "plate_s": None,
-         "b_min": "", "b_max": "", "b_close": "", "b_sign": "", "b_size": None, "b_side": "", "menu_w": None, "menu_h": None,
+         "b_min": "", "b_max": "", "b_close": "", "b_sign": "", "b_size": None, "b_o": None, "b_side": "", "menu_w": None, "menu_h": None,
          "moves": {}, "tuned": {}, "cast": {}}
-PLACES = {"edge": ("bottom", "top", "left", "right"), "align": ("start", "center"), "start": ("start", "center"), "buttons": ("dots", "rings", "lines", "tiles", "solid"), "b_side": ("left", "right"), "touch": ("on",), "font_b": ("on", "off"), "font_i": ("on", "off"), "programs": ("frame",), "tray": ("small", "large"), "launch": ("small", "large")}
+PLACES = {"edge": ("bottom", "top", "left", "right"), "align": ("start", "center"), "start": ("start", "center"), "weather": ("start", "side", "end"), "buttons": BUTTONS, "b_side": ("left", "right"), "touch": ("on",), "font_b": ("on", "off"), "font_i": ("on", "off"), "programs": ("frame",)}
+WERE = {"tray": {"small": 22, "large": 32}, "launch": {"small": 22, "large": 48}}  # until 0.5 they had names
 OWN = ("plate", "plate_e", "b_min", "b_max", "b_close", "b_sign", "tx", "ts", "tg", "te")  # the colours of the frame of the programs and of each button of the windows
-NUMBERS = (*((key, 0, 100) for key in ("air", "title_o", "frame_o", "rest_o", "hem_o", "strip_o", "icons_o")), ("plate_o", 0, 100), ("tx_o", 0, 100), ("ts_p", 0, 100), ("ts_d", 0, 8), ("ts_s", 0, 8), ("tg_p", 0, 100), ("tg_r", 1, 14), ("te_o", 0, 100), ("te_w", .5, 4), ("font_s", 6, 24), ("plate_w", 1, 8), ("plate_r", 0, 28), ("plate_s", 40, 100), ("b_size", 16, 40), ("menu_w", 360, 1200), ("menu_h", 320, 1000))
+NUMBERS = (*((key, 0, 100) for key in ("air", "title_o", "frame_o", "rest_o", "hem_o", "strip_o", "icons_o")), ("plate_o", 0, 100), ("tx_o", 0, 100), ("ts_p", 0, 100), ("ts_d", 0, 8), ("ts_s", 0, 8), ("tg_p", 0, 100), ("tg_r", 1, 14), ("te_o", 0, 100), ("te_w", .5, 4), ("font_s", 6, 24), ("plate_w", 1, 8), ("plate_r", 0, 28), ("plate_s", 40, 100), ("b_size", 16, 40), ("b_o", 0, 100), ("tray", 16, 64), ("launch", 16, 96), ("apps", 16, 96), ("lines_w", 1.8, 4.0), ("lines_s", 50, 115), ("menu_w", 360, 1200), ("menu_h", 320, 1000))
 READY = {"colorful": {}, "dark": {"base": "dark", "border": "auto", "scheme": "dark"}, "light": {"base": "light", "border": "auto", "scheme": "light"}}
 
 
@@ -34,12 +36,13 @@ def clean(given, name=""):
     mode["name"] = " ".join("".join(c if c.isprintable() else " " for c in (text if isinstance(text, str) else name)).split())[:40] or name
     if given.get("base") in BASES:
         mode["base"] = given["base"]
-    for key in ("tint", "border", "folder", "lines", "accent", "paper", "title", "frame", "rest", "skin", "hem", "strip", *OWN):
+    for key in ("tint", "border", "folder", "lines", "lines_c", "accent", "paper", "title", "frame", "rest", "skin", "hem", "strip", *OWN):
         value = given.get(key)
-        if isinstance(value, str) and (COLOR.fullmatch(value.lower()) or key in ("border", "accent", "title", "frame", "paper", "skin", "hem", "strip", *OWN) and value == "auto" or key in ("frame", "rest", "hem", "strip", "plate", "plate_e") and value == "none" or value == "" and key != "folder"):
+        if isinstance(value, str) and (COLOR.fullmatch(value.lower()) or key in ("border", "lines_c", "accent", "title", "frame", "paper", "skin", "hem", "strip", *OWN) and value == "auto" or key in ("frame", "rest", "hem", "strip", "plate", "plate_e") and value == "none" or value == "" and key != "folder"):
             mode[key] = value.lower()
     if given.get("scheme") in ("light", "dark"):
         mode["scheme"] = given["scheme"]
+    given = {**given, **{key: names[given[key]] for key, names in WERE.items() if isinstance(given.get(key), str) and given[key] in names}}
     for key, allowed in PLACES.items():
         if given.get(key) in allowed:
             mode[key] = given[key]

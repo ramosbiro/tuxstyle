@@ -332,6 +332,27 @@ class Writing(unittest.TestCase):
     def test_the_font_is_only_a_name(self):
         self.assertEqual(modes.clean({"name": "x", "font": 'Noto Sans"; } * {'})["font"].strip(), "Noto Sans")
 
+    def test_the_sizes_that_had_names(self):
+        old = modes.clean({"name": "x", "tray": "large", "launch": "small"})
+        self.assertEqual((old["tray"], old["launch"], old["apps"]), (32, 22, None))
+        self.assertEqual(modes.clean({"name": "x", "tray": 999, "apps": 40})["tray"], 64)
+
+    def test_every_button_is_a_drawing(self):
+        for style in windows.BUTTONS:
+            for kind in ("minimize", "maximize", "close"):
+                for state in ("active", "inactive", "hover"):
+                    drawn = windows.button(kind, style, "#22c55e", "#ffffff", state)
+                    self.assertNotIn("%s", drawn)
+                    xml.dom.minidom.parseString(f"<svg>{drawn}</svg>")
+        self.assertIn('opacity="0.4"', windows.faint("<g/>", 40, "active"))
+        self.assertEqual(windows.faint("<g/>", 40, "hover"), "<g/>")
+
+    def test_line_icons_with_two_colours(self):
+        glyph = next(iter(icons.glyphs()))
+        drawn = icons.line(glyph, detail="#ff0000", colour="#00ff00", width=3, size=80)
+        self.assertIn("#00ff00", drawn)
+        xml.dom.minidom.parseString(drawn)
+
     def test_a_window_with_the_shader_is_kept_up_to_date(self):
         from tuxstyle import overlays
         self.assertIn("windowDamaged.connect", overlays.DRESS)

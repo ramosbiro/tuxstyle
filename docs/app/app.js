@@ -115,7 +115,7 @@ const apply = () => ask({ do: "apply", mode: { ...S.mode, name: named(S.mode) } 
 const card = (title, ...inside) => make("div", { className: "card" }, title && make("h2", { textContent: title }), ...inside);
 function limited(field, element) {
   field = field.includes(".") ? "moves" : field;
-  if (field in S.mode && !["base", "tint", "border", "width", "folder", "lines", "programs", "plate", "plate_o", "plate_e", "plate_w", "plate_r", "plate_s", "icons_o"].includes(field) && !field.startsWith("b_m") && !["b_close", "b_sign"].includes(field) && !S.can.includes(field)) { element.classList.add("can-not"); element.inert = true; element.append(make("small", { textContent: t("cannot", { desktop: S.desktop }) })); }
+  if (field in S.mode && !["base", "tint", "border", "width", "folder", "lines", "programs", "plate", "plate_o", "plate_e", "plate_w", "plate_r", "plate_s", "icons_o", "lines_c", "lines_w", "lines_s"].includes(field) && !field.startsWith("b_m") && !["b_close", "b_sign"].includes(field) && !S.can.includes(field)) { element.classList.add("can-not"); element.inert = true; element.append(make("small", { textContent: t("cannot", { desktop: S.desktop }) })); }
   return element;
 }
 /* A row of colours: first the words (same colour, of the system...), then the colours, then any other. One tap changes it. */
@@ -171,7 +171,7 @@ function choices(field, title, options) {
 const screen = inside => `<svg viewBox="0 0 48 32"><rect x="1" y="1" width="46" height="30" rx="5" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.6"/>${inside}</svg>`;
 const SMALL = {
   "": screen('<path d="M18 16h12M24 10v12" stroke="currentColor" stroke-opacity="0"/><circle cx="24" cy="16" r="4.500" fill="none" stroke="currentColor" stroke-width="1.8"/>'),
-  small: screen('<circle class="hot" cx="16" cy="16" r="2.5"/><circle class="hot" cx="32" cy="16" r="2.5"/>'), large: screen('<circle class="hot" cx="16" cy="16" r="5.500"/><circle class="hot" cx="32" cy="16" r="5.500"/>'),
+  w_start: screen('<circle class="hot" cx="8" cy="26" r="2.6"/><path d="M19 26h12M38 26h5" stroke="currentColor" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/>'), w_side: screen('<path d="M13 26h12M38 26h5" stroke="currentColor" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/><circle class="hot" cx="31" cy="26" r="2.6"/>'), w_end: screen('<path d="M15 26h12M40 26h3" stroke="currentColor" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/><circle class="hot" cx="35" cy="26" r="2.6"/>'),
   bottom: screen('<rect class="hot" x="5" y="24" width="38" height="4" rx="2"/>'), top: screen('<rect class="hot" x="5" y="4" width="38" height="4" rx="2"/>'),
   left: screen('<rect class="hot" x="4" y="5" width="4" height="22" rx="2"/>'), right: screen('<rect class="hot" x="40" y="5" width="4" height="22" rx="2"/>'),
   touch: screen('<path d="M30 25h6a6 6 0 0 0 6-6v-6" fill="none" stroke="var(--hot)" stroke-width="4" stroke-linecap="round"/>'),
@@ -179,15 +179,21 @@ const SMALL = {
   s_start: screen('<rect class="hot" x="4" y="9" width="15" height="19" rx="3"/>'), s_center: screen('<rect class="hot" x="16" y="9" width="16" height="19" rx="3"/>') };
 /* the signs of the buttons, the same of windows.py */
 const SIGNS = { minimize: "M22 36H42", maximize: "M23 26.500A3.500 3.500 0 0 1 26.500 23H37.500A3.500 3.500 0 0 1 41 26.500V37.500A3.500 3.500 0 0 1 37.500 41H26.500A3.500 3.500 0 0 1 23 37.500Z", close: "M23 23L41 41M41 23L23 41" };
+const STYLES = ["dots", "rings", "lines", "tiles", "solid", "pills", "squares", "gems", "hexes", "glass", "neon"];
+const FULL_SHAPE = { pills: ['<rect x="4" y="18" width="56" height="28" rx="14" fill="%s"/>', .62], squares: ['<rect x="8" y="8" width="48" height="48" rx="3" fill="%s"/>', .85],
+  gems: ['<path d="M32 7L57 32L32 57L7 32Z" fill="%s" stroke="%s" stroke-width="7" stroke-linejoin="round"/>', .72], hexes: ['<path d="M32 7L53.500 19.500V44.500L32 57L10.500 44.500V19.500Z" fill="%s" stroke="%s" stroke-width="5" stroke-linejoin="round"/>', .78] };
 function winButton(kind, style, m) {
   const main = mainColour(m), own = v => v === "auto" ? main : v || "", mine = own(m[{ minimize: "b_min", maximize: "b_max", close: "b_close" }[kind]]), mark = own(m.b_sign), c = mine || main, text = bright(panes(m).title) ? "#101010" : "#ffffff", on = bright(c) ? "#101010" : "#ffffff";
-  const sign = (colour, width, more = "") => `<path d="${SIGNS[kind]}" fill="none" stroke="${mark || colour}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${more}/>`, less = ' transform="translate(4.8 4.8) scale(.85)"';
+  const sign = (colour, width, more = "") => `<path d="${SIGNS[kind]}" fill="none" stroke="${mark || colour}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${more}/>`, less = ' transform="translate(4.8 4.8) scale(.85)"', near = k => ` transform="translate(${32 - 32 * k} ${32 - 32 * k}) scale(${k})"`;
   const inside = style === "dots" ? `<circle cx="32" cy="32" r="22" fill="${mine || (m.tint ? { close: main, minimize: Dress.shade(main, .78), maximize: Dress.shade(main, 1.22) }[kind] : { close: "#ff5f57", minimize: "#febc2e", maximize: "#28c840" }[kind])}"/>` + (mark ? sign("", 5) : "")
     : style === "tiles" ? `<rect x="8" y="8" width="48" height="48" rx="15" fill="${c}" fill-opacity=".13"/><rect x="8" y="8" width="48" height="48" rx="15" fill="none" stroke="${c}" stroke-width="3.4"/>` + sign(c, 4.6)
     : style === "rings" ? `<rect x="8" y="8" width="48" height="48" rx="24" fill="none" stroke="${c}" stroke-width="3.6"/>` + sign(c, 4.6, less)
+    : FULL_SHAPE[style] ? FULL_SHAPE[style][0].replaceAll("%s", c) + sign(on, 5, near(FULL_SHAPE[style][1]))
+    : style === "glass" ? `<circle cx="32" cy="32" r="25" fill="${c}" fill-opacity=".3" stroke="${mix(c, "#ffffff", .5)}" stroke-opacity=".7" stroke-width="2"/><path d="M13.500 25A20 20 0 0 1 50.500 25" fill="none" stroke="#ffffff" stroke-opacity=".5" stroke-width="2.600" stroke-linecap="round"/>` + sign(text, 4.6, near(.8))
+    : style === "neon" ? [[14, .12], [9, .2], [6, .3]].map(([wide, part]) => `<rect x="10" y="10" width="44" height="44" rx="14" fill="none" stroke="${c}" stroke-opacity="${part}" stroke-width="${wide}"/>`).join("") + `<rect x="10" y="10" width="44" height="44" rx="14" fill="${c}" fill-opacity=".06" stroke="${mix(c, text, bright(text) ? .55 : .12)}" stroke-width="2.600"/>` + sign(c, 9, near(.8) + ' stroke-opacity=".35"') + sign(mix(c, text, bright(text) ? .55 : .12), 4.4, near(.8))
     : style === "solid" ? `<rect x="8" y="8" width="48" height="48" rx="15" fill="${c}"/>` + sign(on, 4.6, less)
     : sign(style ? mine || text : mix(text, panes(m).title, .3), style ? 4.6 : 3.2);
-  return `<svg viewBox="0 0 64 64">${inside}</svg>`;
+  return `<svg viewBox="0 0 64 64"${style && (m.b_o ?? 100) < 100 ? ` opacity="${m.b_o / 100}"` : ""}>${inside}</svg>`;
 }
 const three = style => ["minimize", "maximize", "close"].map(kind => winButton(kind, style, { ...S.mode, title: "", paper: "", scheme: "dark" })).join("");
 /* Another base changes the base alone: the borders, the windows, the menus and everything else stay as they are. */
@@ -329,7 +335,7 @@ const TABS = {
   icons: ["folder", "icons", {
     folder: ["folder", () => pick2(S.mode.tint ? colours("tint", t("color"), [["", t("original")]]) : colours("folder", t("folder"), []), slider("size", t("size"), 32, 128, 16, 64, " px"), slider("icons_o", t("icons_o"), 0, 100, 5, 100, "%", "opaque"))],
     border: ["border", () => pick2(colours("border", t("border"), [["", t("none")], ["auto", t("own")]]), S.mode.border && slider("width", t("width"), .6, 3, .1, 1.7, ""))],
-    lines: ["lines", () => [colours("lines", t("lines"), [["", t("same")]])]],
+    lines: ["lines", () => [colours("lines_c", t("lines_c"), [["", t("sys")], ["auto", t("same")]]), colours("lines", t("lines_d"), [["", t("same")]]), slider("lines_w", t("width"), 1.8, 4, .1, 1.8, "", "reset"), slider("lines_s", t("s_size"), 50, 115, 1, 100, "%", "reset")]],
     programs: ["programs", () => pick2(choices("programs", t("programs"), [["", t("p_own"), S.logos[0] ? `<img alt="" src="${S.logos[0]}">` : ""], ["frame", t("p_frame"), S.logos[0] ? `<img alt="" src="${img(Dress.framed(S.mode, S.logos[0]))}">` : ""]]),
       ...(S.mode.programs ? [colours("plate", t("ground"), [["", t("m_" + S.mode.base)], ["auto", t("same")], ["none", t("clear")]]), S.mode.plate !== "none" && slider("plate_o", t("opacity"), 0, 100, 5, 100, "%", "opaque"),
         colours("plate_e", t("s_edge"), [["", t("same_icons")], ["auto", t("same")], ["none", t("none")]]), S.mode.plate_e !== "none" && slider("plate_w", t("width"), 1, 8, .5, 2, "", "same_icons"), slider("plate_r", t("curve"), 0, 28, 1, 17, "", "reset"), slider("plate_s", t("plate_s"), 40, 100, 2, 64, "%", "reset")] : []))] }],
@@ -339,18 +345,18 @@ const TABS = {
     border: ["s_edge", () => pick2(colours("frame", t("frame"), [["", t("sys")], ["none", t("none")], ["auto", t("same")]]), !(S.mode.frame === "none" && ["", "none"].includes(S.mode.rest)) && slider("rim", t("width"), 1, 8, 1, 1, " px"), S.mode.frame !== "none" && slider("frame_o", t("opacity"), 0, 100, 1, 100, "%", "reset"),
       colours("rest", t("rest"), [["", t(S.mode.frame && S.mode.frame !== "none" ? "soft" : "sys")], ["none", t("none")]]), S.mode.rest !== "none" && slider("rest_o", t("opacity"), 0, 100, 1, 35, "%", "reset"))],
     curve: ["curve", () => [slider("curve", t("curve"), 0, 28, 1, 16, " px"), choices("touch", t("touch"), [["", t("sys"), SMALL[""]], ["on", t("touch_on"), SMALL.touch]])]],
-    buttons: ["buttons", () => pick2(choices("buttons", t("buttons"), [["", t("sys"), three("")], ...["dots", "rings", "lines", "tiles", "solid"].map(one => [one, t("b_" + one), three(one)])]),
-      ...(S.mode.buttons ? [["b_close", "shut"], ["b_min", "minimize"], ["b_max", "maximize"], ["b_sign", "b_sign"]].map(([field, text]) => colours(field, t(text), [["", t("reset")], ["auto", t("same")]])) : []), S.mode.buttons && slider("b_size", t("b_size"), 16, 40, 1, 24, " px", "reset"), choices("b_side", t("b_side"), menuSide.map(([v, text]) => [v, t(text), v ? SMALL[v] : SMALL[""]])))] }],
+    buttons: ["buttons", () => pick2(choices("buttons", t("buttons"), [["", t("sys"), three("")], ...STYLES.map(one => [one, t("b_" + one), three(one)])]),
+      ...(S.mode.buttons ? [["b_close", "shut"], ["b_min", "minimize"], ["b_max", "maximize"], ["b_sign", "b_sign"]].map(([field, text]) => colours(field, t(text), [["", t("reset")], ["auto", t("same")]])) : []), S.mode.buttons && slider("b_size", t("b_size"), 16, 40, 1, 24, " px", "reset"), S.mode.buttons && slider("b_o", t("opacity"), 0, 100, 1, 100, "%", "reset"), choices("b_side", t("b_side"), menuSide.map(([v, text]) => [v, t(text), v ? SMALL[v] : SMALL[""]])))] }],
   menus: ["menu-2", "t_menus", {
-    start: ["start", () => pick2(choices("start", t("start"), [["", t("sys"), SMALL[""]], ["start", t("s_start"), SMALL.s_start], ["center", t("s_center"), SMALL.s_center]]), slider("menu_w", t("menu_w"), 360, 1200, 20, 640, " px"), slider("menu_h", t("menu_h"), 320, 1000, 20, 560, " px"), choices("launch", t("launch"), [["", t("sys"), SMALL[""]], ["small", t("smaller"), SMALL.small], ["large", t("larger"), SMALL.large]]))],
+    start: ["start", () => pick2(choices("start", t("start"), [["", t("sys"), SMALL[""]], ["start", t("s_start"), SMALL.s_start], ["center", t("s_center"), SMALL.s_center]]), slider("menu_w", t("menu_w"), 360, 1200, 20, 640, " px"), slider("menu_h", t("menu_h"), 320, 1000, 20, 560, " px"), slider("launch", t("launch"), 16, 96, 1, 48, " px"))],
     ground: ["ground", () => [colours("skin", t("skin"), [["", t("sys")], ["auto", t("same")]]), slider("menus", t("menus"), 0, 100, 1, 85, "%")]],
     border: ["s_edge", () => pick2(colours("hem", t("hem"), [["", t("sys")], ["none", t("none")], ["auto", t("same")]]), S.mode.hem !== "none" && slider("hem_w", t("width"), 1, 6, 1, 1, " px"), S.mode.hem !== "none" && slider("hem_o", t("opacity"), 0, 100, 1, 100, "%", "reset"))],
     curve: ["curve", () => [slider("curve", t("curve"), 0, 28, 1, 16, " px")]] }],
   bar: ["layout-dashboard", "t_bar", {
-    place: ["s_place", () => [choices("edge", t("edge"), [["", t("sys"), SMALL[""]], ...["bottom", "top", "left", "right"].map(e => [e, t("e_" + e), SMALL[e]])]), choices("align", t("align"), [["", t("sys"), SMALL[""]], ["start", t("a_start"), SMALL.a_start], ["center", t("a_center"), SMALL.a_center]])]],
+    place: ["s_place", () => [choices("edge", t("edge"), [["", t("sys"), SMALL[""]], ...["bottom", "top", "left", "right"].map(e => [e, t("e_" + e), SMALL[e]])]), choices("align", t("align"), [["", t("sys"), SMALL[""]], ["start", t("a_start"), SMALL.a_start], ["center", t("a_center"), SMALL.a_center]]), choices("weather", t("weather"), [["", t("sys"), SMALL[""]], ["start", t("a_start"), SMALL.w_start], ["side", t("w_side"), SMALL.w_side], ["end", t("w_end"), SMALL.w_end]])]],
     ground: ["ground", () => [slider("bar", t("bar"), 0, 100, 1, 85, "%"), colours("skin", t("skin"), [["", t("sys")], ["auto", t("same")]])]],
     border: ["s_edge", () => pick2(colours("strip", t("strip"), [["", t("sys")], ["none", t("none")], ["auto", t("same")]]), S.mode.strip !== "none" && slider("strip_o", t("opacity"), 0, 100, 1, 100, "%", "reset"))],
-    size: ["s_size", () => [slider("thick", t("thick"), 24, 96, 2, 44, " px"), choices("tray", t("tray"), [["", t("sys"), SMALL[""]], ["small", t("smaller"), SMALL.small], ["large", t("larger"), SMALL.large]]), slider("clock", t("clock"), 6, 28, 1, 10, " pt")]] }],
+    size: ["s_size", () => [slider("thick", t("thick"), 24, 96, 2, 44, " px"), slider("apps", t("apps"), 16, 96, 1, 32, " px"), slider("tray", t("tray"), 16, 64, 1, 22, " px"), slider("clock", t("clock"), 6, 28, 1, 10, " pt")]] }],
   text: ["typography", "t_text", {
     font: ["font", () => [fonts(), slider("font_s", t("font_s"), 6, 24, .5, 10, " pt"), toggles("font_b", t("font_b")), toggles("font_i", t("font_i"))]],
     ink: ["color", () => [colours("tx", t("color"), [["", t("sys")], ["auto", t("same")]]), slider("tx_o", t("opacity"), 0, 100, 1, 100, "%", "opaque")]],
@@ -483,8 +489,8 @@ function desk() {
   place();
   const p = panes(m), c = mainColour(m), accent = m.accent === "auto" ? c : m.accent || "#3daee9", written = m.tx === "auto" ? c : m.tx, ink = one => `color-mix(in srgb, ${written || (bright(one) ? "#14181d" : "#f3f6f9")} ${m.tx_o ?? 100}%, transparent)`, words = writing(m),
     skin = m.skin === "auto" ? panes({ ...m, paper: "auto" }).paper : m.skin || (lightNow(m) ? "#fafbfc" : "#0a0a0a"), line = v => v === "none" ? "transparent" : v === "auto" ? c : v || `color-mix(in srgb, ${ink(skin)} 20%, transparent)`;
-  for (const [k, v] of [["--curve", m.curve ?? 12], ["--menus", (m.menus ?? 90) + "%"], ["--barry", (m.bar ?? 85) + "%"], ["--thick", (m.thick ?? 44) + "px"], ["--size", (m.size ?? 64) + "px"], ["--glass", (m.glass ?? 100) + "%"], ["--words", words.shadow], ["--stroke", words.stroke], ["--font", m.font ? `"${m.font}"` : "inherit"], ["--fs", (m.font_s ?? 10) / 10], ["--fw", m.font_b === "on" ? 700 : 400], ["--fi", m.font_i === "on" ? "italic" : "normal"], ["--air", (m.air ?? 100) + "%"], ["--title-o", (m.title_o ?? m.air ?? 100) + "%"], ["--accent", accent], ["--mine", c], ["--detail", m.lines || c],
-    ["--paper", p.paper], ["--title", p.title], ["--frame", S.away ? p.rest : p.frame], ["--rest", S.away ? p.frame : p.rest], ["--rim", (m.rim ?? 1.5) + "px"], ["--ink", ink(p.paper)], ["--title-ink", ink(p.title)], ["--menu", skin], ["--menu-ink", ink(skin)], ["--tray", { small: "14px", large: "calc(var(--gap) * .6)" }[m.tray] || "17px"], ["--clock", m.clock ? m.clock * 1.33 + "px" : "13px"], ["--launch", { small: "62%", large: "100%" }[m.launch] || "84%"], ["--hem", m.hem_o == null ? line(m.hem) : `color-mix(in srgb, ${line(m.hem)} ${m.hem_o}%, transparent)`], ["--hem-w", (m.hem_w ?? 1) + "px"], ["--strip", m.strip ? `color-mix(in srgb, ${line(m.strip)} ${m.strip_o ?? 100}%, transparent)` : "transparent"], ["--b", (m.b_size || 24) * 1.08 + "px"], ["--mw", m.menu_w ? Math.round(m.menu_w * .6) + "px" : "360px"], ["--mh", m.menu_h ? Math.round(m.menu_h * .6) + "px" : "320px"]]) d.style.setProperty(k, v);
+  for (const [k, v] of [["--curve", m.curve ?? 12], ["--menus", (m.menus ?? 90) + "%"], ["--barry", (m.bar ?? 85) + "%"], ["--thick", (m.thick ?? 44) + "px"], ["--size", (m.size ?? 64) + "px"], ["--glass", (m.glass ?? 100) + "%"], ["--words", words.shadow], ["--stroke", words.stroke], ["--font", m.font ? `"${m.font}"` : "inherit"], ["--fs", (m.font_s ?? 10) / 10], ["--fw", m.font_b === "on" ? 700 : 400], ["--fi", m.font_i === "on" ? "italic" : "normal"], ["--air", (m.air ?? 100) + "%"], ["--title-o", (m.title_o ?? m.air ?? 100) + "%"], ["--accent", accent], ["--mine", c], ["--detail", m.lines || c], ["--apps", m.apps ? `min(${m.apps}px, calc(var(--gap) - 6px))` : "calc(var(--gap) * .66)"], ["--lines", m.lines_c === "auto" ? c : m.lines_c || "currentColor"], ["--lines-w", ((m.lines_w ?? 1.8) - 1.8) + "px"], ["--lines-s", (m.lines_s ?? 100) / 100],
+    ["--paper", p.paper], ["--title", p.title], ["--frame", S.away ? p.rest : p.frame], ["--rest", S.away ? p.frame : p.rest], ["--rim", (m.rim ?? 1.5) + "px"], ["--ink", ink(p.paper)], ["--title-ink", ink(p.title)], ["--menu", skin], ["--menu-ink", ink(skin)], ["--tray", m.tray ? Math.round(m.tray * .8) + "px" : "17px"], ["--clock", m.clock ? m.clock * 1.33 + "px" : "13px"], ["--launch", m.launch ? Math.round(m.launch * .8) + "px" : "84%"], ["--hem", m.hem_o == null ? line(m.hem) : `color-mix(in srgb, ${line(m.hem)} ${m.hem_o}%, transparent)`], ["--hem-w", (m.hem_w ?? 1) + "px"], ["--strip", m.strip ? `color-mix(in srgb, ${line(m.strip)} ${m.strip_o ?? 100}%, transparent)` : "transparent"], ["--b", (m.b_size || 24) * 1.08 + "px"], ["--cell", m.launch ? Math.round(m.launch * .8) + 8 + "px" : "0px"], ["--mw", m.menu_w ? Math.round(m.menu_w * .6) + "px" : "360px"], ["--mh", m.menu_h ? Math.round(m.menu_h * .6) + "px" : "320px"]]) d.style.setProperty(k, v);
   const byName = name => { const one = S.drawings.find(([id]) => id === name || id.startsWith(name + "-")) || S.drawings[0]; return img(Dress.icon(one[1], one[2], m)); };
   const icons = d.querySelectorAll(".grid img");
   icons.forEach(e => { e.stale = true; });
@@ -517,29 +523,40 @@ function list() {
   const chip = (text, mode, own) => {
     const b = make("button", { className: "mode" + (mode.base === "light" ? " pale" : "") }, make("img", { alt: "", src: img(Dress.icon(S.drawings[0][1], true, mode)) }), make("span", { textContent: text }));
     b.ariaPressed = own ? S.mode.name === mode.name : S.mode.base === mode.base;
-    b.onclick = () => own ? S.mode.name === mode.name ? naming() : use(mode) : (change(based(mode.base)), list());
+    b.onclick = () => own ? S.mode.name === mode.name ? naming() : leaving(() => use(mode)) : (change(based(mode.base)), list());
     return b;
   };
   $("modes").replaceChildren(...["colorful", "dark", "light"].filter(k => S.ready[k]).map(k => chip(t("m_" + k), S.ready[k])), ...S.modes.map(m => chip(m.name, m, true)),
-    make("button", { className: "round", title: t("new"), ariaLabel: t("new"), onclick: () => naming(true) }, glyph("plus")), make("button", { className: "round", title: t("import"), ariaLabel: t("import"), onclick: () => ask({ do: "import" }) }, glyph("file-import")));
+    make("button", { className: "round", title: t("new"), ariaLabel: t("new"), onclick: () => naming(true) }, glyph("plus")), make("button", { className: "round", title: t("import"), ariaLabel: t("import"), onclick: () => leaving(() => ask({ do: "import" })) }, glyph("file-import")));
 }
-/* Another mode of the person. What was changed in the one that is left, and not saved yet, is there again on coming back. */
-const drafts = {};
-function use(mode, fresh) {
+/* A mode in a form that can be compared. */
+const canon = mode => { const sorted = v => v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])])) : Array.isArray(v) ? v.map(sorted) : v; return JSON.stringify(sorted({ ...mode, cast: cards(mode) })); };
+/* Whether something was changed and not saved: against the saved one, or, for one without a name, against how it came. */
+const unsaved = () => { const kept = S.modes.find(one => one.name === S.mode.name); return canon(S.mode) !== (kept ? canon(kept) : S.came); };
+/* Before leaving a mode with changes: save, leave them, or stay. */
+function leaving(go) {
+  closePicker();
+  if (!unsaved()) return go();
+  const d = $("naming"), kept = S.modes.find(one => one.name === S.mode.name), done = act => () => { d.close(); act?.(); };
+  const save = () => { d.close(); if (!kept) return naming(true, go); ask({ do: "save", mode: S.mode }); S.modes = S.modes.map(one => one === kept ? { ...S.mode } : one); go(); };
+  d.replaceChildren(make("div", { className: "asking" }, make("img", { alt: "", src: img(Dress.icon(S.drawings[0][1], true, S.mode)) }), make("div", {}, make("h2", { textContent: t("unsaved") }), make("small", { textContent: named(S.mode) }))),
+    make("div", { className: "line answers" }, make("button", { textContent: t("cancel"), onclick: done() }), make("button", { textContent: t("discard"), onclick: done(() => { clearTimeout(change.later); ask({ do: "keep", mode: kept || JSON.parse(S.came) }); go(); }) }), make("button", { className: "main", textContent: t("save"), onclick: save })));
+  d.showModal(); d.querySelector(".main").focus();
+}
+/* Another mode of the person. */
+function use(mode) {
   closePicker(); step(); step.at = 0;
-  if (S.mode.name) drafts[S.mode.name] = JSON.stringify(S.mode);
-  if (fresh) delete drafts[mode.name];
-  S.mode = drafts[mode.name] ? JSON.parse(drafts[mode.name]) : { ...mode };
+  S.mode = { ...mode }; S.came = canon(S.mode);
   S.fx = ""; settle(); controls(); list();
 }
-function naming(fresh) {
+function naming(fresh, then) {
   const name = make("input", { type: "text", value: fresh ? "" : S.mode.name, maxLength: 40, placeholder: t("name"), ariaLabel: t("name") }), kept = !fresh && S.modes.find(one => one.name === S.mode.name), d = $("naming");
-  const save = () => { if (!name.value.trim()) return name.focus(); const old = kept?.name; S.mode.name = name.value.trim(); ask({ do: "save", mode: S.mode, old }); d.close(); };
+  const save = () => { if (!name.value.trim()) return name.focus(); const old = kept?.name; S.mode.name = name.value.trim(); ask({ do: "save", mode: S.mode, old }); S.modes = [...S.modes.filter(one => one.name !== S.mode.name && one.name !== old), { ...S.mode }]; S.came = canon(S.mode); d.close(); then?.(); };
   name.onkeydown = e => { if (e.key === "Enter") save(); };
   d.replaceChildren(make("h2", { textContent: t("save_mode") }), name, make("div", { className: "line" }, make("button", { className: "main", textContent: t("save"), onclick: save }), make("button", { textContent: t("export"), onclick: () => { ask({ do: "export", mode: { ...S.mode, name: name.value.trim() || S.mode.name } }); d.close(); } }),
-    make("button", { textContent: t("reset"), onclick: () => { d.close(); use(kept || { ...S.ready[S.mode.base], name: "" }, true); } }),
+    make("button", { textContent: t("reset"), onclick: () => { d.close(); use(kept || { ...S.ready[S.mode.base], name: "" }); } }),
     kept && make("button", { textContent: t("delete"), onclick: () => { ask({ do: "delete", name: kept.name }); S.mode.name = ""; d.close(); } }), make("button", { textContent: t("close"), onclick: () => d.close() })));
-  d.showModal(); name.focus();
+  if (!d.open) d.showModal(); name.focus();
 }
 
 // ---- around it -----------------------------------------------------------------
@@ -558,7 +575,7 @@ function words() {
 function settings() {
   const u = S.update, select = make("select", { onchange: () => ask({ do: "language", language: select.value }) }, make("option", { value: "", textContent: t("as_system") }), ...Object.entries(S.languages).map(([k, v]) => make("option", { value: k, textContent: v })));
   select.value = S.chosen; select.setAttribute("aria-label", t("language"));
-  const check = make("input", { type: "checkbox", checked: S.updates, onchange: () => { S.updates = check.checked; ask({ do: "updates", on: check.checked }); } });
+  const check = make("input", { type: "checkbox", role: "switch", checked: S.updates, onchange: () => { S.updates = check.checked; ask({ do: "updates", on: check.checked }); } });
   const link = to => make("button", { textContent: t({ website: "website", code: "code", report: "report" }[to]), onclick: () => ask({ do: "link", to }) });
   $("settings").replaceChildren(make("h2", { textContent: t("settings") }), make("div", { className: "row" }, make("span", { className: "wide", textContent: t("language") }), make("div", { className: "wide" }, select)),
     make("label", { className: "check" }, check, make("span", { textContent: t("updates") })),
@@ -574,6 +591,7 @@ $("undo").onclick = () => travel(past, next); $("redo").onclick = () => travel(n
 addEventListener("keydown", e => { if (!(e.ctrlKey || e.metaKey) || /^(text|number)$/.test(e.target.type)) return; const k = e.key.toLowerCase(); if (k === "z" || k === "y") { e.preventDefault(); if (k === "y" || e.shiftKey) travel(next, past); else travel(past, next); } });
 $("apply").onclick = apply;
 $("keep").onclick = () => { const kept = S.modes.find(one => one.name === S.mode.name); if (kept) ask({ do: "save", mode: S.mode }); else naming(true); };
+$("live").firstElementChild.setAttribute("role", "switch");
 $("live").firstElementChild.onchange = e => { S.live = e.target.checked; ask({ do: "live", on: S.live }); if (S.live) apply(); };
 $("back").onclick = () => ask({ do: "back" });
 
@@ -581,13 +599,14 @@ window.tuxstyle = { receive(what) {
   if (what.hello) {
     Object.assign(S, what.hello);
     Motion.start(S.effects);
-    S.mode.cast = cards(S.mode); $("gear").replaceChildren(glyph("settings")); $("undo").replaceChildren(glyph("arrow-back-up")); $("redo").replaceChildren(glyph("arrow-forward-up")); $("live").firstElementChild.checked = S.live;
+    S.mode.cast = cards(S.mode); S.came = canon(S.mode); $("gear").replaceChildren(glyph("settings")); $("undo").replaceChildren(glyph("arrow-back-up")); $("redo").replaceChildren(glyph("arrow-forward-up")); $("live").firstElementChild.checked = S.live;
     words(); controls(); list(); look(); foot();
   }
   if (what.logos) { S.logos = what.logos.map(one => one.startsWith("data:") ? one : "data:image/png;base64," + one); $("desk").replaceChildren(); seen = new Set(); look(); if (S.tab === "icons") controls(); }
   if (what.texts) { S.texts = what.texts; S.language = what.language; S.languages = what.languages; words(); controls(); list(); $("desk").replaceChildren(); seen = new Set(); look(); foot(); if ($("settings").open) { S.chosen = $("settings").querySelector("select").value; settings(); } }
   if (what.modes) { S.modes = what.modes; controls(); list(); }
-  if (what.open) use(what.open, true);
+  if (what.open) use(what.open);
+  if (what.closing) { ask({ do: "asking" }); leaving(() => ask({ do: "quit" })); }
   if ("changed" in what) S.changed = what.changed;
   if (what.state) { S.said = what.state; }
   if (what.update) { S.update = what.update; news(); }

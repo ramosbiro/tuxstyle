@@ -49,7 +49,7 @@ class App(Gtk.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID)
         GLib.set_prgname(APP_ID)  # by which Wayland finds the icon
-        self.window, self._ready, self._busy = None, False, False
+        self.window, self._ready, self._busy, self._leave = None, False, False, False
 
     def do_startup(self):
         Gtk.Application.do_startup(self)
@@ -90,9 +90,27 @@ class App(Gtk.Application):
         self.window = Gtk.ApplicationWindow(application=self, title="TuxStyle", icon_name=APP_ID)
         fit(self.window, *self.config["size"])
         self.window.set_size_request(360, 480)
-        self.window.connect("delete-event", lambda *_a: None if self.window.is_maximized() else self.config.change(size=list(self.window.get_size())))
+        self.window.connect("delete-event", self._closing)
         self.window.add(view)
         self.window.show_all()
+
+    def _closing(self, *_a):
+        """The page knows whether something was not saved: it asks, and says when the window can go. One that does not answer is closed."""
+        if not self.window.is_maximized():
+            self.config.change(size=list(self.window.get_size()))
+        if self._ready and not self._leave:
+            self._leave = True
+            GLib.timeout_add_seconds(20, self._stay)
+            self.tell(closing=True)
+            return True
+        return False
+
+    def _stay(self):
+        self._leave = False
+        return False
+
+    def _do_asking(self, _what): self._leave = False
+    def _do_quit(self, _what): self.window.destroy()
 
     def _serve(self, request):
         name = os.path.normpath(request.get_path().lstrip("/"))

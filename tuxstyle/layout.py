@@ -4,9 +4,9 @@ import json
 import os
 import shutil
 
-KEYS = ("edge", "align", "start", "thick", "size")
+KEYS = ("edge", "align", "start", "thick", "size", "weather")
 MENU = ("menu_w", "menu_h")
-SIZES = ("tray", "launch", "clock")  # only where the desktop has a size of its own for them
+SIZES = ("tray", "launch", "apps", "clock")  # only where the desktop has a size of its own for them
 DESK = (22, 32, 48, 64, 96, 128, 256)  # the sizes the KDE desktop knows
 HELP = """
 const isStart = w => /kickoff|kicker|startmenu|start\\.menu|menu\\.?11|simplemenu|tiledmenu|launchpad|andromeda/i.test(w.type), isTasks = w => /taskmanager|icontasks/i.test(w.type);
@@ -16,6 +16,7 @@ const trays = p => p.widgets().filter(w => w.type === "org.kde.plasma.systemtray
 const wide = w => w.type === "org.kde.plasma.panelspacer" && get(w, "expanding") !== "false";
 const inOrder = p => p.widgets().slice().sort((a, b) => a.index - b.index);
 const bar = panels().find(p => p.widgets().some(isTasks)) || panels()[0];
+const isWeather = w => /weather/i.test(w.type), isHelper = w => w.type === "io.github.ramosbiro.tuxstyle.sizes";
 const place = list => { list.forEach((w, i) => { if (w.index !== i) w.index = i; }); };
 """
 READ = HELP + """
@@ -46,19 +47,33 @@ if (tasks && (M.align || M.start)) {
     spaces.push(one);
   }
   spaces.splice(centre ? 2 : 0).forEach(w => w.remove());
-  const rest = all.filter(w => !wide(w) && w !== start && w !== tasks), at = tasks.index;
+  const rest = all.filter(w => !wide(w) && w !== start && w !== tasks), at = tasks.index;  // what was before the icons stays in its corner
   const left = rest.filter(w => w.index < at), right = rest.filter(w => w.index > at), menu = start ? [start] : [];
   put(tasks, "fill", !centre);
-  place(!centre ? [...menu, ...left, tasks, ...right] : corner ? [...menu, ...left, spaces[0], tasks, spaces[1], ...right] : [spaces[0], ...menu, ...left, tasks, spaces[1], ...right]);
+  place(!centre ? [...menu, ...left, tasks, ...right] : corner ? [...menu, ...left, spaces[0], tasks, spaces[1], ...right] : [...left, spaces[0], ...menu, tasks, spaces[1], ...right]);
 }
-if (bar && M.launch) bar.widgets().filter(isStart).forEach(w => put(w, "compactMode", M.launch === "small"));
-if (bar && M.tray) trays(bar).forEach(t => put(t, "scaleIconsToFit", M.tray === "large"));
+if (bar && M.weather) {
+  const sky = bar.widgets().filter(isWeather);
+  let all = inOrder(bar).filter(w => !isWeather(w));
+  const at = { start: 0, side: all.findIndex(isTasks) + 1, end: all.length - all.slice().reverse().findIndex(w => isClock(w)) - 1 }[M.weather];
+  if (sky.length) { all.splice(at >= 0 && at <= all.length ? at : all.length, 0, ...sky); place(all); }
+}
+if (bar && (M.launch !== null || M.tray !== null || M.apps !== null || M.align === "center")) {  // the sizes that Plasma has no setting for
+  const helper = bar.widgets().find(isHelper) || bar.addWidget("io.github.ramosbiro.tuxstyle.sizes");
+  if (helper) for (const key of ["launch", "tray", "apps"]) put(helper, key, M[key] || 0);
+  if (M.launch !== null) bar.widgets().filter(isStart).forEach(w => put(w, "compactMode", false));
+  if (M.tray !== null) trays(bar).forEach(t => put(t, "scaleIconsToFit", true));
+}
 if (bar && M.clock !== null) bar.widgets().filter(isClock).forEach(w => { put(w, "fontSize", M.clock, "Appearance"); put(w, "autoFontAndSize", false, "Appearance"); });
 if (M.apart) panels().forEach(p => { if (p.floatingApplets === false) p.floatingApplets = true; });  // what opens from a bar leaves it a little: only so its four corners are round
 if (M.desk !== null) desktops().forEach(d => put(d, "iconSize", M.desk));
 print(bar ? bar.location : "");
 """
 BACK = HELP + """
+const mine = panels().some(p => p.widgets().some(isHelper));
+if (mine && !M.last) { panels().forEach(p => p.widgets().filter(isHelper).forEach(w => ["launch", "tray", "apps"].forEach(key => put(w, key, 0)))); print("again"); }  // first the sizes go back, then who changed them goes
+else {
+if (mine) panels().forEach(p => p.widgets().filter(isHelper).forEach(w => w.remove()));
 const was = M.bar && panels().find(p => p.id === M.bar.id);
 if (was) {
   if (was.location !== M.bar.edge) {
@@ -84,6 +99,7 @@ each(M.clock, (w, auto, size) => { if (!none(size)) put(w, "fontSize", Number(si
 (M.apart || []).forEach(([id, value]) => { const p = panels().find(one => one.id === id); if (p && typeof value === "boolean" && p.floatingApplets !== value) p.floatingApplets = value; });
 M.desks.forEach(([id, value]) => { const one = desktops().find(d => d.id === id); if (one) put(one, "iconSize", value === "" || value === "undefined" ? 3 : value); });
 print("done");
+}
 """
 # Every popup of Plasma has the same name: the start menu is the wide one that opens on the left side or in the middle.
 MIDDLE = """// Made by TuxStyle: where the start menu opens and how large it is

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 (2026-12-30)
+
+- Any size, on a slider, for the icons of the start menu, the ones next to the clock and the programs of the bar, on KDE Plasma.
+- Window buttons in eleven shapes: pills, squares, diamonds, hexagons, glass and neon are new. They have an opacity of their own.
+- Line icons with two colors, one for the outline and one for the details, and with their thickness and size.
+- The weather forecast of KDE goes to the corner, next to the icons or next to the clock.
+- Leaving a mode, or closing the program, with changes that were not saved: it asks whether to save them.
+- Switches in place of the check boxes.
+- Icons of the programs that stayed tiny in the bar after the computer started are worked out again.
+
 ## 0.5.1 (2026-12-30)
 
 - Fixed: KDE Plasma could close while a mode with a translucent background was in use.
