@@ -16,7 +16,7 @@
 | GNOME, Budgie, Pantheon | yes | nearest of the nine of GNOME | yes | no |
 | Cinnamon, MATE, Xfce, LXQt, COSMIC, others | yes | no | no | no |
 
-So far it was tested on KDE Plasma 6 (Fedora). If you use another desktop, [tell how it went](https://github.com/ramosbiro/tuxstyle/issues/new/choose).
+So far it was tested on KDE Plasma 6 (Fedora); on Debian 13, Ubuntu 24.04 and Arch the program opens and writes its icons, but it was not yet tried inside a whole GNOME or Xfce session. If you use another desktop, [tell how it went](https://github.com/ramosbiro/tuxstyle/issues/new/choose).
 
 ## Install
 

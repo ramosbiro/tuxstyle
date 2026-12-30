@@ -8,7 +8,7 @@
 - **O modo viaja.** Salve em um arquivo e abra em outro computador.
 - **Sem medo.** Tudo fica na sua pasta pessoal, e *Voltar como era* desfaz.
 
-No KDE Plasma funciona tudo (os cantos das janelas precisam do efeito *Rounded Corners*). No GNOME, os ícones, o claro/escuro e o destaque mais próximo dos nove que ele tem. Nos demais, os ícones. Até agora foi testado no KDE Plasma 6 (Fedora).
+No KDE Plasma funciona tudo (os cantos das janelas precisam do efeito *Rounded Corners*). No GNOME, os ícones, o claro/escuro e o destaque mais próximo dos nove que ele tem. Nos demais, os ícones. Até agora foi testado no KDE Plasma 6 (Fedora); no Debian 13, no Ubuntu 24.04 e no Arch o programa abre e grava os ícones, mas ainda não foi usado dentro de uma sessão completa do GNOME ou do Xfce.
 
 ## Instalar
 

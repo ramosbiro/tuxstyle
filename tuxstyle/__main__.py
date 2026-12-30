@@ -38,7 +38,7 @@ def main():
             print("tuxstyle: there is no such mode; see tuxstyle --list", file=sys.stderr)
             return 2
         worked, before = desktop.find().apply(mode, config["before"])
-        config.change(before=before, mode=mode)
+        config.change(before=before, mode=mode if mode in config["modes"] else {**mode, "name": ""})  # a ready one has no name of its own
         return 0 if worked else 1
     from .app import App
     return App().run(sys.argv[:1])
