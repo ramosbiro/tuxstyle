@@ -51,7 +51,7 @@ PlasmoidItem {
         if (old && name in old) { (part ? item[part] : item)[key] = free ? undefined : old[name]; delete old[name]; }
     }
     // So many columns, or rows, fill what the menu shows.
-    function across(grid) { const box = grid.parent; return box && box.width > 0 ? Math.max(32, Math.floor((box.width - grid.leftMargin - grid.rightMargin - (menu.mayHaveGridWithScrollBar ? 14 : 0)) / cols)) : 0; }
+    function across(grid) { const box = grid.parent; return box && box.width > 0 ? Math.max(32, Math.floor((box.width - grid.leftMargin - grid.rightMargin - (menu.mayHaveGridWithScrollBar ? 24 : 0)) / cols)) : 0; }
     function page(grid) { for (let one = grid.parent; one; one = one.parent) if (one.replace !== undefined && one.currentItem !== undefined && one.depth !== undefined) return one; return grid.parent; }
     function along(grid) { const box = page(grid); return box && box.height > 0 ? Math.max(40, Math.floor((box.height - grid.topMargin - grid.bottomMargin) / rows)) : 0; }
     function sizeMenu() {
@@ -66,7 +66,7 @@ PlasmoidItem {
                 if (down) put(one, "cellHeight", down); else back(one, "cellHeight");
                 // The menu is never smaller than what the grid asks for: a fixed number, or each one would follow the other.
                 const step = Math.max(100, (launch || 48) + 52);
-                if (!letters && cols) put(one, "implicitWidth", wide ? Math.max(120, wide - whole.width + one.parent.width) : cols * step + one.leftMargin + one.rightMargin + 16); else back(one, "implicitWidth");
+                if (!letters && cols) put(one, "implicitWidth", wide ? Math.max(120, wide - whole.width + one.parent.width) : cols * step + one.leftMargin + one.rightMargin + 26); else back(one, "implicitWidth");
                 if (!letters && rows) put(one, "implicitHeight", high ? Math.max(120, high - whole.height + page(one).height) : rows * step + one.topMargin + one.bottomMargin); else back(one, "implicitHeight");
                 if (!letters && (cols || rows)) room = Math.max(16, Math.min(one.cellWidth - 16, one.cellHeight - 52));
             }

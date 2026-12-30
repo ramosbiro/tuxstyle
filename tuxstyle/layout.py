@@ -23,7 +23,7 @@ const place = list => { list.forEach((w, i) => { if (w.index !== i) w.index = i;
 READ = HELP + """
 print(JSON.stringify({
   bar: bar ? { id: bar.id, edge: bar.location, thick: bar.height, order: inOrder(bar).map(w => [w.id, wide(w)]), fill: bar.widgets().filter(isTasks).map(w => [w.id, get(w, "fill")]) } : null,
-  launch: bar ? bar.widgets().filter(isStart).map(w => [w.id, get(w, "compactMode")]) : [], tray: bar ? trays(bar).map(t => [t.id, get(t, "scaleIconsToFit")]) : [],
+  launch: bar ? bar.widgets().filter(isStart).map(w => [w.id, get(w, "compactMode"), get(w, "applicationsDisplay"), get(w, "favoritesDisplay")]) : [], tray: bar ? trays(bar).map(t => [t.id, get(t, "scaleIconsToFit")]) : [],
   clock: bar ? bar.widgets().filter(isClock).map(w => [w.id, get(w, "autoFontAndSize", "Appearance"), get(w, "fontSize", "Appearance")]) : [],
   apart: panels().map(p => [p.id, p.floatingApplets]), desks: desktops().map(d => [d.id, get(d, "iconSize")]) }));
 """
@@ -70,6 +70,7 @@ if (bar && (M.launch !== null || M.tray !== null || M.apps !== null || M.cols !=
   const helper = bar.widgets().find(isHelper) || bar.addWidget("io.github.ramosbiro.tuxstyle.sizes");
   if (helper) for (const key of ["launch", "tray", "apps", "cols", "rows"]) put(helper, key, M[key] || 0);
   if (helper) for (const [key, value] of [["wide", M.cols && M.wide], ["high", M.rows && M.high]]) put(helper, key, value || 0);
+  if (M.cols !== null || M.rows !== null) bar.widgets().filter(isStart).forEach(w => { put(w, "applicationsDisplay", 0); put(w, "favoritesDisplay", 0); });  // a grid, not a list
   if (M.launch !== null) bar.widgets().filter(isStart).forEach(w => put(w, "compactMode", false));
   if (M.tray !== null) trays(bar).forEach(t => put(t, "scaleIconsToFit", true));
 }
@@ -102,7 +103,7 @@ if (was) {
   M.bar.fill.forEach(([id, value]) => { const one = have.find(w => w.id === id); if (one) put(one, "fill", value !== "false"); });
 }
 const each = (list, act) => (list || []).forEach(([id, ...values]) => { let one = null; panels().forEach(p => { one = one || p.widgets().find(w => w.id === id); }); if (one) act(one, ...values); }), none = v => v === "" || v === "undefined";
-each(M.launch, (w, value) => put(w, "compactMode", value === "true"));
+each(M.launch, (w, value, apps, liked) => { put(w, "compactMode", value === "true"); for (const [key, was, plain] of [["applicationsDisplay", apps, 1], ["favoritesDisplay", liked, 0]]) if (was !== undefined && String(was) !== get(w, key)) put(w, key, none(was) ? plain : Number(was)); });
 (M.tray || []).forEach(([id, value]) => { let one = null; panels().forEach(p => { one = one || trays(p).find(t => t.id === id); }); if (one) put(one, "scaleIconsToFit", value === "true"); });
 each(M.clock, (w, auto, size) => { if (!none(size)) put(w, "fontSize", Number(size), "Appearance"); put(w, "autoFontAndSize", auto !== "false", "Appearance"); });
 (M.apart || []).forEach(([id, value]) => { const p = panels().find(one => one.id === id); if (p && typeof value === "boolean" && p.floatingApplets !== value) p.floatingApplets = value; });
