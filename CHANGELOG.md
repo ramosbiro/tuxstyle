@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0 (2026-12-30)
+
+- Curvature of the icons, on a slider: from sharp corners to almost round ones. Drawings with a shape of their own keep it.
+- The start menu and the icons of the bar also go to the right side, on KDE Plasma, Cinnamon, Budgie and Xfce.
+- Columns and rows of the start menu, on KDE Plasma.
+- The weather forecast is put on the bar when it is not there, and it is said when it is not installed.
+- Effects: each action shows its effect, the cards stay closed until the pencil is pressed, and an effect can be dragged onto the action where it is wanted.
+- The effect of a window that closes or is minimized is drawn over the other windows, never behind them.
+- The tabs are joined to what belongs to them. The modes, and the button to save them, are in Colors.
+- New settings, with the updates, the shortcuts and what the program is.
+- Clearer names all over, in the 18 languages.
+
 ## 0.6.1 (2026-12-30)
 
 - Any size, on a slider, for the icons of the start menu, the ones next to the clock and the programs of the bar, on KDE Plasma.

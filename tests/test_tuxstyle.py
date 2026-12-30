@@ -7,7 +7,7 @@ import unittest
 import xml.dom.minidom
 from unittest import mock
 
-from tuxstyle import desktop, effects, gtk, i18n, icons, modes, plasma, update, windows
+from tuxstyle import desktop, effects, gtk, i18n, icons, layout, modes, plasma, update, windows
 from tuxstyle.config import Config
 
 MINE = modes.clean({"name": "Mine", "base": "dark", "tint": "#A855F7", "border": "#c084fc", "curve": 22, "menus": 70, "bar": 35})
@@ -122,6 +122,52 @@ class Windows(unittest.TestCase):
             self.assertEqual(Config(path)["colors"], ["#123456"])
             Config(path).change(colors=["#123456", "red;", 4, "#123456"])
             self.assertEqual(Config(path)["colors"], ["#123456"])
+
+
+class Curvature(unittest.TestCase):
+    def test_as_it_was(self):
+        from tuxstyle.icons.corners import rounded
+        for _name, svg, _main in icons.drawings():
+            self.assertEqual(rounded(svg, None), svg)
+            self.assertEqual(rounded(svg, 100), svg)
+
+    def test_every_drawing(self):
+        from tuxstyle.icons.corners import rounded
+        for part in (0, 35, 200):
+            changed = 0
+            for name, svg, _main in icons.drawings():
+                new = rounded(svg, part)
+                xml.dom.minidom.parseString(new)
+                self.assertNotIn("nan", new, name)
+                changed += new != svg
+            self.assertGreater(changed, 50)
+
+    def test_limits(self):
+        self.assertEqual(modes.clean({"icons_r": 900})["icons_r"], 200)
+        self.assertEqual(modes.clean({"icons_r": -5})["icons_r"], 0)
+        self.assertIsNone(modes.clean({"icons_r": "x"})["icons_r"])
+
+
+class Places(unittest.TestCase):
+    ROW = ["panel1:left:0:menu@cinnamon.org:0", "panel1:left:1:grouped-window-list@cinnamon.org:1", "panel1:right:0:systray@cinnamon.org:2", "panel1:right:1:calendar@cinnamon.org:3"]
+
+    def zone(self, applets, zone): return [r[3].split("@")[0] for r in sorted((one.split(":") for one in applets if one.split(":")[1] == zone), key=lambda r: int(r[2]))]
+
+    def test_right_side(self):
+        row = layout.cinnamon(self.ROW, "end", "end")
+        self.assertEqual(self.zone(row, "right"), ["grouped-window-list", "systray", "calendar", "menu"])
+        self.assertEqual(self.zone(layout.cinnamon(self.ROW, "end", "start"), "left"), ["menu"])
+        self.assertEqual(self.zone(layout.cinnamon(self.ROW, "center", "end"), "center"), ["grouped-window-list"])
+
+    def test_grid(self):
+        mode = modes.clean({"cols": 40, "rows": 1})
+        self.assertEqual((mode["cols"], mode["rows"]), (12, 2))
+        self.assertEqual(layout.menu(modes.clean({})), {"menu_w": None, "menu_h": None})
+        self.assertEqual(layout.menu(modes.clean({"cols": 5, "menu_h": 700})), {"menu_w": 730, "menu_h": 700})
+        self.assertEqual(layout.menu(modes.clean({"cols": 5, "menu_w": 500}))["menu_w"], 500)
+
+    def test_what_leaves_is_over_the_others(self):
+        self.assertIn("setElevatedWindow", effects.SCRIPT)
 
 
 class Effects(unittest.TestCase):

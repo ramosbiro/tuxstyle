@@ -61,9 +61,9 @@ PlasmoidItem {
         each(whole, one => {
             if (one.cellWidth !== undefined && one.columns !== undefined && one.movedWithKeyboard !== undefined) {
                 const plain = was.get(one)?.cellWidth ?? one.cellWidth, cell = launch ? Math.max(plain - 48 + launch, launch + 24) : 0, letters = plain < 60;  // the letters, to jump to one of them, are a grid too
-                const wide = letters ? 0 : cols ? across(one) : cell, high = letters ? 0 : rows ? along(one) : cell;
-                if (wide) put(one, "cellWidth", wide); else back(one, "cellWidth");
-                if (high) put(one, "cellHeight", high); else back(one, "cellHeight");
+                const over = letters ? 0 : cols ? across(one) : cell, down = letters ? 0 : rows ? along(one) : cell;
+                if (over) put(one, "cellWidth", over); else back(one, "cellWidth");
+                if (down) put(one, "cellHeight", down); else back(one, "cellHeight");
                 // The menu is never smaller than what the grid asks for: a fixed number, or each one would follow the other.
                 const step = Math.max(100, (launch || 48) + 52);
                 if (!letters && cols) put(one, "implicitWidth", wide ? Math.max(120, wide - whole.width + one.parent.width) : cols * step + one.leftMargin + one.rightMargin + 16); else back(one, "implicitWidth");
