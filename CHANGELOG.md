@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 (2026-12-29)
+
+- The desktop is recognized even when the program is opened from somewhere that does not know the session. Before, it changed almost nothing and said that it was done.
+- The window never opens larger than the screen.
+- The hourly update also turns on by itself where /home is a link (Bazzite, Aurora, Silverblue).
+
 ## 0.2.0 (2026-12-29)
 
 - GNOME, Cinnamon, MATE, Budgie, Xfce and LXQt now change whole: highlight, light or dark, curves, and the opacity of menus and bar, not only the icons.

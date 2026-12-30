@@ -123,6 +123,13 @@ class Desktops(unittest.TestCase):
             with open(path, encoding="utf-8") as file:
                 self.assertEqual(file.read(), text)
 
+    def test_the_desktop_is_found_without_the_session(self):
+        with mock.patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": ""}), mock.patch.object(desktop, "running", lambda: "KDE"):
+            self.assertIsInstance(desktop.find(), desktop.Plasma)
+        with mock.patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": ""}), mock.patch.object(desktop, "running", lambda: ""), tempfile.TemporaryDirectory() as folder, \
+                mock.patch.object(desktop.GLib, "get_user_config_dir", lambda: folder):
+            self.assertFalse(desktop.find().icons("x"))  # it does not say that it worked
+
     def test_the_colours_of_kde_are_cut_whole(self):
         text = "[Colors:Window]\nBackgroundNormal=1,2,3\n\n[General]\nColorScheme=X\n\n[WM]\na=b\n"
         parts = desktop.Plasma._parts(text)

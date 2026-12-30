@@ -73,7 +73,8 @@ class Desktop:
 
     def apply(self, mode, before):
         """(worked, what was there before the first time)."""
-        before = before or {"desktop": self.name, **self.read()}
+        if not before or before.get("desktop", self.name) != self.name:  # what was noted in another desktop says nothing here
+            before = {"desktop": self.name, **self.read()}
         if mode["scheme"] and "scheme" in self.can:
             self.scheme(mode["scheme"] == "light")
         light = self.light()
@@ -606,7 +607,7 @@ class Files(Gtk):
                 self._line(*file, theme)
             if self._cosmic:
                 self._save(self._cosmic, json.dumps(theme))
-            return True
+            return self.name != "Linux"  # without knowing the desktop, nothing sure was changed: do not say that it was
         except OSError:
             return False
 
@@ -626,9 +627,27 @@ class Files(Gtk):
                 os.unlink(self._cosmic)
 
 
+SHELLS = {"plasmashell": "KDE", "gnome-shell": "GNOME", "cinnamon": "X-Cinnamon", "mate-panel": "MATE", "budgie-panel": "Budgie", "xfce4-panel": "XFCE", "lxqt-panel": "LXQt",
+          "cosmic-panel": "COSMIC", "Hyprland": "Hyprland", "sway": "sway", "niri": "niri", "labwc": "labwc", "wayfire": "Wayfire"}
+
+
+def running():
+    """Opened from somewhere that does not know the session (another program, a remote shell): what is running tells the desktop."""
+    for path in glob.glob("/proc/[0-9]*/comm"):
+        try:
+            if os.stat(path).st_uid == os.getuid():
+                with open(path, encoding="utf-8", errors="replace") as file:
+                    found = SHELLS.get(file.read().strip())
+                if found:
+                    return found
+        except OSError:
+            continue
+    return ""
+
+
 def find(names=None):
     """The desktop in use."""
-    names = (os.environ.get("XDG_CURRENT_DESKTOP", "") if names is None else names).lower().split(":")
+    names = (os.environ.get("XDG_CURRENT_DESKTOP", "") or running() if names is None else names).lower().split(":")
     if "kde" in names:
         return Plasma()
     if "xfce" in names:

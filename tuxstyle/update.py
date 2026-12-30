@@ -269,6 +269,11 @@ def in_background(config):
     return 0
 
 
+def lasting(command):
+    """Whether the program is in a place where it stays. In some systems /home is a link: both sides without links."""
+    return command.startswith(("/usr/", os.path.realpath(os.path.expanduser("~/.local")) + os.sep))
+
+
 def timer(on, command):
     """The hourly timer, in the folder of the user. Without systemd, only the open window looks for new versions."""
     if not shutil.which("systemctl") or not os.path.isdir("/run/systemd/system"):

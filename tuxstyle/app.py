@@ -23,12 +23,26 @@ from gi.repository import WebKit2  # noqa: E402
 
 from . import APP_ID, __version__, desktop, i18n, icons, modes  # noqa: E402
 from .config import Config  # noqa: E402
-from .update import Updater, timer  # noqa: E402
+from .update import Updater, lasting, timer  # noqa: E402
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 WEB = os.path.join(HERE, "web")
 LINKS = {"website": "https://ramosbiro.github.io/tuxstyle/", "code": "https://github.com/ramosbiro/tuxstyle", "report": "https://github.com/ramosbiro/tuxstyle/issues/new/choose"}
 POLICY = "default-src tuxstyle:; style-src tuxstyle: 'unsafe-inline'; img-src tuxstyle: data:; object-src 'none'; base-uri 'none'; form-action 'none'"
+
+
+def fit(window, width, height):
+    """The window never opens larger than the screen: what does not fit, with its title and the bar of the desktop, opens
+    maximized, that is the size the desktop itself knows."""
+    display = Gdk.Display.get_default()
+    screens = [display.get_monitor(i).get_geometry() for i in range(display.get_n_monitors())] if display else []
+    if screens:
+        screen = min(screens, key=lambda one: one.width * one.height)
+        most = screen.width - 24, screen.height - 110
+        if width > most[0] or height > most[1]:
+            window.maximize()
+        width, height = min(width, most[0]), min(height, most[1])
+    window.set_default_size(width, height)
 
 
 class App(Gtk.Application):
@@ -46,7 +60,7 @@ class App(Gtk.Application):
         self.updater.watch = self._updating
         self.updater.start()
         command = os.path.realpath(sys.argv[0])
-        if os.path.basename(command) == "tuxstyle" and command.startswith(("/usr/", os.path.expanduser("~/.local/"))):
+        if os.path.basename(command) == "tuxstyle" and lasting(command):
             threading.Thread(target=timer, args=(self.config["updates"], command), daemon=True).start()
 
     def do_activate(self):
@@ -74,9 +88,9 @@ class App(Gtk.Application):
         view.connect("context-menu", lambda *_a: not look)
         view.load_uri("tuxstyle:///index.html")
         self.window = Gtk.ApplicationWindow(application=self, title="TuxStyle", icon_name=APP_ID)
-        self.window.set_default_size(*self.config["size"])
+        fit(self.window, *self.config["size"])
         self.window.set_size_request(360, 480)
-        self.window.connect("delete-event", lambda *_a: self.config.change(size=list(self.window.get_size())))
+        self.window.connect("delete-event", lambda *_a: None if self.window.is_maximized() else self.config.change(size=list(self.window.get_size())))
         self.window.add(view)
         self.window.show_all()
 
