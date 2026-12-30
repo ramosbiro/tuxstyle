@@ -12,9 +12,10 @@ BLUE, GREY, GREEN = 'main', '#6f7f90', '#2fa77a'
 
 # other desktops: names Breeze does not have
 MORE_APPS = N.le("""
-folder org.gnome.Nautilus nautilus thunar Thunar org.xfce.thunar nemo caja pcmanfm pcmanfm-qt io.elementary.files com.system76.CosmicFiles
-terminal org.gnome.Terminal org.gnome.Console org.gnome.Ptyxis gnome-terminal xfce4-terminal org.xfce.terminal mate-terminal tilix com.gexperts.Tilix lxterminal qterminal com.system76.CosmicTerm x-terminal-emulator
+folder org.gnome.Nautilus nautilus thunar Thunar org.xfce.thunar org.xfce.filemanager org.xfce.panel.directorymenu nemo caja pcmanfm pcmanfm-qt io.elementary.files com.system76.CosmicFiles
+terminal org.gnome.Terminal org.gnome.Console org.gnome.Ptyxis gnome-terminal xfce4-terminal org.xfce.terminal org.xfce.terminalemulator mate-terminal tilix com.gexperts.Tilix lxterminal qterminal com.system76.CosmicTerm x-terminal-emulator
 engrenagem org.gnome.Settings gnome-control-center org.xfce.settings.manager cinnamon-settings mate-control-center com.system76.CosmicSettings org.gnome.tweaks gnome-tweaks emblem-system
+slides application-vnd.openxmlformats-officedocument.presentationml.presentation application-vnd.openxmlformats-officedocument.presentationml.slideshow
 grafico org.gnome.SystemMonitor gnome-system-monitor org.xfce.taskmanager mate-system-monitor
 calculadora org.gnome.Calculator gnome-calculator galculator mate-calc
 editor org.gnome.TextEditor org.gnome.gedit gedit org.xfce.mousepad mousepad xed pluma featherpad com.system76.CosmicEdit
@@ -27,7 +28,7 @@ relogio org.gnome.clocks gnome-clocks
 tempo org.gnome.Weather gnome-weather
 calendario org.gnome.Calendar gnome-calendar x-office-calendar org.kde.korganizer
 contato org.gnome.Contacts gnome-contacts x-office-address-book
-carta org.gnome.Geary evolution org.gnome.Evolution internet-mail
+carta org.gnome.Geary evolution org.gnome.Evolution internet-mail org.xfce.mailreader
 camera org.gnome.Snapshot org.gnome.Cheese cheese
 disco org.gnome.DiskUtility gnome-disks
 compactado org.gnome.FileRoller file-roller engrampa xarchiver org.gnome.ArchiveManager
@@ -42,7 +43,18 @@ lugar org.gnome.Maps org.kde.marble
 pizza org.gnome.baobab baobab
 scanner org.gnome.SimpleScan simple-scan
 cadeado org.gnome.seahorse.Application seahorse
-globo org.gnome.Epiphany web-browser
+globo org.gnome.Epiphany web-browser org.xfce.webbrowser
+menu_lista org.xfce.panel.applicationsmenu org.xfce.garcon org.xfce.panel.windowmenu
+tela org.xfce.panel.showdesktop org.xfce.xfdesktop org.xfce.settings.display
+lupa org.xfce.appfinder org.xfce.catfish catfish
+engrenagem org.xfce.settings.editor org.xfce.settings.default-applications org.xfce.panel.launcher org.xfce.terminal-settings
+janelas org.xfce.xfwm4 org.xfce.xfwm4-tweaks org.xfce.panel.tasklist org.xfce.panel
+telas_virtuais org.xfce.workspaces org.xfce.panel.pager
+paleta org.xfce.settings.appearance org.xfce.settings.color
+teclado org.xfce.settings.keyboard
+rato org.xfce.settings.mouse
+pessoa org.xfce.settings.accessibility
+relogio org.xfce.panel.clock
 """)
 MORE_LINES = N.le("""
 menu-2 open-menu

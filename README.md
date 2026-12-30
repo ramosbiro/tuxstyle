@@ -13,10 +13,18 @@
 | | Icons | Highlight | Light/dark | Curves and opacity |
 |---|---|---|---|---|
 | KDE Plasma | yes | yes | yes | yes (window corners need the *Rounded Corners* effect) |
-| GNOME, Budgie, Pantheon | yes | nearest of the nine of GNOME | yes | no |
-| Cinnamon, MATE, Xfce, LXQt, COSMIC, others | yes | no | no | no |
+| GNOME | yes | yes in the programs; the shell takes the nearest of its nine | yes | menus and windows of the programs; the shell and the top bar need the *User Themes* extension |
+| Cinnamon | yes | yes | yes | yes |
+| MATE, Budgie, Xfce | yes | yes | yes | yes (menus and windows drawn by GTK) |
+| LXQt | yes | yes | yes | opacity of the bar |
+| Pantheon, Unity | yes | yes | yes | menus and windows of the programs |
+| COSMIC, Hyprland, Sway and other window managers | yes | GTK programs | no | menus and windows of the GTK programs |
 
-So far it was tested on KDE Plasma 6 (Fedora); on Debian 13, Ubuntu 24.04 and Arch the program opens and writes its icons, but it was not yet tried inside a whole GNOME or Xfce session. If you use another desktop, [tell how it went](https://github.com/ramosbiro/tuxstyle/issues/new/choose).
+Programs that were already open take the curves, the opacity and the highlight when they open again. On LXQt, in an account that never had icons of its own, sign out and in once for the icons to appear.
+
+![The same green mode on GNOME, Budgie, Cinnamon, Xfce, MATE and LXQt](docs/img/desktops.png)
+
+**Tested** in a full session, with photos of before, after and back: KDE Plasma 6, GNOME 48, Cinnamon, MATE, Xfce, LXQt and Budgie. **Installed and opened** in clean systems: Debian 13, Ubuntu 24.04, Fedora, Arch, openSUSE Tumbleweed, Linux Mint 22 and Alpine. Pantheon, Unity, COSMIC and the window managers were only checked by what the program writes. If you use one of them, [tell how it went](https://github.com/ramosbiro/tuxstyle/issues/new/choose).
 
 ## Install
 

@@ -7,10 +7,15 @@ import unittest
 import xml.dom.minidom
 from unittest import mock
 
-from tuxstyle import desktop, i18n, icons, modes, plasma, update
+from tuxstyle import desktop, gtk, i18n, icons, modes, plasma, update
 from tuxstyle.config import Config
 
 MINE = modes.clean({"name": "Mine", "base": "dark", "tint": "#A855F7", "border": "#c084fc", "curve": 22, "menus": 70, "bar": 35})
+
+
+def read(path):
+    with open(path, encoding="utf-8") as file:
+        return file.read()
 
 
 class Modes(unittest.TestCase):
@@ -123,6 +128,66 @@ class Desktops(unittest.TestCase):
         parts = desktop.Plasma._parts(text)
         self.assertEqual("".join(part for _h, part in parts), text)
         self.assertEqual([h for h, _p in parts if desktop.Plasma._is_colour(h)], ["[Colors:Window]", "[WM]"])
+
+    def test_the_css_of_the_person_stays(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "gtk-3.0", "gtk.css")
+            os.makedirs(os.path.dirname(path))
+            with open(path, "w", encoding="utf-8") as file:
+                file.write("@import 'mine.css';\nmenu { color: red; }\n")
+            for colour in ("#22c55e", "#a855f7"):  # twice: the piece is changed, not added again
+                self.assertTrue(gtk.put(folder, 3, gtk.sheet(3, colour, 16, 80)))
+            with open(path, encoding="utf-8") as file:
+                text = file.read()
+            self.assertEqual((text.count(gtk.BEGIN), text.startswith("@import"), "#22c55e" in text, "#a855f7" in text), (1, True, False, True))
+            gtk.put(folder, 3, "")
+            with open(path, encoding="utf-8") as file:
+                self.assertEqual(file.read(), "@import 'mine.css';\nmenu { color: red; }\n")
+            gtk.put(folder, 4, gtk.sheet(4, "#22c55e", 16, 80))
+            gtk.put(folder, 4, "")
+            self.assertFalse(os.path.exists(os.path.join(folder, "gtk-4.0", "gtk.css")))
+
+    def test_the_css_is_whole(self):
+        for version in (3, 4):
+            for light in (True, False):
+                text = gtk.sheet(version, "#22c55e", 16, 80, light)
+                self.assertEqual(text.count("{"), text.count("}"))
+        self.assertEqual((gtk.ink("#ffffff"), gtk.ink("#101010")), ("#000000", "#ffffff"))
+
+    def test_the_brother_of_a_theme(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for name in ("Mint-Y-Aqua", "Mint-Y-Dark-Aqua", "Yaru", "Yaru-dark", "Plain"):
+                os.mkdir(os.path.join(folder, name))
+            for theme, light, wanted in (("Mint-Y-Aqua", False, "Mint-Y-Dark-Aqua"), ("Mint-Y-Dark-Aqua", True, "Mint-Y-Aqua"), ("Yaru", False, "Yaru-dark"), ("Yaru-dark", True, "Yaru"), ("Plain", False, "Adwaita-dark")):
+                self.assertEqual(desktop.twin(theme, light, [folder]), wanted)
+
+    def test_the_panel_of_lxqt(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch("gi.repository.GLib.get_user_config_dir", return_value=folder), mock.patch.object(desktop, "_run", return_value=None):
+            os.makedirs(os.path.join(folder, "lxqt"))
+            look, panel = os.path.join(folder, "lxqt", "lxqt.conf"), os.path.join(folder, "lxqt", "panel.conf")
+            for path, text in ((look, "[General]\ntheme=Clearlooks\nicon_theme=breeze\n"), (panel, "[General]\n__userfile__=true\n\n[panel1]\nopacity=100\nposition=Bottom\n\n[tray]\ntype=tray\n")):
+                with open(path, "w", encoding="utf-8") as file:
+                    file.write(text)
+            was = {path: read(path) for path in (look, panel)}
+            one = desktop.find("LXQt")
+            before = one.read()
+            one.scheme(False)
+            one.accent("#22c55e")
+            one.shape({**MINE, "bar": 40}, "x")
+            self.assertFalse(one.light())
+            text = read(panel)
+            self.assertEqual((text.count("opacity="), "opacity=40" in text, "position=Bottom" in text, "type=tray" in text), (1, True, True, True))
+            one.restore(before)
+            self.assertEqual({path: read(path) for path in was}, was)
+            one.restore({"desktop": "LXQt"})  # noted by a version that did not know the panel
+            self.assertEqual(read(panel), was[panel])
+
+    def test_office_files_are_not_notes(self):
+        apps = json.loads(read(os.path.join(os.path.dirname(icons.__file__), "names.json")))["apps"]
+        word, office = "application-vnd.openxmlformats-officedocument.", {"wordprocessingml.document": "texto", "spreadsheetml.sheet": "planilha", "presentationml.presentation": "slides"}
+        for name, piece in office.items():
+            self.assertEqual(apps[word + name], ["piece", piece])
+        self.assertLess(sum(what == ["piece", "nota"] for what in apps.values()), 40)
 
     def test_nearest(self):
         self.assertEqual([desktop.nearest(c) for c in ("#a855f7", "#22c55e", "#f97316", "#808080", "#ff0000")], ["purple", "green", "orange", "slate", "red"])

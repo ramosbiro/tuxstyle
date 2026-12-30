@@ -192,7 +192,7 @@ $("apply").onclick = () => ask({ do: "apply", mode: { ...S.mode, name: S.mode.na
 $("back").onclick = () => ask({ do: "back" });
 
 window.tuxstyle = { receive(what) {
-  if (what.hello) { Object.assign(S, what.hello); if (!S.can.includes("curve")) S.mode.curve = S.mode.bar = S.mode.menus = null; words(); controls(); list(); thumbs(); look(); foot(); }
+  if (what.hello) { Object.assign(S, what.hello); for (const one of ["curve", "bar", "menus"]) if (!S.can.includes(one)) S.mode[one] = null; words(); controls(); list(); thumbs(); look(); foot(); }
   if (what.texts) { S.texts = what.texts; S.language = what.language; S.languages = what.languages; words(); controls(); list(); desk(); foot(); if ($("settings").open) { S.chosen = $("settings").querySelector("select").value; settings(); } }
   if (what.preview) {
     if (what.preview.turn === "thumb") { S.thumbs[JSON.stringify(what.preview.mode)] = img(what.preview.icons.folder); clearTimeout(list.later); list.later = setTimeout(list, 30); }

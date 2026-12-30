@@ -8,10 +8,11 @@ import os
 import re
 import shutil
 import subprocess
+import time
 
 from gi.repository import Gio, GLib
 
-from . import __version__, icons, plasma
+from . import __version__, gtk, icons, plasma
 from .modes import highlight
 
 ACCENTS = {"blue": "#3584e4", "teal": "#2190a4", "green": "#3a944a", "yellow": "#c88800", "orange": "#ed5b00", "red": "#e62d42", "pink": "#d56199", "purple": "#9141ac", "slate": "#6f8396"}
@@ -24,6 +25,18 @@ def _run(*words):
         return subprocess.run(words, capture_output=True, text=True, timeout=40, check=False)
     except (OSError, subprocess.SubprocessError):
         return None
+
+
+def _value(settings, key):
+    """None when nobody chose it: then the way back is to leave it so again."""
+    return settings.get_string(key) if settings.get_user_value(key) else None
+
+
+def _choose(settings, key, value):
+    if value is None:
+        settings.reset(key)
+    else:
+        settings.set_string(key, value)
 
 
 def _tool(*names):
@@ -70,7 +83,7 @@ class Desktop:
         worked = self.icons(theme)
         if highlight(mode) and "accent" in self.can:
             self.accent(highlight(mode))
-        if any(mode[key] is not None for key in ("curve", "bar", "menus")) and "curve" in self.can:
+        if any(mode[key] is not None for key in ("curve", "bar", "menus")):
             self.shape(mode, code)
         if worked:
             self._sweep(home, theme)
@@ -213,52 +226,272 @@ class Plasma(Desktop):
         self._sweep(self.styles)
 
 
-class Settings(Desktop):
+THEMES = ("/usr/share/themes", "/usr/local/share/themes")
+
+
+def twin(theme, light, folders):
+    """The light or dark brother of a GTK theme (Mint-Y-Aqua and Mint-Y-Dark-Aqua, Yaru and Yaru-dark), when it is installed."""
+    have = {name for folder in folders if os.path.isdir(folder) for name in os.listdir(folder)} | {"Adwaita", "Adwaita-dark"}
+    plain = re.sub(r"[-_](dark|darker|light)(?=$|[-_])", "", theme, flags=re.I)
+    dark = [name for name in sorted(have) if name != plain and re.search(r"[-_]dark(?=$|[-_])", name, re.I) and re.sub(r"[-_]dark(?=$|[-_])", "", name, flags=re.I) == plain]
+    if not light:
+        return dark[0] if dark else "Adwaita-dark"
+    return plain if plain in have else next((name for name in sorted(have) if re.sub(r"[-_]light(?=$|[-_])", "", name, flags=re.I) == plain), "Adwaita")
+
+
+class Gtk(Desktop):
+    """The part that the GTK desktops have in common: a piece of CSS for the programs."""
+    can = ("icons", "accent", "curve", "menus")
+    bar_css = ""  # how the CSS calls the bar, where it is a GTK 3 program that does not know opacity
+
+    def _folders(self): return (*THEMES, os.path.join(self.data, "themes"), os.path.expanduser("~/.themes"))
+
+    def apply(self, mode, before):
+        worked, before = super().apply(mode, before)
+        config, light = GLib.get_user_config_dir(), self.light()
+        extra = f"{self.bar_css} {{ background-color: {gtk.rgba(light, mode['bar'])}; background-image: none; box-shadow: none; }}" if self.bar_css and mode["bar"] is not None else ""
+        for version in (3, 4):
+            gtk.put(config, version, gtk.sheet(version, highlight(mode), mode["curve"], mode["menus"], light, extra))
+        return worked, before
+
+    def restore(self, before):
+        for version in (3, 4):
+            gtk.put(GLib.get_user_config_dir(), version, "")
+
+
+def _shell(mode, light, menus, bar):
+    """The CSS of the shells of GNOME and Cinnamon, that has the words of the GTK one but its own names. menus and bar: the names."""
+    out = []
+    if mode["curve"] is not None:
+        out.append(f"{menus} {{ border-radius: {mode['curve']}px; }}")
+    if mode["menus"] is not None:
+        out.append(f"{menus} {{ background-color: {gtk.rgba(light, mode['menus'])}; background-gradient-direction: none; }}")
+    if mode["bar"] is not None:
+        out.append(f"{bar} {{ background-color: {gtk.rgba(light, mode['bar'])}; background-gradient-direction: none; border-image: none; box-shadow: none; }}")
+    return "\n".join(out) + "\n"
+
+
+class Settings(Gtk):
     """The ones that keep it in GSettings: GNOME, Cinnamon, MATE, Budgie, Unity, Pantheon."""
 
     def __init__(self, name, schema):
         super().__init__()
-        self.name, source = name, Gio.SettingsSchemaSource.get_default()
+        self.name = name
+        self._settings, self._keys = self._open(schema)
+        self.can = ("icons", *(("accent", "curve", "menus") if "icon-theme" in self._keys else ()), *(("scheme",) if self._keys & {"color-scheme", "gtk-theme"} else ())) if "icon-theme" in self._keys else ()
+
+    @staticmethod
+    def _open(schema, path=None, folder=None):
+        source = Gio.SettingsSchemaSource.get_default()
+        if folder:
+            try:
+                source = Gio.SettingsSchemaSource.new_from_directory(folder, source, False)
+            except GLib.Error:
+                return None, set()
         found = source.lookup(schema, True) if source else None
-        self._keys = set(found.list_keys()) if found else set()
-        self._settings = Gio.Settings.new(schema) if found else None
-        self.can = tuple(what for what, key in (("icons", "icon-theme"), ("accent", "accent-color"), ("scheme", "color-scheme")) if key in self._keys)
+        return (Gio.Settings.new_full(found, None, path), set(found.list_keys())) if found else (None, set())
 
     def read(self):
-        return {key: self._settings.get_string(key) for key in ("icon-theme", "accent-color", "color-scheme") if key in self._keys}
+        return {key: _value(self._settings, key) for key in ("icon-theme", "gtk-theme", "accent-color", "color-scheme") if key in self._keys}
 
     def _put(self, key, value):
         worked = key in self._keys and self._settings.set_string(key, value)
         Gio.Settings.sync()
         return bool(worked)
 
-    def light(self): return "color-scheme" in self._keys and self._settings.get_string("color-scheme") != "prefer-dark"
+    def light(self):
+        if "color-scheme" in self._keys:
+            return self._settings.get_string("color-scheme") != "prefer-dark"
+        return "gtk-theme" in self._keys and not re.search("dark", self._settings.get_string("gtk-theme"), re.I)
+
     def icons(self, theme): return self._put("icon-theme", theme)
-    def scheme(self, light): self._put("color-scheme", "default" if light else "prefer-dark")
+
+    def scheme(self, light):
+        self._put("color-scheme", "default" if light else "prefer-dark")
+        if "gtk-theme" in self._keys and light == bool(re.search("dark", self._settings.get_string("gtk-theme"), re.I)):
+            self._put("gtk-theme", twin(self._settings.get_string("gtk-theme"), light, self._folders()))
+
     def accent(self, colour): self._put("accent-color", nearest(colour))
 
     def restore(self, before):
-        for key in ("icon-theme", "accent-color", "color-scheme"):
-            if key in before:
-                self._put(key, before[key])
+        super().restore(before)
+        for key in ("icon-theme", "gtk-theme", "accent-color", "color-scheme"):
+            if key in before and key in self._keys:
+                _choose(self._settings, key, before[key])
+        Gio.Settings.sync()
 
 
-class Xfce(Desktop):
-    name = "Xfce"
+class Gnome(Settings):
+    """The top bar and the menus of the shell only through the User Themes extension, that most distributions have in a package."""
+    ID = "user-theme@gnome-shell-extensions.gcampax.github.com"
 
-    def _ask(self, *words): return _run("xfconf-query", "-c", "xsettings", "-p", "/Net/IconThemeName", *words)
+    def __init__(self, name="GNOME", schema="org.gnome.desktop.interface"):
+        super().__init__(name, schema)
+        place = next((p for p in (os.path.join(self.data, "gnome-shell", "extensions", self.ID), f"/usr/share/gnome-shell/extensions/{self.ID}") if os.path.isdir(p)), None)
+        own = os.path.join(place, "schemas") if place else None
+        self._theme, keys = self._open("org.gnome.shell.extensions.user-theme", folder=own if own and os.path.exists(os.path.join(own, "gschemas.compiled")) else None) if place else (None, set())
+        self._shell, _keys = self._open("org.gnome.shell")
+        if self._theme and self._shell and "name" in keys:
+            self.can += ("bar",)
+
     def read(self):
-        found = self._ask()
-        return {"icons": found.stdout.strip() if found else ""}
+        return {**super().read(), **({"shell": _value(self._theme, "name"), "extensions": self._shell.get_strv("enabled-extensions")} if "bar" in self.can else {})}
 
-    def icons(self, theme):
-        found = self._ask("-n", "-t", "string", "-s", theme)
+    def shape(self, mode, code):
+        if "bar" not in self.can:
+            return
+        home = os.path.join(self.data, "themes")
+        folder = os.path.join(home, PREFIX + code, "gnome-shell")
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, "gnome-shell.css"), "w", encoding="utf-8") as file:
+            file.write(_shell(mode, self.light(), ".popup-menu-content, .quick-settings, .candidate-popup-content", "#panel, #panel.solid"))
+        on = self._shell.get_strv("enabled-extensions")
+        if self.ID not in on:
+            self._shell.set_strv("enabled-extensions", [*on, self.ID])
+        self._theme.set_string("name", PREFIX + code)
+        Gio.Settings.sync()
+        self._sweep(home, PREFIX + code)
+
+    def restore(self, before):
+        super().restore(before)
+        if "bar" in self.can and "shell" in before:
+            _choose(self._theme, "name", before["shell"])
+            if self.ID not in before["extensions"]:
+                self._shell.set_strv("enabled-extensions", [one for one in self._shell.get_strv("enabled-extensions") if one != self.ID])
+            Gio.Settings.sync()
+
+
+class Cinnamon(Settings):
+    def __init__(self):
+        super().__init__("Cinnamon", "org.cinnamon.desktop.interface")
+        self._theme, keys = self._open("org.cinnamon.theme")
+        self._portal, _keys = self._open("org.x.apps.portal")
+        if self._theme and "name" in keys:
+            self.can += ("bar",)
+
+    def read(self):
+        return {**super().read(), **({"shell": _value(self._theme, "name")} if self._theme else {}), **({"portal": _value(self._portal, "color-scheme")} if self._portal else {})}
+
+    def scheme(self, light):
+        super().scheme(light)
+        if self._portal:
+            self._portal.set_string("color-scheme", "prefer-light" if light else "prefer-dark")
+
+    def shape(self, mode, code):
+        if "bar" not in self.can:
+            return
+        used, home = self._theme.get_string("name"), os.path.join(self.data, "themes")
+        base = next((p for p in (os.path.join(folder, used, "cinnamon") for folder in self._folders()) if os.path.exists(os.path.join(p, "cinnamon.css"))), "/usr/share/cinnamon/theme")
+        folder = os.path.join(home, PREFIX + code)
+        if base.startswith(folder):
+            return
+        shutil.rmtree(folder, ignore_errors=True)
+        shutil.copytree(base, os.path.join(folder, "cinnamon"))
+        with open(os.path.join(folder, "cinnamon", "cinnamon.css"), "a", encoding="utf-8") as file:
+            file.write("\n" + _shell(mode, self.light(), ".menu, .popup-menu-content, .popup-menu", ".panel-top, .panel-bottom, .panel-left, .panel-right, #panel"))
+        self._theme.set_string("name", PREFIX + code)
+        Gio.Settings.sync()
+        self._sweep(home, PREFIX + code)
+
+    def restore(self, before):
+        super().restore(before)
+        if self._theme and "shell" in before:
+            _choose(self._theme, "name", before["shell"])
+        if self._portal and "portal" in before:
+            _choose(self._portal, "color-scheme", before["portal"])
+        Gio.Settings.sync()
+
+
+class Mate(Settings):
+    def __init__(self):
+        super().__init__("MATE", "org.mate.interface")
+        self._general, keys = self._open("org.mate.panel")
+        if self._general and "toplevel-id-list" in keys:
+            self.can += ("bar",)
+
+    def _bars(self):
+        for one in self._general.get_strv("toplevel-id-list") if "bar" in self.can else ():
+            found, _keys = self._open("org.mate.panel.toplevel.background", f"/org/mate/panel/toplevels/{one}/background/")
+            if found:
+                yield one, found
+
+    def read(self):
+        return {**super().read(), "bars": {one: [_value(bar, "type"), _value(bar, "color")] for one, bar in self._bars()}}
+
+    def shape(self, mode, code):
+        for _one, bar in self._bars() if mode["bar"] is not None else ():
+            bar.set_string("color", gtk.rgba(self.light(), mode["bar"]))
+            bar.set_string("type", "color")
+        Gio.Settings.sync()
+
+    def restore(self, before):
+        super().restore(before)
+        for one, bar in self._bars():
+            if one in before.get("bars", {}):
+                _choose(bar, "type", before["bars"][one][0])
+                _choose(bar, "color", before["bars"][one][1])
+        Gio.Settings.sync()
+
+
+class Budgie(Settings):
+    bar_css = ".budgie-panel, .budgie-panel.transparent"
+
+    def __init__(self):
+        super().__init__("Budgie", "org.gnome.desktop.interface")
+        self.can += ("bar",)
+
+
+class Xfce(Gtk):
+    name, can = "Xfce", ("icons", "accent", "scheme", "curve", "bar", "menus")
+
+    @staticmethod
+    def _ask(channel, key, *words): return _run("xfconf-query", "-c", channel, "-p", key, *words)
+
+    def _get(self, channel, key):
+        """None when it was never set: then the way back is to take it away."""
+        found = self._ask(channel, key)
+        return found.stdout.strip() if found and found.returncode == 0 else None
+
+    def _bars(self):
+        found = _run("xfconf-query", "-c", "xfce4-panel", "-l")
+        return sorted(set(re.findall(r"^/panels/panel-\d+(?=/)", found.stdout if found else "", re.M)))
+
+    def _theme(self): return self._get("xsettings", "/Net/ThemeName") or "Adwaita"
+
+    def read(self):
+        return {"icons": self._get("xsettings", "/Net/IconThemeName"), "theme": self._get("xsettings", "/Net/ThemeName"),
+                "bars": {bar: [self._get("xfce4-panel", bar + "/background-style"), re.findall(r"^[\d.,]+$", self._get("xfce4-panel", bar + "/background-rgba") or "", re.M)] for bar in self._bars()}}
+
+    def light(self): return not re.search("dark", self._theme(), re.I)
+
+    def _set(self, key, value):
+        found = self._ask("xsettings", key, *(("-n", "-t", "string", "-s", value) if value is not None else ("-r",)))
         return bool(found and found.returncode == 0)
 
-    def restore(self, before): self.icons(before.get("icons") or "Adwaita")
+    def icons(self, theme): return self._set("/Net/IconThemeName", theme)
+
+    def scheme(self, light):
+        if light != self.light():
+            self._set("/Net/ThemeName", twin(self._theme(), light, self._folders()))
+
+    def _bar(self, bar, style, colour):
+        self._ask("xfce4-panel", bar + "/background-rgba", *(("-n", "-a", *(word for v in colour for word in ("-t", "double", "-s", v))) if len(colour) == 4 else ("-r",)))
+        self._ask("xfce4-panel", bar + "/background-style", *(("-n", "-t", "uint", "-s", style) if style is not None else ("-r",)))
+
+    def shape(self, mode, code):
+        for bar in self._bars() if mode["bar"] is not None else ():
+            self._bar(bar, "1", [*(["0.98"] * 3 if self.light() else ["0.04"] * 3), f"{mode['bar'] / 100:g}"])
+
+    def restore(self, before):
+        super().restore(before)
+        self._set("/Net/IconThemeName", before.get("icons") or None)
+        if "theme" in before:
+            self._set("/Net/ThemeName", before["theme"])
+        for bar, (style, colour) in before.get("bars", {}).items():
+            self._bar(bar, style, colour)
 
 
-class Files(Desktop):
+class Files(Gtk):
     """LXQt, COSMIC and the window managers without a desktop: a line in a file."""
 
     def __init__(self, name):
@@ -267,6 +500,8 @@ class Files(Desktop):
         self._files = [(os.path.join(config, "gtk-3.0", "settings.ini"), "Settings", "gtk-icon-theme-name"), (os.path.join(config, "gtk-4.0", "settings.ini"), "Settings", "gtk-icon-theme-name")]
         if name == "LXQt":
             self._files.append((os.path.join(config, "lxqt", "lxqt.conf"), "General", "icon_theme"))
+            self._panel, self._look = os.path.join(config, "lxqt", "panel.conf"), os.path.join(config, "lxqt", "lxqt.conf")
+            self.can = (*self.can, "bar", "scheme")
         self._cosmic = os.path.join(config, "cosmic", "com.system76.CosmicTk", "v1", "icon_theme") if name == "COSMIC" else None
 
     @staticmethod
@@ -291,7 +526,69 @@ class Files(Desktop):
             found[path] = line[1].strip() if line else ""
         if self._cosmic:
             found[self._cosmic] = self._load(self._cosmic)
+        if self.name == "LXQt":
+            found["panel"], found["look"] = self._load(self._panel), self._load(self._look)
         return found
+
+    def light(self):
+        """By the colour of the windows; without one, LXQt is light."""
+        if self.name != "LXQt":
+            return False
+        colour = re.search(r"^window_color=(#[0-9a-fA-F]{6})", self._load(self._look), re.M)
+        return not colour or gtk.ink(colour[1]) == "#000000"
+
+    def scheme(self, light):
+        if light == self.light():
+            return
+        window, base, text = ("#f0f1f2", "#ffffff", "#1b1e22") if light else ("#1b1d20", "#101113", "#eceef0")
+        for key, value in (("window_color", window), ("base_color", base), ("text_color", text), ("window_text_color", text), ("tooltip_base_color", window), ("tooltip_text_color", text), ("highlighted_text_color", "#ffffff"),
+                           ("link_color", "#2f7fd6" if light else "#7db7f5"), ("link_visited_color", "#8a56c2" if light else "#c4a2ee")):
+            self._line(self._look, "Palette", key, value)
+        theme = "light" if light else "dark"  # the one of the panel
+        if any(os.path.isdir(os.path.join(place, "lxqt", "themes", theme)) for place in ("/usr/share", "/usr/local/share", self.data)):
+            self._line(self._look, "General", "theme", theme)
+
+    def accent(self, colour):
+        if self.name == "LXQt":
+            self._line(self._look, "Palette", "highlight_color", colour)
+            self._line(self._look, "Palette", "highlighted_text_color", gtk.ink(colour))
+
+    def _panels(self, change):
+        """change: gets the text of the file, gives the new one. The panel writes its file when it closes and only reads it when
+        it opens: so it is closed, the file changes, and it opens again."""
+        def there():
+            found = _run("pgrep", "-u", str(os.getuid()), "-x", "lxqt-panel")
+            return bool(found and found.returncode == 0)
+        was = there()
+        if was:
+            _run("pkill", "-u", str(os.getuid()), "-x", "lxqt-panel")
+            for _wait in range(30):
+                if not there():
+                    break
+                time.sleep(.1)
+        self._save(self._panel, change(self._load(self._panel)))
+        if was:
+            time.sleep(1)
+            if there():  # the session brought it back, maybe before the file was ready
+                return
+            subprocess.Popen(["lxqt-panel"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+    @staticmethod
+    def _bare(text): return sorted(text.split("\n"))
+
+    def _bar(self, text, opacity, colour):
+        text = text or next((t for t in map(self._load, ("/etc/xdg/lxqt/panel.conf", "/usr/share/lxqt/panel.conf")) if t), "")
+        listed = re.findall(r"[\w-]+", (re.findall(r"^panels=(.*)$", text, re.M) or [""])[0])
+        for panel in listed or re.findall(r"^\[(panel\d+)\]$", text, re.M):  # it leaves the list out when there is only one
+            piece = re.search(rf"^\[{re.escape(panel)}\]\n(?:(?!\[).*\n?)*", text, re.M)
+            if piece:
+                kept = re.sub(r"^(?:opacity|background-color)=.*\n?", "", piece[0], flags=re.M)
+                text = text.replace(piece[0], kept.replace(f"[{panel}]\n", f"[{panel}]\nopacity={opacity}\nbackground-color={colour}\n", 1))
+        return text
+
+    def shape(self, mode, code):
+        if self.name == "LXQt" and mode["bar"] is not None:
+            self._panels(lambda text: self._bar(text, mode["bar"], "#fafbfc" if self.light() else "#0a0a0a"))
 
     def _line(self, path, group, key, value):
         text, line = self._load(path), f"{key}={value}" if value else ""
@@ -314,8 +611,14 @@ class Files(Desktop):
             return False
 
     def restore(self, before):
+        super().restore(before)
         for path, group, key in self._files:
             self._line(path, group, key, before.get(path, ""))
+        if self.name == "LXQt":
+            if "look" in before:
+                self._save(self._look, before["look"])
+            if "panel" in before and self._bare(before["panel"]) != self._bare(self._load(self._panel)):
+                self._panels(lambda _text: before["panel"])
         if self._cosmic:
             if before.get(self._cosmic):
                 self._save(self._cosmic, before[self._cosmic])
@@ -330,10 +633,10 @@ def find(names=None):
         return Plasma()
     if "xfce" in names:
         return Xfce()
-    for word, name, schema in (("x-cinnamon", "Cinnamon", "org.cinnamon.desktop.interface"), ("cinnamon", "Cinnamon", "org.cinnamon.desktop.interface"), ("mate", "MATE", "org.mate.interface"),
-                               ("budgie", "Budgie", "org.gnome.desktop.interface"), ("pantheon", "Pantheon", "org.gnome.desktop.interface"), ("unity", "Unity", "org.gnome.desktop.interface"), ("gnome", "GNOME", "org.gnome.desktop.interface")):
+    for word, make in (("x-cinnamon", Cinnamon), ("cinnamon", Cinnamon), ("mate", Mate), ("budgie", Budgie), ("pantheon", lambda: Settings("Pantheon", "org.gnome.desktop.interface")),
+                       ("unity", lambda: Settings("Unity", "org.gnome.desktop.interface")), ("gnome", Gnome)):
         if word in names:
-            found = Settings(name, schema)
+            found = make()
             if "icons" in found.can:
                 return found
     return Files("LXQt" if "lxqt" in names else "COSMIC" if "cosmic" in names else (names[0].capitalize() or "Linux"))
