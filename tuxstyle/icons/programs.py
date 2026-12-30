@@ -5,10 +5,7 @@ import glob
 import os
 import re
 
-import gi
-
-gi.require_version("GdkPixbuf", "2.0")
-from gi.repository import GdkPixbuf, GLib  # noqa: E402
+from gi.repository import GLib
 
 SIDE, NAME = 144, re.compile(r"[A-Za-z0-9][\w.+-]*")
 
@@ -50,6 +47,9 @@ def _files(names):
 def _picture(path):
     if os.path.getsize(path) > 1 << 22:
         return None
+    import gi
+    gi.require_version("GdkPixbuf", "2.0")
+    from gi.repository import GdkPixbuf
     done, data = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, SIDE, SIDE, True).save_to_bufferv("png", [], [])
     return base64.b64encode(data).decode() if done else None
 
@@ -60,7 +60,7 @@ def logos(known):
     for name, path in _files(set(_wanted(known))).items():
         try:
             picture = _picture(path)
-        except (GLib.Error, OSError):
+        except (GLib.Error, OSError, ImportError, ValueError):
             continue
         if picture:
             found[name] = picture
