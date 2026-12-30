@@ -167,3 +167,5 @@ dialog::backdrop { background: #000a; }
 #desk .bar span, #desk .menu p, #desk .begin p, #desk .sheet p, #desk .tray b { font-family: var(--font); font-size: calc(1em * var(--fs)); font-weight: var(--fw); font-style: var(--fi); text-shadow: var(--words); -webkit-text-stroke: var(--stroke); paint-order: stroke fill; }
 #desk .bar span { font-weight: max(600, var(--fw)); font-size: calc(15px * var(--fs)); } #desk .tray b { font-size: var(--clock); font-weight: 700; } .sheet p { font-size: calc(17px * var(--fs)) !important; text-align: center; cursor: pointer; }
 .ends { margin-inline-start: auto; gap: 6px; }
+/* by this colour in this place the window manager knows this window, and leaves its colours as they are */
+#sign { position: fixed; left: 16px; bottom: 2px; width: 16px; height: 10px; background: #010204; z-index: 99; pointer-events: none; }

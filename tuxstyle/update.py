@@ -249,6 +249,8 @@ class Updater:
 def in_background(config):
     """`tuxstyle --update`, called every hour by the timer of the user (see timer()): a copy in the home folder is replaced
     in silence; for a package, that needs the password, a notification tells it once for each version."""
+    from . import desktop
+    desktop.find().renew(config)
     if not config["updates"]:
         return 0
     try:

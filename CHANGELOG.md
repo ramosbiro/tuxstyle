@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.1 (2026-12-30)
+
+- Fixed: KDE Plasma could close while a mode with a translucent background was in use.
+- Fixed: a window that was resized or maximized showed a stretched picture for a moment. The background is now drawn live, together with the round corners.
+- Fixed: the border disappeared on a title bar with a low opacity. It now goes all the way around, whatever the opacity.
+- A maximized window has no border and no round corners. They come back when it gets smaller.
+- After an update, the windows are drawn again by themselves: no need to apply the mode once more.
+
 ## 0.5.0 (2026-12-30)
 
 - Text, a new tab: font, size, bold, italic, color, opacity, shadow, glow and outline of what is written in the system.

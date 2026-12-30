@@ -190,7 +190,9 @@ class Desktops(unittest.TestCase):
             self.assertTrue(worked)
             with open(path, encoding="utf-8") as file:
                 self.assertRegex(file.read(), r"gtk-icon-theme-name=tuxstyle-[0-9a-f]{8}\ngtk-font-name=Sans 11")
-            self.assertEqual(one.apply({**MINE, "tint": "#22c55e"}, before)[1], before)  # what is remembered is the first
+            after = one.apply({**MINE, "tint": "#22c55e"}, dict(before))[1]
+            self.assertEqual(after.pop("mode")["tint"], "#22c55e")
+            self.assertEqual(after, {key: value for key, value in before.items() if key != "mode"})  # what is remembered is the first
             self.assertEqual(before["applied"], ["curve", "bar", "menus"])
             one.back(before)
             with open(path, encoding="utf-8") as file:
@@ -333,6 +335,30 @@ class Writing(unittest.TestCase):
     def test_a_window_with_the_shader_is_kept_up_to_date(self):
         from tuxstyle import overlays
         self.assertIn("windowDamaged.connect", overlays.DRESS)
+        self.assertNotIn("animationEnded", overlays.DRESS)  # KWin closes when an animation is put from there
+
+    def test_the_drawing_of_the_round_corners(self):
+        from tuxstyle import overlays
+        plain = """uniform vec4 outlineColor1; uniform float displayScale; uniform vec2 windowExpandedSize;
+vec2 pixel_to_tex(vec2 p) { return p; }
+vec4 shapeCorner(vec2 coord0, vec4 tex) {
+    return vec4(mix(tex.rgb, outlineColor.rgb, outlineColor.a), 1.0);
+}
+vec4 run(vec2 texcoord0, vec4 tex)
+{
+    if (tex.a == 0.0) {
+        return tex;
+    }
+    return shapeCorner(coord0, tex);
+}
+"""
+        for part in (overlays.PLAIN, overlays.glass(30, [("#202326", "#fcfcfc")], "#202321")):
+            made = overlays.live(plain, part)
+            self.assertIn("inked(outlineColor, tex)", made)
+            self.assertLess(made.index("vec4 glassy("), made.index("vec4 run("))
+            self.assertEqual(made.count("{"), made.count("}"))
+            self.assertIn("// Changed by TuxStyle", made[-80:])
+        self.assertEqual(overlays.live(plain.replace("tex.a == 0.0", "tex.a < 0.1"), overlays.PLAIN), "")  # one that we do not know stays as it is
 
 
 if __name__ == "__main__":

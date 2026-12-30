@@ -1,19 +1,24 @@
-"""Two small helpers that run inside KWin: "air", that lets the wallpaper through the ground of the windows and keeps whole what
-is drawn on it, and "touch", that makes the edges of a window wide enough for a finger."""
+"""What runs inside KWin: "air", that lets the wallpaper through the ground of the windows and keeps whole what is drawn on it, and
+"touch", that makes the edges of a window wide enough for a finger. Where the effect of the round corners is, the first one goes in
+the drawing of that effect, live(); elsewhere, and for the menus, it is an effect of its own."""
+import hashlib
 import json
 import os
+import re
 import shutil
 
 AIR, TOUCH = "tuxstyle-air", "tuxstyle-touch"
 
-GLASS = """%(head)s
+TOP = """%(head)s
 uniform sampler2D sampler;
 uniform int textureWidth;
 uniform int textureHeight;
 uniform float uOn;
 uniform float uScale;
-%(consts)s
 #define POINT (max(uScale, .5) / vec2(float(textureWidth), float(textureHeight)))
+#define DOT (1. / vec2(float(textureWidth), float(textureHeight)))
+"""
+GLASS = """%(consts)s
 float far(vec3 a, vec3 b) { vec3 d = abs(a - b); return max(max(d.r, d.g), d.b); }
 // how much of a point is writing: from the colour of the ground to the one of the text. y: how far it is from being either
 void line(vec3 u, vec3 k, vec3 f, inout vec2 best, inout vec3 ground, inout vec3 ink) {
@@ -37,7 +42,7 @@ vec4 edged(vec4 c, vec3 k, vec3 f, float level, vec4 plain) {
   vec3 u = c.rgb / c.a, n = u, a, b, v = f - k;
   float most = 0., near = 0., strong = 0.;
   for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) {
-    vec4 q = READ(sampler, texcoord0 + vec2(float(x), float(y)) / vec2(float(textureWidth), float(textureHeight)));
+    vec4 q = READ(sampler, texcoord0 + vec2(float(x), float(y)) * DOT);
     if (q.a < .03) continue;
     vec2 r = read(q, a, b);
     vec3 w = q.rgb / q.a;
@@ -57,22 +62,26 @@ vec4 edged(vec4 c, vec3 k, vec3 f, float level, vec4 plain) {
   float t = clamp(dot(u - k, w) / max(dot(w, w), .0001), 0., 1.);
   return far(u, k + w * t) < .07 ? vec4(n, 1.) * t * c.a + ground * (1. - t) : plain;
 }
-void main() {
+vec4 glassy(vec4 c) {
+  if (c.a <= .03) return c;
+  vec3 ground, ink;
+  vec2 found = read(c, ground, ink);
+  float level = c.a > .99 ? LEVEL : 1.;
+  %(title)s
+  vec2 one = POINT;
+  vec4 made = vec4(ground, 1.) * c.a * (1. - found.x) * level;
+  %(behind)s
+  made = over(vec4(ink, 1.) * pow(found.x, mix(.7, 1., level)) * c.a * TEXT, made);
+  vec4 whole = c;
+  if (found.y > .012) whole = edged(c, ground, ink, level, whole);
+  c = mix(made, whole, smoothstep(.012, .035, found.y));
+  if (c.a > 9.) c *= one.x;  // so that every uniform is used
+  return c;
+}
+"""
+MAIN = """void main() {
   vec4 c = READ(sampler, texcoord0);
-  if (uOn > .5 && c.a > .03) {
-    vec3 ground, ink;
-    vec2 found = read(c, ground, ink);
-    float level = c.a > .99 ? LEVEL : 1.;
-    %(title)s
-    vec2 one = POINT;
-    vec4 made = vec4(ground, 1.) * c.a * (1. - found.x) * level;
-    %(behind)s
-    made = over(vec4(ink, 1.) * pow(found.x, mix(.7, 1., level)) * c.a * TEXT, made);
-    vec4 whole = c;
-    if (found.y > .012) whole = edged(c, ground, ink, level, whole);
-    c = mix(made, whole, smoothstep(.012, .035, found.y));
-    if (c.a > 9.) c *= one.x;  // so that every uniform is used
-  }
+  if (uOn > .5) c = glassy(c);
   fragColor = %(out)s;
 }
 """
@@ -86,10 +95,10 @@ HEADS = {True: ('#version 140\n#include "colormanagement.glsl"\nin vec2 texcoord
          False: ("varying vec2 texcoord0;\n#define READ texture2D\n#define fragColor gl_FragColor", "c")}
 DRESS = """// Made by TuxStyle. SPDX-License-Identifier: GPL-3.0-or-later
 "use strict";
-const POPUPS = /*POPUPS*/false, shader = effect.addFragmentShader(Effect.MapTexture, "air.frag"), small = POPUPS ? effect.addFragmentShader(Effect.MapTexture, "menu.frag") : 0;
+const POPUPS = /*POPUPS*/false, shader = effect.addFragmentShader(Effect.MapTexture, "air.frag"), WINDOWS = /*WINDOWS*/true, small = POPUPS ? effect.addFragmentShader(Effect.MapTexture, "menu.frag") : 0;
 const mine = w => /spectacle/i.test(w.windowClass) || /tuxstyle/i.test(w.windowClass) && !w.popupWindow;
 const menu = w => POPUPS && (w.popupMenu || w.dropdownMenu || w.popupWindow || w.appletPopup || w.dock || w.tooltip) && !w.desktopWindow;
-const wanted = w => !mine(w) && !w.fullScreen && (menu(w) || w.managed && (w.normalWindow || w.dialog) && !/^plasmashell /.test(w.windowClass));
+const wanted = w => !mine(w) && !w.fullScreen && (menu(w) || WINDOWS && w.managed && (w.normalWindow || w.dialog) && !/^plasmashell /.test(w.windowClass));
 function off(w) { if (w.tuxAir) { cancel(w.tuxAir); delete w.tuxAir; } }
 function dress(w) {
     if (!wanted(w))
@@ -113,15 +122,7 @@ function renew(w) {
     w.windowDamaged(w);
     busy = false;
 }
-// The border takes a moment to go from one window to the other, and the photo has it: one more when it is over.
-let last = null;
-function focus(w) {
-    [last, w].forEach(one => one && !one.deleted && one.tuxAir && animate({ window: one, duration: 400, type: Effect.Brightness, from: 1, to: 1, keepAlive: false }));
-    last = w;
-}
-effect.animationEnded.connect(renew);
-effects.windowActivated.connect(focus);
-effects.windowClosed.connect(w => { if (last === w) last = null; });
+// Never from the end of an animation: KWin is going through its list then, and another one put there closes it.
 function watch(w) { dress(w); renew(w); w.windowFullScreenChanged.connect(dress); w.windowDamaged.connect(() => renew(w)); }
 effects.windowAdded.connect(watch);
 effects.windowClosed.connect(off);  // else it would stay on the screen for ever
@@ -134,11 +135,11 @@ effect.configChanged.connect(() => effects.stackingOrder.forEach(effect.readConf
 def _rgb(colour): return [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
 
 
-def shader(level, grounds, core, title="", words=None):
-    """grounds: [(the colour that lets the light through, the one of what is written on it)]; title: the one that does not, when it
+def glass(level, grounds, title="", words=None):
+    """The part that is the same in both. grounds: [(the colour that lets the light through, the one of what is written on it)]; title: the one that does not, when it
     has an opacity of its own. words: how the writing looks, {"text": opacity, "shadow": (colour, intensity, distance, softness),
     "glow": (colour, intensity, size), "edge": (colour, opacity, thickness)}, each one only when it is there."""
-    (head, out), words = HEADS[core], words or {}
+    words = words or {}
     vec = lambda colour: "vec3({:.5f}, {:.5f}, {:.5f})".format(*_rgb(colour))  # noqa: E731
     consts, behind = [f"const float LEVEL = {level / 100:.3f}, TEXT = {words.get('text', 100) / 100:.3f};"], ""
     if "shadow" in words:
@@ -155,7 +156,53 @@ def shader(level, grounds, core, title="", words=None):
         behind += EDGE
     if title:
         consts.append(f"const vec3 TITLE = {vec(title)};")
-    return GLASS % {"head": head, "consts": "\n".join(consts), "lines": "\n  ".join(f"line(u, {vec(k)}, {vec(f)}, best, ground, ink);" for k, f in grounds), "title": "if (far(ground, TITLE) < .003) level = 1.;" if title else "", "behind": behind, "out": out}
+    return GLASS % {"consts": "\n".join(consts), "lines": "\n  ".join(f"line(u, {vec(k)}, {vec(f)}, best, ground, ink);" for k, f in grounds), "title": "if (far(ground, TITLE) < .003) level = 1.;" if title else "", "behind": behind}
+
+
+def shader(level, grounds, core, title="", words=None):
+    """The one of our own effect."""
+    head, out = HEADS[core]
+    return TOP % {"head": head} + glass(level, grounds, title, words) + MAIN % {"out": out}
+
+
+CORNER_FILES = ("shapecorners.frag", "shapecorners_core.frag")
+# What goes in the drawing of the round corners. The border is laid over what is there, so it is whole on a title nobody sees too.
+LIVE = """
+#define READ texture2D
+#define DOT (1. / windowExpandedSize)
+#define POINT (vec2(max(displayScale, .5), max(displayScale, .5) * sign(pixel_to_tex(vec2(0., 0.)).y - pixel_to_tex(vec2(0., 1.)).y)) / windowExpandedSize)
+%s
+bool near_(vec3 a, vec3 b) { return far(a, b) < .0025; }
+vec4 dressed(vec2 at, vec4 tex) {
+    // the window of TuxStyle has this colour in this place: there the colours are shown as they are
+    vec4 sign_ = texture2D(sampler, pixel_to_tex(vec2(24., windowSize.y / displayScale - 7.) * displayScale));
+    if (sign_.a > .99 && near_(sign_.rgb, vec3(1., 2., 4.) / 255.)) return tex;
+    return glassy(tex);
+}
+bool whole_() { return texture2D(sampler, pixel_to_tex(vec2(windowSize.x * .5, windowSize.y - 5. * displayScale))).a > .3; }
+"""
+INKED = """vec4 inked(vec4 line_, vec4 tex) { return vec4(line_.rgb * line_.a + tex.rgb * (1. - line_.a), line_.a + tex.a * (1. - line_.a)); }
+
+"""
+
+
+def live(text, part):
+    """The drawing of the round corners with ours in it, or "" when it is not one we know. A maximized window comes without a
+    border, and that is how it is known: no corners there either."""
+    text, first = re.subn(r"(?m)^vec4 shapeCorner\(", lambda _m: INKED + "vec4 shapeCorner(", text, count=1)
+    text, lines = re.subn(r"vec4\(mix\(tex\.rgb, (\w+)\.rgb, \1\.a\), 1\.0\)", r"inked(\1, tex)", text)
+    text, start = re.subn(r"(?m)^vec4 run\(", lambda _m: LIVE % part + "\nvec4 run(", text, count=1)
+    text, middle = re.subn(r"if \(tex\.a == 0\.0\)\s*\{?\s*return tex;\s*\}?", """tex = dressed(coord0, tex);
+    if (outlineColor1.a < .002) return tex;
+    if (tex.a == 0.0 && !(is_within(coord0, vec2(0.0), windowSize) && whole_())) return tex;""", text, count=1)
+    known = first and lines and start and middle and all(word in text for word in ("vec2 pixel_to_tex(", "outlineColor1", "displayScale", "windowExpandedSize"))
+    return text + "\n// Changed by TuxStyle " + mark(text) + "\n" if known else ""
+
+
+PLAIN = "float far(vec3 a, vec3 b) { vec3 d = abs(a - b); return max(max(d.r, d.g), d.b); }\nvec4 glassy(vec4 c) { return c; }"  # only the border
+
+
+def mark(text): return hashlib.sha256(text.encode()).hexdigest()[:12]
 
 
 def _save(folder, files):
@@ -194,9 +241,9 @@ LEAVING = """<?xml version="1.0" encoding="UTF-8"?>
 """
 
 
-def write_air(folder, level, grounds, title="", words=None, menus=()):
+def write_air(folder, level, grounds, title="", words=None, menus=(), windows=True):
     """menus: the same as grounds, for the menus and the bar, that only have their writing changed."""
-    files = {"metadata.json": _about("Effect", AIR, "the ground and the writing of the windows", "code/main.js", "javascript"), "contents/config/main.xml": LEAVING, "contents/code/main.js": DRESS.replace("/*POPUPS*/false", "true" if words and menus else "false")}
+    files = {"metadata.json": _about("Effect", AIR, "the ground and the writing of the windows", "code/main.js", "javascript"), "contents/config/main.xml": LEAVING, "contents/code/main.js": DRESS.replace("/*POPUPS*/false", "true" if words and menus else "false").replace("/*WINDOWS*/true", "true" if windows else "false")}
     for core in (True, False):
         end = "_core.frag" if core else ".frag"
         files["contents/shaders/air" + end] = shader(level, grounds, core, title, words)

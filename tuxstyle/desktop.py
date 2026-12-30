@@ -13,7 +13,7 @@ import time
 from gi.repository import Gio, GLib
 
 from . import __version__, effects, gtk, icons, layout, overlays, plasma, windows
-from .modes import highlight, main, own_buttons
+from .modes import clean, highlight, main, own_buttons
 from .modes import menus as around
 from .modes import windows as wanted
 from .modes import words
@@ -75,6 +75,8 @@ class Desktop:
     def moves(self, mode, before): pass
     def restore(self, before): pass
     def settled(self): pass
+    def drawn(self): return ""
+    def renew(self, config): pass
 
     def light(self):
         """Whether the windows are light now."""
@@ -88,7 +90,7 @@ class Desktop:
         chosen = [key for key in ("scheme", "curve", "bar", "menus", "paper", "title", "frame", "rim", "rest", "glass", "buttons", "skin", "hem", "hem_w", "strip", "moves", "b_size", "b_side", "tx", "tx_o", "ts", "tg", "te", "font", "font_s", "font_b", "font_i", "air", "title_o", "frame_o", "rest_o", "hem_o", "strip_o", "touch", *layout.MENU, *layout.KEYS, *layout.SIZES) if mode[key] not in ("", None, {})]
         if set(before.get("applied", ())) - set(chosen):  # the mode of before changed things that this one leaves alone: they go back first
             self.restore(before)
-        before["applied"] = chosen
+        before.update(applied=chosen, mode=mode, drawn=self.drawn())
         if mode["skin"]:  # a colour needs an opacity to be painted with
             mode = {**mode, "menus": 95 if mode["menus"] is None else mode["menus"], "bar": 90 if mode["bar"] is None else mode["bar"]}
         if mode["scheme"] and "scheme" in self.can:
@@ -162,7 +164,7 @@ class Plasma(Desktop):
                 "style": self.get("plasmarc", "Theme", "name"), "size": self.get("kwinrc", "Round-Corners", "Size"), "idle": self.get("kwinrc", "Round-Corners", "InactiveCornerRadius"),
                 "menu": self.get("menumodernorc", "Menu", "Curva"), "colours": self._colours(),
                 "layout": self._plasma(layout.ask(layout.READ)), "files": [self.get("dolphinrc", "IconsMode", key) for key in ("IconSize", "PreviewSize")], "middle": self.get("kwinrc", "Plugins", layout.SCRIPT + "Enabled"),
-                "glass": self.get("kwinrc", "Plugins", layout.GLASS + "Enabled"), "air": self.get("kwinrc", "Plugins", overlays.AIR + "Enabled"), "touch": self.get("kwinrc", "Plugins", overlays.TOUCH + "Enabled"), "outline": [self.get("kwinrc", "Round-Corners", key) for key in self.OUTLINE], "sides": [self.get("kwinrc", "org.kde.kdecoration2", key) for key in self.SIDES], "deco": [self.get("kwinrc", "org.kde.kdecoration2", key) for key in ("library", "theme")],
+                "glass": self.get("kwinrc", "Plugins", layout.GLASS + "Enabled"), "air": self.get("kwinrc", "Plugins", overlays.AIR + "Enabled"), "touch": self.get("kwinrc", "Plugins", overlays.TOUCH + "Enabled"), "outline": [self.get("kwinrc", "Round-Corners", key) for key in self.OUTLINE], "live": "true" if self._ours() else "", "sides": [self.get("kwinrc", "org.kde.kdecoration2", key) for key in self.SIDES], "deco": [self.get("kwinrc", "org.kde.kdecoration2", key) for key in ("library", "theme")],
                 "effects": self._effects(), "fonts": [self.get("kdeglobals", group, key) for group, key, _less in self.FONTS]}
 
     @staticmethod
@@ -438,8 +440,7 @@ class Plasma(Desktop):
                     self.set("kwinrc", "Round-Corners", keys[3], line[1])
                 if line:
                     self.set("kwinrc", "Round-Corners", keys[4], line[2])
-            if lines[0] and lines[0][2]:  # the window in use is often a maximized one, and without it only the ones behind would have a border
-                self.set("kwinrc", "Round-Corners", "DisableOutlineMaximize", "false")
+            self.set("kwinrc", "Round-Corners", "DisableOutlineMaximize", "true")
             self._bus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "reconfigureEffect", GLib.Variant("(s)", (CORNERS,)))
         nudged = ""
         if mode["buttons"] or mode["title_o"] is not None or any(lines) and not effect:
@@ -455,8 +456,11 @@ class Plasma(Desktop):
         if mode["glass"] is not None:
             self._glass(mode["glass"])
         look = words(mode)[1]
-        if mode["air"] is not None and mode["air"] < 100 or look:
+        through = mode["air"] is not None and mode["air"] < 100 or bool(look)
+        if through:
             self._air(100 if mode["air"] is None else mode["air"], nudged, look, around(mode)["skin"], words(mode)[0])
+        elif effect and (any(lines) or mode["title_o"] is not None):
+            self._live(overlays.PLAIN)
         if mode["touch"]:
             self._touch(main(mode), 12 if mode["curve"] is None else mode["curve"])
 
@@ -473,10 +477,12 @@ class Plasma(Desktop):
     def _air(self, level, title="", look=None, skin="", ink=""):
         """How much is seen through the ground of the windows, that is told by its colours, and how the writing on it looks, or None: nothing."""
         folder = os.path.join(self.data, "kwin", "effects", overlays.AIR)
-        self._unload(overlays.AIR)
+        if os.path.isdir(folder) or self.get("kwinrc", "Plugins", overlays.AIR + "Enabled"):
+            self._unload(overlays.AIR)
         overlays.smooth(GLib.get_user_config_dir(), level is not None)
         if level is None:
             shutil.rmtree(folder, ignore_errors=True)
+            self._live("")
             return
         text, colour = self._colours(), lambda value: "#%02x%02x%02x" % tuple(min(255, int(part)) for part in value.split(",")[:3])
         found = {}
@@ -491,12 +497,77 @@ class Plasma(Desktop):
             found = {title: ink or gtk.ink(title), **found}
         grounds = list((found or plain).items())[:8]
         menu = [(skin, ink or gtk.ink(skin))] if skin else []
-        overlays.write_air(folder, level, grounds, title, look, [*menu, *grounds])
+        inside = self._live(overlays.glass(level, grounds, title, look))
+        if inside and not look:
+            shutil.rmtree(folder, ignore_errors=True)
+            return
+        overlays.write_air(folder, level, grounds, title, look, [*menu, *grounds], not inside)
         for _again in range(20):
             self._effect(overlays.AIR, "true")
             if self._bus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "isEffectLoaded", GLib.Variant("(s)", (overlays.AIR,))):
                 break
             time.sleep(.5)
+
+    def drawn(self):
+        """By what the drawing of the windows was made: it is made again when one of the two is another."""
+        text = "".join(Files._load(os.path.join(folder, "kwin", "shaders", name)) for name in overlays.CORNER_FILES for folder in GLib.get_system_data_dirs())
+        return f"{__version__} {overlays.mark(text)}"
+
+    def renew(self, config):
+        """After an update, of TuxStyle or of the round corners, the windows are drawn again as they were asked for."""
+        before = config["before"]
+        if not before or before.get("desktop") != self.name or before.get("drawn") == self.drawn():
+            return
+        mode = clean(before.get("mode") or config["mode"])  # until 0.5.0 the mode in use was not noted
+        if self.get("kwinrc", "Plugins", overlays.AIR + "Enabled") or self._ours() or mode["frame"] and "frame" in before.get("applied", ()):
+            self.frames(mode, hashlib.sha256((__version__ + json.dumps(mode, sort_keys=True) + str(self.light())).encode()).hexdigest()[:8])
+        config.change(before={**before, "mode": mode, "drawn": self.drawn()})
+
+    def _shaders(self): return os.path.join(self.data, "kwin", "shaders")
+
+    def _ours(self):
+        """The drawings of the round corners that are ours, in the folder of the user."""
+        return [path for path in (os.path.join(self._shaders(), name) for name in overlays.CORNER_FILES) if "// Changed by TuxStyle" in Files._load(path)[-80:]]
+
+    def _live(self, part):
+        """Puts ours in the drawing of the round corners, that KWin looks for first in the folder of the user, or takes it out.
+        That one is drawn at each frame, so nothing is stretched when a window changes its size. True when it is there."""
+        ours, made = self._ours(), {}
+        if part:
+            for name in overlays.CORNER_FILES:
+                path = os.path.join(self._shaders(), name)
+                if os.path.exists(path) and path not in ours:  # somebody put another one there: it stays
+                    return False
+                plain = next(filter(None, (Files._load(os.path.join(folder, "kwin", "shaders", name)) for folder in GLib.get_system_data_dirs())), "")
+                made[path] = overlays.live(plain, part) if plain else ""
+            if not self.corners() or not all(made.values()):
+                return False
+        elif not ours:
+            return False
+        if part:
+            self._outlined()
+        if any(Files._load(path) != text for path, text in made.items()) or not part:
+            for path in ours:
+                os.unlink(path)
+            for path, text in made.items():
+                Files._save(path, text)
+            for method in ("unloadEffect", "loadEffect"):  # it only reads the file when it starts
+                self._bus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", method, GLib.Variant("(s)", (CORNERS,)))
+        else:
+            self._bus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "reconfigureEffect", GLib.Variant("(s)", (CORNERS,)))
+        return bool(part)
+
+    def _outlined(self):
+        """A maximized window has no border and square corners, and the drawing knows it by the border that is not there. So for
+        the other ones the border is always there, at least with an opacity that nobody sees."""
+        for key, value in zip(self.OUTLINE[10:], ("true", "false", "false", "false")):
+            self.set("kwinrc", "Round-Corners", key, value)
+        for key in ("ActiveOutlineAlpha", "InactiveOutlineAlpha"):
+            if self.get("kwinrc", "Round-Corners", key) == "0":
+                self.set("kwinrc", "Round-Corners", key, 1)
+        for key in ("Size", "InactiveCornerRadius"):  # without corners, KWin takes the window for an opaque one and does not paint what is behind it
+            if self.get("kwinrc", "Round-Corners", key) == "0":
+                self.set("kwinrc", "Round-Corners", key, 1)
 
     def _touch(self, colour, curve=12):
         """Edges for the finger, or none."""
@@ -520,7 +591,7 @@ class Plasma(Desktop):
                 _run(self._writec, "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", key, "")
         self._bus("org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure")
 
-    OUTLINE = ("OutlineColor", "ActiveOutlineUseCustom", "ActiveOutlineUsePalette", "ActiveOutlineAlpha", "OutlineThickness", "InactiveOutlineColor", "InactiveOutlineUseCustom", "InactiveOutlineUsePalette", "InactiveOutlineAlpha", "InactiveOutlineThickness", "DisableOutlineMaximize")
+    OUTLINE = ("OutlineColor", "ActiveOutlineUseCustom", "ActiveOutlineUsePalette", "ActiveOutlineAlpha", "OutlineThickness", "InactiveOutlineColor", "InactiveOutlineUseCustom", "InactiveOutlineUsePalette", "InactiveOutlineAlpha", "InactiveOutlineThickness", "DisableOutlineMaximize", "DisableRoundMaximize", "DisableRoundTile", "DisableOutlineTile")
 
     def _decorate(self, library, theme):
         self.set("kwinrc", "org.kde.kdecoration2", "library", library)
@@ -529,14 +600,14 @@ class Plasma(Desktop):
 
     def _dress_back(self, before, now):
         if before.get("outline") and before["outline"] != now["outline"]:
-            for key, value in zip(self.OUTLINE, before["outline"]):
+            for key, value in zip(self.OUTLINE, [*before["outline"], "", "", ""]):
                 self.set("kwinrc", "Round-Corners", key, value)
             self._bus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "reconfigureEffect", GLib.Variant("(s)", (CORNERS,)))
         if "deco" in before and before["deco"] != now["deco"]:
             self._decorate(*before["deco"])
         if "sides" in before and before["sides"] != now["sides"]:
             self._sides(before["sides"])
-        if now["air"] and not before.get("air"):
+        if (now["air"] or now["live"]) and not before.get("air"):
             self._air(None)
         if now["touch"] and not before.get("touch"):
             self._touch("")

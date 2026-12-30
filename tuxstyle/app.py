@@ -141,6 +141,7 @@ class App(Gtk.Application):
                          "ready": {key: modes.clean(what) for key, what in modes.READY.items()}, "modes": self.config["modes"], "mode": self.config["mode"],
                          "desktop": self.desktop.name, "can": self.desktop.can, "changed": bool(self.config["before"]), "light": self.desktop.light(), "fonts": self._fonts(), "drawings": icons.drawings(), "glyphs": icons.glyphs(), "live": self.config["live"], "effects": effects.for_page(), "colors": self.config["colors"]})
         threading.Thread(target=self._logos, daemon=True).start()
+        self._in_back(lambda: self.desktop.renew(self.config), lambda _found: None)
         self._updating()
 
     def _fonts(self):
