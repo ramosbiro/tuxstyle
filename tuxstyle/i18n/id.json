@@ -236,5 +236,8 @@
  "fx_edit": "Edit efek",
  "fx_drag": "Seret efek ke tindakan tempat efek itu digunakan.",
  "cols": "Kolom menu mulai",
- "rows": "Baris menu mulai"
+ "rows": "Baris menu mulai",
+ "haze": "Kaca",
+ "context": "Menu konteks",
+ "haze_missing": "Memerlukan efek TuxGlass yang dibuat untuk versi KWin ini."
 }

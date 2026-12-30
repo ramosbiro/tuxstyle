@@ -170,6 +170,28 @@ class Places(unittest.TestCase):
         self.assertIn("setElevatedWindow", effects.SCRIPT)
 
 
+class Glass(unittest.TestCase):
+    def test_each_one_by_itself(self):
+        kde, asked, told = desktop.Plasma(), {}, []
+        kde.set = lambda *where: asked.__setitem__(where[:3], where[3])
+        kde.get, kde._bus = lambda *_where: "", lambda *what: told.append(what[3]) or True
+        kde._plugin = lambda _name: True
+        kde.haze(modes.clean({"gl_folder": 1, "gl_win": 0, "gl_menu": 100, "gl_bar": 300, "curve": 9}))
+        self.assertEqual([asked["kwinrc", "Effect-tuxglass", key] for key in ("Folder", "Windows", "Start", "Menus", "Bar", "CornerRadius")], [1, 0, 0, 15, 15, 9])
+        self.assertEqual((asked["kwinrc", "Plugins", "blurEnabled"], asked["kwinrc", "Plugins", "tuxglassEnabled"]), ("false", "true"))
+
+    def test_without_the_effect(self):
+        """The menus and the bar still have the blur of KWin itself; a mode without glass touches nothing."""
+        kde, asked = desktop.Plasma(), {}
+        kde.set = lambda *where: asked.__setitem__(where[:3], where[3])
+        kde.get, kde._bus, kde._plugin = lambda *_where: "", lambda *_what: None, lambda _name: False
+        kde.haze(modes.clean({"air": 40}))
+        self.assertEqual(asked, {})
+        kde.haze(modes.clean({"gl_win": 90, "gl_bar": 20}))
+        self.assertEqual((asked["kwinrc", "Effect-blur", "BlurStrength"], asked["kwinrc", "Plugins", "blurEnabled"]), (3, "true"))
+        self.assertNotIn(("kwinrc", "Plugins", "tuxglassEnabled"), asked)
+
+
 class Effects(unittest.TestCase):
     def test_nothing_strange_gets_in(self):
         bad = effects.clean({"open": {"kind": "fire", "speed": 9999, "power": True, "opacity": -4, "angle": "1); x", "color": "red); }", "color2": "AUTO"}, "move": {"kind": "fire"}, "close": {"kind": ["none"]}, "resize": "jelly", "other": {"kind": "fade"}})

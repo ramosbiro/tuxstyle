@@ -236,5 +236,8 @@
  "fx_edit": "Edytuj efekt",
  "fx_drag": "Przeciągnij efekt na czynność, przy której ma być używany.",
  "cols": "Kolumny w menu Start",
- "rows": "Wiersze w menu Start"
+ "rows": "Wiersze w menu Start",
+ "haze": "Szkło",
+ "context": "Menu kontekstowe",
+ "haze_missing": "Wymaga efektu TuxGlass zbudowanego dla tej wersji KWin."
 }

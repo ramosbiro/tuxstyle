@@ -236,5 +236,8 @@
  "fx_edit": "Efekti düzenle",
  "fx_drag": "Bir efekti, kullanılacağı eylemin üzerine sürükleyin.",
  "cols": "Başlat menüsü sütunları",
- "rows": "Başlat menüsü satırları"
+ "rows": "Başlat menüsü satırları",
+ "haze": "Cam",
+ "context": "Bağlam menüsü",
+ "haze_missing": "Bu KWin sürümü için derlenmiş TuxGlass efektini gerektirir."
 }

@@ -5,6 +5,8 @@
 - Curvature of the icons, on a slider: from sharp corners to almost round ones. Drawings with a shape of their own keep it.
 - The start menu and the icons of the bar also go to the right side, on KDE Plasma, Cinnamon, Budgie and Xfce.
 - Columns and rows of the start menu, on KDE Plasma.
+- Glass, on KDE Plasma: what is behind is softly blurred, each one with its own strength: folders, windows, start menu, context menu and bar. The windows need the TuxGlass effect.
+- The context menu has an opacity of its own.
 - The weather forecast is put on the bar when it is not there, and it is said when it is not installed.
 - Effects: each action shows its effect, the cards stay closed until the pencil is pressed, and an effect can be dragged onto the action where it is wanted.
 - The effect of a window that closes or is minimized is drawn over the other windows, never behind them.

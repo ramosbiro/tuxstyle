@@ -13,13 +13,14 @@ import time
 from gi.repository import Gio, GLib
 
 from . import __version__, effects, gtk, icons, layout, overlays, plasma, sizes, windows
-from .modes import clean, highlight, main, own_buttons
+from .modes import HAZE, clean, highlight, main, own_buttons
 from .modes import menus as around
 from .modes import windows as wanted
 from .modes import words
 
 ACCENTS = {"blue": "#3584e4", "teal": "#2190a4", "green": "#3a944a", "yellow": "#c88800", "orange": "#ed5b00", "red": "#e62d42", "pink": "#d56199", "purple": "#9141ac", "slate": "#6f8396"}
 CORNERS = "kwin4_effect_shapecorners"
+GLASSY = "tuxglass"  # the effect of KWin that blurs behind each thing by its own strength
 PREFIX = "tuxstyle-"
 
 
@@ -73,6 +74,7 @@ class Desktop:
     def arrange(self, mode): pass
     def font(self, mode): pass
     def moves(self, mode, before): pass
+    def haze(self, mode): pass
     def restore(self, before): pass
     def settled(self): pass
     def drawn(self): return ""
@@ -90,7 +92,7 @@ class Desktop:
         if before and before.get("desktop", self.name) != self.name:  # what was noted in another desktop says nothing here
             before = {}
         before = {"desktop": self.name, **self.read(), **(before or {})}  # what an older version did not note yet is still as it was
-        chosen = [key for key in ("scheme", "curve", "bar", "menus", "paper", "title", "frame", "rim", "rest", "glass", "buttons", "skin", "hem", "hem_w", "strip", "moves", "b_size", "b_o", "b_side", "tx", "tx_o", "ts", "tg", "te", "font", "font_s", "font_b", "font_i", "air", "title_o", "frame_o", "rest_o", "hem_o", "strip_o", "touch", *layout.MENU, *layout.KEYS, *layout.SIZES) if mode[key] not in ("", None, {})]
+        chosen = [key for key in ("scheme", "curve", "bar", "menus", "paper", "title", "frame", "rim", "rest", "glass", "buttons", "skin", "hem", "hem_w", "strip", "moves", "b_size", "b_o", "b_side", "tx", "tx_o", "ts", "tg", "te", "font", "font_s", "font_b", "font_i", "air", "title_o", "frame_o", "rest_o", "hem_o", "strip_o", "touch", "ctx_o", *HAZE, *layout.MENU, *layout.KEYS, *layout.SIZES) if mode[key] not in ("", None, {})]
         if set(before.get("applied", ())) - set(chosen):  # the mode of before changed things that this one leaves alone: they go back first
             self.coming = mode
             self.restore(before)
@@ -117,6 +119,8 @@ class Desktop:
             self.arrange(mode)
         if any(mode[key] not in ("", None) for key in ("frame", "rim", "rest", "buttons", "glass", "title", "b_side", "title_o", "frame_o", "rest_o", "air", "touch", "tx", "tx_o", "ts", "tg", "te")):
             self.frames(mode, code)
+        if any(mode[key] is not None for key in (*HAZE, "ctx_o")):
+            self.haze(mode)
         if mode["moves"] and "moves" in self.can:
             self.moves(mode, before)
         self.settled()
@@ -152,6 +156,7 @@ class Plasma(Desktop):
         super().__init__()
         self._readc, self._writec = _tool("kreadconfig6", "kreadconfig5"), _tool("kwriteconfig6", "kwriteconfig5")
         self.styles = os.path.join(self.data, "plasma", "desktoptheme")
+        self.can = (*self.can, "ctx_o", *(HAZE if self._plugin(GLASSY) else HAZE[2:]))  # the blur of KWin itself only takes the menus and the bar
 
     def get(self, file, group, key):
         found = _run(self._readc, "--file", file, "--group", group, "--key", key) if self._readc else None
@@ -161,8 +166,11 @@ class Plasma(Desktop):
         if self._writec:
             _run(self._writec, "--file", file, "--group", group, "--key", key, *([str(value)] if value not in ("", None) else ["--delete", ""]))
 
-    def corners(self):
-        return any(glob.glob(os.path.join(folder, "**", CORNERS + "*"), recursive=True) for folder in glob.glob("/usr/lib*/qt6/plugins/kwin") + glob.glob("/usr/lib/*/qt6/plugins/kwin"))
+    def corners(self): return self._plugin(CORNERS)
+
+    @staticmethod
+    def _plugin(name):
+        return any(glob.glob(os.path.join(folder, "**", name + "*"), recursive=True) for folder in [os.path.join(path, "kwin") for path in os.environ.get("QT_PLUGIN_PATH", "").split(":") if path] + glob.glob("/usr/lib*/qt6/plugins/kwin") + glob.glob("/usr/lib/*/qt6/plugins/kwin"))
 
     def read(self):
         return {"icons": self.get("kdeglobals", "Icons", "Theme"), "scheme": self.get("kdeglobals", "General", "ColorScheme"), "accent": self.get("kdeglobals", "General", "AccentColor"),
@@ -170,7 +178,7 @@ class Plasma(Desktop):
                 "menu": self.get("menumodernorc", "Menu", "Curva"), "colours": self._colours(),
                 "layout": self._plasma(layout.ask(layout.READ)), "files": [self.get("dolphinrc", "IconsMode", key) for key in ("IconSize", "PreviewSize")], "middle": self.get("kwinrc", "Plugins", layout.SCRIPT + "Enabled"),
                 "glass": self.get("kwinrc", "Plugins", layout.GLASS + "Enabled"), "air": self.get("kwinrc", "Plugins", overlays.AIR + "Enabled"), "touch": self.get("kwinrc", "Plugins", overlays.TOUCH + "Enabled"), "outline": [self.get("kwinrc", "Round-Corners", key) for key in self.OUTLINE], "live": "true" if self._ours() else "", "sides": [self.get("kwinrc", "org.kde.kdecoration2", key) for key in self.SIDES], "deco": [self.get("kwinrc", "org.kde.kdecoration2", key) for key in ("library", "theme")],
-                "effects": self._effects(), "fonts": [self.get("kdeglobals", group, key) for group, key, _less in self.FONTS]}
+                "haze": [self.get(*place) for place in self.GLASS], "effects": self._effects(), "fonts": [self.get("kdeglobals", group, key) for group, key, _less in self.FONTS]}
 
     @staticmethod
     def _parts(text):
@@ -332,6 +340,38 @@ class Plasma(Desktop):
             time.sleep(.3)
         self._script(layout.GLASS, "windows", windows.GLASS % f"{level / 100:g}" if level is not None else "")
 
+    GLASS = (("kwinrc", "Plugins", "blurEnabled"), ("kwinrc", "Plugins", GLASSY + "Enabled"), ("kwinrc", "Effect-blur", "BlurStrength"), ("kwinrc", "Effect-blur", "NoiseStrength"), ("breezerc", "Style", "MenuOpacity"), ("menumodernorc", "Menu", "Opacidade"),
+             *(("kwinrc", "Effect-" + GLASSY, key) for key in ("Folder", "Windows", "Start", "Menus", "Bar", "CornerRadius", "MenuRadius")))
+
+    def haze(self, mode):
+        """What is behind is softly blurred: by our effect, each thing by its own strength, or by the one of KWin, the same for the menus and the bar."""
+        if mode["ctx_o"] is not None:
+            self.set("breezerc", "Style", "MenuOpacity", mode["ctx_o"])
+            self.set("menumodernorc", "Menu", "Opacidade", mode["ctx_o"])
+        if all(mode[key] is None for key in HAZE):
+            return
+        steps = [-(-(mode[key] or 0) * 15 // 100) for key in HAZE]
+        curve = mode["curve"] if mode["curve"] is not None else self.get("kwinrc", "Round-Corners", "Size") or 0
+        for (*place, _key), value in zip([(*one, None) for one in self.GLASS[6:]], (*steps, curve, self.get("menumodernorc", "Menu", "Curva") or curve)):
+            self.set(*place, value)
+        if any(steps) and self._plugin(GLASSY):
+            self._effect("blur", "false")  # both would blur the same thing twice
+            self._effect(GLASSY, "true")
+            if self._bus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "isEffectLoaded", GLib.Variant("(s)", (GLASSY,))):
+                return
+            self._effect(GLASSY, "")  # made for another version of KWin
+        if any(steps[2:]):
+            self.set("kwinrc", "Effect-blur", "BlurStrength", max(steps[2:]))
+            self.set("kwinrc", "Effect-blur", "NoiseStrength", 0)
+            self._effect("blur", "true")
+
+    def _clear(self, was):
+        """The glass as it was."""
+        for place, value in zip(self.GLASS, was):
+            self.set(*place, value)
+        self._effect(GLASSY, was[1])
+        self._effect("blur", was[0])
+
     WOBBLE = ("MoveWobble", "ResizeWobble", "WobblynessLevel", "AdvancedMode")
 
     def _others(self):
@@ -355,7 +395,7 @@ class Plasma(Desktop):
     def _effect(self, name, on):
         """Turns one on or off, now and for the next time. "" leaves it as KWin has it by itself."""
         self.set("kwinrc", "Plugins", name + "Enabled", on)
-        on = on == "true" or on == "" and name in ("fade", "scale", "squash", "maximize")
+        on = on == "true" or on == "" and name in ("fade", "scale", "squash", "maximize", "blur")
         self._bus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "loadEffect" if on else "unloadEffect", GLib.Variant("(s)", (name,)))
         if on:
             self._bus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "reconfigureEffect", GLib.Variant("(s)", (name,)))
@@ -653,6 +693,8 @@ class Plasma(Desktop):
             self._put_effects(before.get("effects", now["effects"]), now["effects"])
         if now["middle"] and not before.get("middle"):
             self._middle(None)
+        if before.get("haze", now["haze"]) != now["haze"]:
+            self._clear(before["haze"])
         for key, value in zip(("IconSize", "PreviewSize"), before.get("files", ())):
             self.set("dolphinrc", "IconsMode", key, value)
         if "fonts" in before and before["fonts"] != now["fonts"]:

@@ -197,3 +197,9 @@ dialog::backdrop { background: #000a; }
 /* the line icons of the small desktop, in their two colours */
 #desk .glyph { transform: scale(var(--lines-s, 1)); } #desk .glyph svg path:not(.detail) { fill: var(--lines, currentColor); stroke: var(--lines, currentColor); stroke-width: var(--lines-w, 0); stroke-linejoin: round; } #desk .glyph svg path.detail { stroke: var(--detail); stroke-width: var(--lines-w, 0); stroke-linejoin: round; }
 .head output, .head .word { white-space: nowrap; flex: none; } .head h2 { min-width: 0; }
+/* the glass of each one */
+#desk .win { -webkit-backdrop-filter: var(--gl-folder); backdrop-filter: var(--gl-folder); }
+#desk .other { -webkit-backdrop-filter: var(--gl-win); backdrop-filter: var(--gl-win); }
+#desk .begin { -webkit-backdrop-filter: var(--gl-start); backdrop-filter: var(--gl-start); }
+#desk .menu { -webkit-backdrop-filter: var(--gl-menu); backdrop-filter: var(--gl-menu); background: color-mix(in srgb, var(--menu) var(--ctx), transparent); }
+#desk .task { -webkit-backdrop-filter: var(--gl-bar); backdrop-filter: var(--gl-bar); }

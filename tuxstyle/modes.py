@@ -13,11 +13,13 @@ PLAIN = {"name": "", "base": "colorful", "tint": "", "border": "", "width": 1.7,
          "tx": "", "tx_o": None, "ts": "", "ts_p": None, "ts_d": None, "ts_s": None, "tg": "", "tg_p": None, "tg_r": None, "te": "", "te_o": None, "te_w": None, "font": "", "font_s": None, "font_b": "", "font_i": "",
          "plate": "", "plate_o": None, "plate_e": "", "plate_w": None, "plate_r": None, "plate_s": None,
          "b_min": "", "b_max": "", "b_close": "", "b_sign": "", "b_size": None, "b_o": None, "b_side": "", "menu_w": None, "menu_h": None,
+         "gl_folder": None, "gl_win": None, "gl_start": None, "gl_menu": None, "gl_bar": None, "ctx_o": None,
          "moves": {}, "tuned": {}, "cast": {}}
+HAZE = ("gl_folder", "gl_win", "gl_start", "gl_menu", "gl_bar")  # the glass: how much what is behind each one is blurred
 PLACES = {"edge": ("bottom", "top", "left", "right"), "align": ("start", "center", "end"), "start": ("start", "center", "end"), "weather": ("start", "side", "end"), "buttons": BUTTONS, "b_side": ("left", "right"), "touch": ("on",), "font_b": ("on", "off"), "font_i": ("on", "off"), "programs": ("frame",)}
 WERE = {"tray": {"small": 22, "large": 32}, "launch": {"small": 22, "large": 48}}  # until 0.5 they had names
 OWN = ("plate", "plate_e", "b_min", "b_max", "b_close", "b_sign", "tx", "ts", "tg", "te")  # the colours of the frame of the programs and of each button of the windows
-NUMBERS = (*((key, 0, 100) for key in ("air", "title_o", "frame_o", "rest_o", "hem_o", "strip_o", "icons_o")), ("icons_r", 0, 200), ("plate_o", 0, 100), ("tx_o", 0, 100), ("ts_p", 0, 100), ("ts_d", 0, 8), ("ts_s", 0, 8), ("tg_p", 0, 100), ("tg_r", 1, 14), ("te_o", 0, 100), ("te_w", .5, 4), ("font_s", 6, 24), ("plate_w", 1, 8), ("plate_r", 0, 28), ("plate_s", 40, 100), ("b_size", 16, 40), ("b_o", 0, 100), ("tray", 16, 64), ("launch", 16, 96), ("apps", 16, 96), ("cols", 2, 12), ("rows", 2, 10), ("lines_w", 1.8, 4.0), ("lines_s", 50, 115), ("menu_w", 360, 1200), ("menu_h", 320, 1000))
+NUMBERS = (*((key, 0, 100) for key in ("air", "title_o", "frame_o", "rest_o", "hem_o", "strip_o", "icons_o")), *((key, 0, 100) for key in (*HAZE, "ctx_o")), ("icons_r", 0, 200), ("plate_o", 0, 100), ("tx_o", 0, 100), ("ts_p", 0, 100), ("ts_d", 0, 8), ("ts_s", 0, 8), ("tg_p", 0, 100), ("tg_r", 1, 14), ("te_o", 0, 100), ("te_w", .5, 4), ("font_s", 6, 24), ("plate_w", 1, 8), ("plate_r", 0, 28), ("plate_s", 40, 100), ("b_size", 16, 40), ("b_o", 0, 100), ("tray", 16, 64), ("launch", 16, 96), ("apps", 16, 96), ("cols", 2, 12), ("rows", 2, 10), ("lines_w", 1.8, 4.0), ("lines_s", 50, 115), ("menu_w", 360, 1200), ("menu_h", 320, 1000))
 READY = {"colorful": {}, "dark": {"base": "dark", "border": "auto", "scheme": "dark"}, "light": {"base": "light", "border": "auto", "scheme": "light"}}
 
 

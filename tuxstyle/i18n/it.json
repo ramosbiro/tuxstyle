@@ -236,5 +236,8 @@
  "fx_edit": "Modifica effetto",
  "fx_drag": "Trascina un effetto sull’azione in cui deve essere usato.",
  "cols": "Colonne del menu Start",
- "rows": "Righe del menu Start"
+ "rows": "Righe del menu Start",
+ "haze": "Vetro",
+ "context": "Menu contestuale",
+ "haze_missing": "Richiede l’effetto TuxGlass, compilato per questa versione di KWin."
 }

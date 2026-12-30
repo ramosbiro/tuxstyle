@@ -236,5 +236,8 @@
  "fx_edit": "编辑效果",
  "fx_drag": "将效果拖到要使用它的操作上。",
  "cols": "开始菜单列数",
- "rows": "开始菜单行数"
+ "rows": "开始菜单行数",
+ "haze": "玻璃",
+ "context": "上下文菜单",
+ "haze_missing": "需要为此 KWin 版本构建的 TuxGlass 效果。"
 }

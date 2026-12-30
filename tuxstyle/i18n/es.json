@@ -236,5 +236,8 @@
  "fx_edit": "Editar efecto",
  "fx_drag": "Arrastre un efecto hasta la acción en la que debe usarse.",
  "cols": "Columnas del menú de inicio",
- "rows": "Filas del menú de inicio"
+ "rows": "Filas del menú de inicio",
+ "haze": "Vidrio",
+ "context": "Menú contextual",
+ "haze_missing": "Necesita el efecto TuxGlass, hecho para esta versión de KWin."
 }

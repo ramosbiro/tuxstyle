@@ -236,5 +236,8 @@
  "fx_edit": "Modifier l’effet",
  "fx_drag": "Faites glisser un effet sur l’action où il doit être utilisé.",
  "cols": "Colonnes du menu Démarrer",
- "rows": "Lignes du menu Démarrer"
+ "rows": "Lignes du menu Démarrer",
+ "haze": "Verre",
+ "context": "Menu contextuel",
+ "haze_missing": "Nécessite l’effet TuxGlass, compilé pour cette version de KWin."
 }

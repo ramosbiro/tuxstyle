@@ -236,5 +236,8 @@
  "fx_edit": "Sửa hiệu ứng",
  "fx_drag": "Kéo hiệu ứng vào thao tác cần dùng.",
  "cols": "Số cột của menu bắt đầu",
- "rows": "Số hàng của menu bắt đầu"
+ "rows": "Số hàng của menu bắt đầu",
+ "haze": "Kính",
+ "context": "Menu ngữ cảnh",
+ "haze_missing": "Cần hiệu ứng TuxGlass được dựng cho phiên bản KWin này."
 }

@@ -236,5 +236,8 @@
  "fx_edit": "Effect bewerken",
  "fx_drag": "Sleep een effect naar de actie waarbij het gebruikt moet worden.",
  "cols": "Kolommen in het startmenu",
- "rows": "Rijen in het startmenu"
+ "rows": "Rijen in het startmenu",
+ "haze": "Glas",
+ "context": "Contextmenu",
+ "haze_missing": "Vereist het effect TuxGlass, gemaakt voor deze versie van KWin."
 }
