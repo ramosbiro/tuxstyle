@@ -1,0 +1,52 @@
+PREFIX  ?= /usr/local
+DESTDIR ?=
+DATADIR  = $(PREFIX)/share
+ID       = io.github.ramosbiro.TuxStyle
+VERSION := $(shell sed -n 's/^__version__ = "\(.*\)"/\1/p' tuxstyle/__init__.py)
+APP      = $(DESTDIR)$(DATADIR)/tuxstyle/tuxstyle
+PYTHON  ?= /usr/bin/python3
+
+.PHONY: check install install-user uninstall-user deb rpm dist clean
+
+check:
+	$(PYTHON) -m unittest discover -s tests
+
+install:
+	install -d $(APP)/icons $(APP)/i18n $(APP)/web $(DESTDIR)$(PREFIX)/bin
+	install -m644 tuxstyle/*.py $(APP)/
+	install -m644 tuxstyle/icons/*.py tuxstyle/icons/*.json tuxstyle/icons/LICENSE-tabler $(APP)/icons/
+	install -m644 tuxstyle/i18n/*.py tuxstyle/i18n/*.json $(APP)/i18n/
+	install -m644 tuxstyle/web/* $(APP)/web/
+	sed 's|@datadir@|$(DATADIR)|' data/tuxstyle.in > $(DESTDIR)$(PREFIX)/bin/tuxstyle
+	chmod 755 $(DESTDIR)$(PREFIX)/bin/tuxstyle
+	install -Dm644 data/$(ID).desktop $(DESTDIR)$(DATADIR)/applications/$(ID).desktop
+	install -Dm644 data/$(ID).svg $(DESTDIR)$(DATADIR)/icons/hicolor/scalable/apps/$(ID).svg
+	install -Dm644 data/$(ID).metainfo.xml $(DESTDIR)$(DATADIR)/metainfo/$(ID).metainfo.xml
+	install -Dm644 data/tuxstyle.1 $(DESTDIR)$(DATADIR)/man/man1/tuxstyle.1
+ifndef NO_SYSTEM
+	sed 's|@datadir@|$(DATADIR)|' data/install-update.in > $(DESTDIR)$(DATADIR)/tuxstyle/install-update
+	chmod 755 $(DESTDIR)$(DATADIR)/tuxstyle/install-update
+	install -d $(DESTDIR)$(DATADIR)/polkit-1/actions
+	sed 's|@datadir@|$(DATADIR)|' data/$(ID).policy.in > $(DESTDIR)$(DATADIR)/polkit-1/actions/$(ID).policy
+endif
+
+# Only your home folder, for read-only systems.
+install-user:
+	$(MAKE) install PREFIX=$(HOME)/.local NO_SYSTEM=1
+	sed -i 's|^Exec=tuxstyle|Exec=$(HOME)/.local/bin/tuxstyle|' $(HOME)/.local/share/applications/$(ID).desktop
+
+uninstall-user:
+	-$(HOME)/.local/bin/tuxstyle --back
+	-systemctl --user disable --now tuxstyle-update.timer
+	rm -rf $(HOME)/.local/share/tuxstyle
+	rm -f $(HOME)/.local/bin/tuxstyle $(HOME)/.local/share/applications/$(ID).desktop $(HOME)/.local/share/icons/hicolor/scalable/apps/$(ID).svg \
+	      $(HOME)/.local/share/metainfo/$(ID).metainfo.xml $(HOME)/.local/share/man/man1/tuxstyle.1 $(HOME)/.config/systemd/user/tuxstyle-update.service $(HOME)/.config/systemd/user/tuxstyle-update.timer
+
+dist:
+	mkdir -p dist
+	tar czf dist/tuxstyle-$(VERSION).tar.gz --exclude=__pycache__ --transform 's|^|tuxstyle-$(VERSION)/|' tuxstyle data tests packaging Makefile LICENSE README.md README.pt-BR.md CHANGELOG.md
+
+deb: ; packaging/deb.sh $(VERSION)
+rpm: dist ; packaging/rpm.sh $(VERSION)
+
+clean: ; rm -rf dist build

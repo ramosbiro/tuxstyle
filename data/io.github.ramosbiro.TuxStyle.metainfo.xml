@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.ramosbiro.TuxStyle</id>
+  <name>TuxStyle</name>
+  <summary>Your desktop, in your style</summary>
+  <summary xml:lang="pt">O seu sistema, do seu jeito</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later AND MIT</project_license>
+  <developer id="io.github.ramosbiro"><name>Leandro Ramos</name></developer>
+  <description>
+    <p>TuxStyle redraws the icons of the whole desktop in the colors you choose, with an outline if you like, and keeps each look as a mode with the name you give it. On KDE Plasma it also changes the highlight color, the curves and the opacity of menus and bar. One button puts everything back.</p>
+    <p xml:lang="pt">O TuxStyle redesenha os ícones do sistema inteiro nas cores que você escolher, com contorno se quiser, e guarda cada visual como um modo com o nome que você der. No KDE Plasma também muda a cor de destaque, as curvas e a opacidade dos menus e da barra. Um botão volta tudo como era.</p>
+  </description>
+  <launchable type="desktop-id">io.github.ramosbiro.TuxStyle.desktop</launchable>
+  <url type="homepage">https://ramosbiro.github.io/tuxstyle/</url>
+  <url type="bugtracker">https://github.com/ramosbiro/tuxstyle/issues</url>
+  <content_rating type="oars-1.1"/>
+  <releases><release version="0.1.0" date="2026-12-29"/></releases>
+</component>

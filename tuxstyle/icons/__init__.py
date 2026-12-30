@@ -1,0 +1,119 @@
+"""The icon theme: every drawing comes out of here, in the colours of a mode. Nothing is read from other themes."""
+import functools
+import json
+import os
+import shutil
+
+from . import pieces
+from ..modes import main
+from .dress import dress
+from .pieces import shade
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+HEAD = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+BACK = 'M4 24V18A10 10 0 0 1 14 8H22.6C25.4 8 27.4 8.9 29.2 10.8L30.6 12.2C32 13.6 33.6 14.4 36 14.4H50A10 10 0 0 1 60 24.4V44A12 12 0 0 1 48 56H16A12 12 0 0 1 4 44Z'
+# the notch of the front is the one of the back mirrored: the same curve, low on the left and rising to the right
+FRONT = 'M4 37.4A12 12 0 0 1 16 25.4H22.6C25.4 25.4 27.4 24.5 29.2 22.6L30.6 21.2C32 19.8 33.6 19 36 19H48A12 12 0 0 1 60 31V44A12 12 0 0 1 48 56H16A12 12 0 0 1 4 44Z'
+SHINE = 'M8 29A11.4 11.4 0 0 1 16 26H22.6C25.6 26 27.7 25 29.6 23L31 21.6C32.3 20.3 33.8 19.6 36 19.6H48A11.4 11.4 0 0 1 57 24.2'
+FOLDER = "#3daee9"
+# the piece shown for each thing in the preview of the window
+SHOWN = ("folder", "folder-documents", "folder-pictures", "user-trash", "x-office-document", "x-office-spreadsheet", "x-office-presentation", "application-pdf",
+         "audio-x-generic", "video-x-generic", "image-x-generic", "application-zip", "text-plain", "text-html", "drive-harddisk", "drive-removable-media",
+         "preferences-system", "utilities-terminal", "plasmadiscover", "accessories-calculator", "spectacle", "kdeconnect", "input-gamepad", "printer")
+
+
+@functools.lru_cache(maxsize=1)
+def tables():
+    found = []
+    for name in ("names", "glyphs"):
+        with open(os.path.join(HERE, name + ".json"), encoding="utf-8") as file:
+            found.append(json.load(file))
+    return found
+
+
+def _mark(glyph, x, y, side, width=2):
+    paths = "".join(f'<path d="{d}"/>' for d in tables()[1]["marks"][glyph])
+    return f'<g transform="translate({x - side / 2:g} {y - side / 2:g}) scale({side / 24:g})" fill="none" stroke="#fff" stroke-width="{width}" stroke-linecap="round" stroke-linejoin="round">{paths}</g>'
+
+
+def _gradients(colour):
+    return (f'<defs><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{shade(colour, 1.16)}"/><stop offset="1" stop-color="{shade(colour, .93)}"/></linearGradient>'
+            '<linearGradient id="b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff" stop-opacity=".34"/>'
+            '<stop offset=".75" stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>')
+
+
+def folder(colour, mark=None):
+    return (HEAD + _gradients(colour) + f'<path d="{BACK}" fill="{shade(colour, .62)}"/><path d="{FRONT}" fill="url(#f)"/><path d="{SHINE}" fill="none" stroke="url(#b)" stroke-width="1.1"/>'
+            + (_mark(mark, 32, 40.5, 24) if mark else "") + "</svg>")
+
+
+def disk(colour, mark=None):
+    return (HEAD + _gradients(colour) + f'<path d="M18 10H46A10 10 0 0 1 55.6 17.2L60 33V42A12 12 0 0 1 48 54H16A12 12 0 0 1 4 42V33L8.4 17.2A10 10 0 0 1 18 10Z" fill="{shade(colour, .62)}"/>'
+            '<rect x="4" y="31" width="56" height="23" rx="11.5" fill="url(#f)"/><circle cx="48.5" cy="42.5" r="2.6" fill="#7dffb0"/><path d="M15 42.5H30" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2.6" stroke-linecap="round"/>'
+            + (_mark(mark, 32, 20.8, 15, 2.4) if mark else "") + "</svg>")
+
+
+def trash(full):
+    c = "#8d99a6"
+    inside = ('<path d="M20 18L25 7.5A3 3 0 0 1 29 6L37 9.5V18Z" fill="#fff"/><path d="M34 18V9A3 3 0 0 1 37 6H43A3 3 0 0 1 46 9V18Z" fill="#cfd8e0"/>' if full
+              else f'<path d="M24 14V11A5 5 0 0 1 29 6H35A5 5 0 0 1 40 11V14" fill="none" stroke="{shade(c, .75)}" stroke-width="4"/>')
+    return (HEAD + _gradients(c) + inside + f'<path d="M12 18H52L49.3 49.9A11 11 0 0 1 38.3 60H25.7A11 11 0 0 1 14.7 49.9Z" fill="url(#f)"/><rect x="7" y="13" width="50" height="9" rx="4.5" fill="{shade(c, .62)}"/>'
+            '<path d="M25 31L26 49M39 31L38 49M32 31V49" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="3" stroke-linecap="round"/></svg>')
+
+
+def draw(what, main=FOLDER):
+    """what: one entry of names.json, such as ["piece", "terminal"]."""
+    kind, *rest = what
+    if kind == "piece":
+        return getattr(pieces, rest[0])().svg()
+    if kind == "trash":
+        return trash(rest[0])
+    return {"folder": folder, "disk": disk}[kind](main if rest[0] == "main" else rest[0], rest[1])
+
+
+def line(glyph, text="#fcfcfc", detail=FOLDER):
+    """Two colours: the one of the text, that the desktop changes with its scheme, and the one of the mode."""
+    parts = tables()[1]["lines"][glyph]
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><defs><style type="text/css" id="current-color-scheme">'
+           f'.ColorScheme-Text{{color:{text};}}</style></defs><path class="ColorScheme-Text" fill="currentColor" d="{parts[0]}"/>')
+    if len(parts) > 1:
+        svg += f'<path fill="{detail}" d="{parts[1]}"/>'
+    return svg + "</svg>"
+
+
+def dressed(what, mode):
+    return dress(draw(what, mode["folder"]), mode["base"], mode["tint"] or None, mode["border"] or None, mode["width"])
+
+
+def entry(name):
+    names = tables()[0]
+    return names["apps"].get(name) or names["files"][name]
+
+
+def preview(mode):
+    return {**{name: dressed(entry(name), mode) for name in SHOWN}, "logo": dressed(["piece", "logo"], mode)}
+
+
+def write(folder_path, mode, light=False):
+    """The whole theme, next to its final place first: nobody ever sees half of it."""
+    fresh = folder_path + ".new"
+    shutil.rmtree(fresh, ignore_errors=True)
+    names, done = tables()[0], {}
+    for kind in ("apps", "files", "lines"):
+        os.makedirs(os.path.join(fresh, kind))
+        for name, what in names[kind].items():
+            key = json.dumps(what)
+            if key not in done:
+                done[key] = line(what, "#232629" if light else "#fcfcfc", mode["lines"] or main(mode)) if kind == "lines" else dressed(what, mode)
+            with open(os.path.join(fresh, kind, name + ".svg"), "w", encoding="utf-8") as file:
+                file.write(done[key])
+    first = "breeze,breeze-dark" if light else "breeze-dark,breeze"
+    sections = "".join(f"\n[{kind}]\nSize={size}\nMinSize={least}\nMaxSize={most}\nType=Scalable\nContext={context}\n"
+                       for kind, size, least, most, context in (("apps", 48, 8, 512, "Applications"), ("lines", 22, 8, 30, "Actions"), ("files", 64, 31, 512, "Places")))
+    with open(os.path.join(fresh, "index.theme"), "w", encoding="utf-8") as file:
+        file.write(f"[Icon Theme]\nName=TuxStyle: {mode['name']}\nComment=Made by TuxStyle\nInherits={first},Adwaita,hicolor\nExample=folder\nFollowsColorScheme=true\n"
+                   "DesktopDefault=48\nToolbarDefault=22\nMainToolbarDefault=22\nSmallDefault=16\nPanelDefault=48\nDialogDefault=32\nDirectories=apps,lines,files\n" + sections)
+    shutil.copy(os.path.join(HERE, "LICENSE-tabler"), os.path.join(fresh, "LICENSE-tabler"))
+    shutil.rmtree(folder_path, ignore_errors=True)
+    os.replace(fresh, folder_path)
+    return sum(len(names[kind]) for kind in names)

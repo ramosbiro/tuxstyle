@@ -1,0 +1,22 @@
+# Maintainer: Leandro Ramos
+pkgname=tuxstyle
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Icons, colors and curves of the desktop, in your own modes"
+arch=(any)
+url="https://ramosbiro.github.io/tuxstyle/"
+license=(GPL-3.0-or-later MIT)
+depends=(python python-gobject gtk3 webkit2gtk-4.1)
+optdepends=('polkit: updates' 'libnotify: tells about new versions')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/ramosbiro/tuxstyle/archive/v$pkgver.tar.gz")
+sha256sums=(SKIP)
+
+check() {
+  cd "$pkgname-$pkgver"
+  make check PYTHON=python
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  make install DESTDIR="$pkgdir" PREFIX=/usr
+}

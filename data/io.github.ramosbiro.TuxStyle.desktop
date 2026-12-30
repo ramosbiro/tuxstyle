@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=TuxStyle
+GenericName=Desktop Style
+GenericName[pt]=Estilo do sistema
+GenericName[es]=Estilo del escritorio
+Comment=Icons, colors, curves and opacity of your desktop, in modes with your name
+Comment[pt]=Ícones, cores, curvas e opacidade do sistema, em modos com o seu nome
+Comment[es]=Iconos, colores, curvas y opacidad del escritorio, en modos con tu nombre
+Exec=tuxstyle
+Icon=io.github.ramosbiro.TuxStyle
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=icons;theme;color;style;appearance;accent;dark;light;ícones;tema;cor;estilo;aparência;
+StartupNotify=true

@@ -1,0 +1,239 @@
+"""The window, and what goes between the page in it (web/) and the system. The page comes from the program itself, by an
+address that only exists in this window: nothing listens on the network, and nothing from outside can be opened in it."""
+import json
+import mimetypes
+import os
+import re
+import sys
+import threading
+
+import gi
+
+gi.require_version("Gdk", "3.0")
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
+
+for version in ("4.1", "4.0"):
+    try:
+        gi.require_version("WebKit2", version)
+        break
+    except ValueError:
+        continue
+from gi.repository import WebKit2  # noqa: E402
+
+from . import APP_ID, __version__, desktop, i18n, icons, modes  # noqa: E402
+from .config import Config  # noqa: E402
+from .update import Updater, timer  # noqa: E402
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+WEB = os.path.join(HERE, "web")
+LINKS = {"website": "https://ramosbiro.github.io/tuxstyle/", "code": "https://github.com/ramosbiro/tuxstyle", "report": "https://github.com/ramosbiro/tuxstyle/issues/new/choose"}
+POLICY = "default-src tuxstyle:; style-src tuxstyle: 'unsafe-inline'; img-src tuxstyle: data:; object-src 'none'; base-uri 'none'; form-action 'none'"
+
+
+class App(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id=APP_ID)
+        GLib.set_prgname(APP_ID)  # by which Wayland finds the icon
+        self.window, self._ready, self._busy = None, False, False
+
+    def do_startup(self):
+        Gtk.Application.do_startup(self)
+        self.config = Config()
+        i18n.chosen = self.config["language"]
+        self.desktop = desktop.find()
+        self.updater = Updater(self.config, lambda: False, lambda _v: None, self._restart)  # with the window open it waits for the button, or for the end
+        self.updater.watch = self._updating
+        self.updater.start()
+        command = os.path.realpath(sys.argv[0])
+        if os.path.basename(command) == "tuxstyle" and command.startswith(("/usr/", os.path.expanduser("~/.local/"))):
+            threading.Thread(target=timer, args=(self.config["updates"], command), daemon=True).start()
+
+    def do_activate(self):
+        if not self.window:
+            self._open()
+        self.window.present()
+
+    def do_shutdown(self):
+        self.updater.finish()
+        Gtk.Application.do_shutdown(self)
+
+    def _open(self):
+        context = WebKit2.WebContext.new_ephemeral()  # it keeps nothing: no cookies, no history
+        context.register_uri_scheme("tuxstyle", self._serve)
+        context.get_security_manager().register_uri_scheme_as_secure("tuxstyle")
+        view = self.view = WebKit2.WebView.new_with_context(context)
+        manager = view.get_user_content_manager()
+        manager.register_script_message_handler("tuxstyle")
+        manager.connect("script-message-received::tuxstyle", self._asked)
+        look = bool(os.environ.get("TUXSTYLE_INSPECT"))
+        view.get_settings().set_property("enable-developer-extras", look)
+        view.get_settings().set_property("enable-write-console-messages-to-stdout", look)
+        view.set_background_color(Gdk.RGBA(0, 0, 0, 1))
+        view.connect("decide-policy", self._decide)
+        view.connect("context-menu", lambda *_a: not look)
+        view.load_uri("tuxstyle:///index.html")
+        self.window = Gtk.ApplicationWindow(application=self, title="TuxStyle", icon_name=APP_ID)
+        self.window.set_default_size(*self.config["size"])
+        self.window.set_size_request(360, 480)
+        self.window.connect("delete-event", lambda *_a: self.config.change(size=list(self.window.get_size())))
+        self.window.add(view)
+        self.window.show_all()
+
+    def _serve(self, request):
+        name = os.path.normpath(request.get_path().lstrip("/"))
+        try:
+            if name.startswith("..") or os.path.isabs(name):
+                raise OSError(name)
+            with open(os.path.join(WEB, name), "rb") as file:
+                content = file.read()
+        except OSError:
+            request.finish_error(GLib.Error.new_literal(GLib.quark_from_string("tuxstyle"), name, 404))
+            return
+        kind = {".js": "text/javascript", ".woff2": "font/woff2"}.get(os.path.splitext(name)[1]) or mimetypes.guess_type(name)[0] or "application/octet-stream"
+        if name == "index.html":
+            content = content.replace(b"<head>", f'<head><meta http-equiv="Content-Security-Policy" content="{POLICY}">'.encode())
+        request.finish(Gio.MemoryInputStream.new_from_bytes(GLib.Bytes.new(content)), len(content), kind)
+
+    @staticmethod
+    def _decide(_view, decision, kind):
+        if kind == WebKit2.PolicyDecisionType.RESPONSE or kind == WebKit2.PolicyDecisionType.NAVIGATION_ACTION and decision.get_navigation_action().get_request().get_uri().startswith("tuxstyle:///"):
+            return False
+        decision.ignore()
+        return True
+
+    def tell(self, **what):
+        if self._ready:
+            words = f"tuxstyle.receive({json.dumps(what)})"
+            if hasattr(self.view, "evaluate_javascript"):
+                self.view.evaluate_javascript(words, -1, None, None, None, None, None)
+            else:
+                self.view.run_javascript(words, None, None, None)
+
+    def _asked(self, _manager, message):
+        try:
+            what = json.loads(message.get_js_value().to_string())
+            action = getattr(self, "_do_" + str(what.get("do")), None)
+        except (ValueError, AttributeError):
+            return
+        if action:
+            action(what)
+
+    # ---- what the page may ask for ----------------------------------------
+
+    def _do_hello(self, _what):
+        self._ready = True
+        self.tell(hello={"version": __version__, "texts": i18n.texts(), "language": i18n.language(), "languages": i18n.names(), "chosen": self.config["language"], "updates": self.config["updates"],
+                         "ready": {key: modes.clean(what) for key, what in modes.READY.items()}, "modes": self.config["modes"], "mode": self.config["mode"],
+                         "desktop": self.desktop.name, "can": self.desktop.can, "changed": bool(self.config["before"]), "light": self.desktop.light()})
+        self._updating()
+
+    def _do_preview(self, what):
+        mode = modes.clean(what.get("mode"))
+        self.tell(preview={"icons": icons.preview(mode), "mode": mode, "turn": what.get("turn")})
+
+    def _do_keep(self, what):
+        """The mode being changed, so that closing the window loses nothing."""
+        self.config.change(mode=modes.clean(what.get("mode")))
+
+    def _do_save(self, what):
+        mode = modes.clean(what.get("mode"))
+        if mode["name"]:
+            self.config.change(modes=[one for one in self.config["modes"] if one["name"] not in (mode["name"], what.get("old"))] + [mode], mode=mode)
+            self.tell(modes=self.config["modes"])
+
+    def _do_delete(self, what):
+        self.config.change(modes=[one for one in self.config["modes"] if one["name"] != what.get("name")])
+        self.tell(modes=self.config["modes"])
+
+    def _in_back(self, work, done):
+        if self._busy:
+            return
+        self._busy = True
+
+        def run():
+            try:
+                found = work()
+            except Exception as error:  # noqa: BLE001 -- the window has to tell that it failed, whatever it was
+                print("tuxstyle:", error, file=sys.stderr)
+                found = None
+            GLib.idle_add(finish, found)
+
+        def finish(found):
+            self._busy = False
+            done(found)
+        threading.Thread(target=run, daemon=True).start()
+
+    def _do_apply(self, what):
+        mode = modes.clean(what.get("mode"))
+        mode["name"] = mode["name"] or "TuxStyle"
+        self.tell(state="applying")
+
+        def done(found):
+            if found:
+                self.config.change(before=found[1], mode=mode)
+            self.tell(state="applied" if found and found[0] else "failed", changed=bool(self.config["before"]))
+        self._in_back(lambda: self.desktop.apply(mode, self.config["before"]), done)
+
+    def _do_back(self, _what):
+        if not self.config["before"]:
+            return
+        self.tell(state="applying")
+
+        def done(found):
+            if found:
+                self.config.change(before={})
+            self.tell(state="went_back" if found else "failed", changed=bool(self.config["before"]))
+        self._in_back(lambda: self.desktop.back(self.config["before"]) or True, done)
+
+    def _do_export(self, what):
+        mode = modes.clean(what.get("mode"), "TuxStyle")
+        dialog = Gtk.FileChooserNative.new(i18n._("export"), self.window, Gtk.FileChooserAction.SAVE, None, None)
+        dialog.set_do_overwrite_confirmation(True)
+        dialog.set_current_name(re.sub(r"[/\0]", "-", mode["name"]) + ".tuxstyle")
+        if dialog.run() == Gtk.ResponseType.ACCEPT:
+            try:
+                with open(dialog.get_filename(), "w", encoding="utf-8") as file:
+                    json.dump({"tuxstyle": 1, **mode}, file, indent=1, ensure_ascii=False)
+            except OSError:
+                self.tell(state="failed")
+        dialog.destroy()
+
+    def _do_import(self, _what):
+        dialog = Gtk.FileChooserNative.new(i18n._("import"), self.window, Gtk.FileChooserAction.OPEN, None, None)
+        some = Gtk.FileFilter()
+        some.set_name("TuxStyle")
+        some.add_pattern("*.tuxstyle")
+        dialog.add_filter(some)
+        if dialog.run() == Gtk.ResponseType.ACCEPT:
+            try:
+                with open(dialog.get_filename(), encoding="utf-8") as file:
+                    found = json.loads(file.read(1 << 16))
+                self._do_save({"mode": modes.clean(found, "TuxStyle")})
+                self.tell(open=self.config["mode"])
+            except (OSError, ValueError):
+                self.tell(state="failed")
+        dialog.destroy()
+
+    def _do_language(self, what):
+        name = what.get("language")
+        i18n.chosen = name if name in i18n.available() else ""
+        self.config.change(language=i18n.chosen)
+        self.tell(texts=i18n.texts(), language=i18n.language(), languages=i18n.names())
+
+    def _do_updates(self, what):
+        self.config.change(updates=what.get("on") is True)
+        threading.Thread(target=timer, args=(self.config["updates"], os.path.realpath(sys.argv[0])), daemon=True).start()
+
+    def _do_look(self, _what): self.updater.look(True)
+    def _do_install(self, _what): self.updater.install()
+
+    def _do_link(self, what):
+        if what.get("to") in LINKS:
+            Gtk.show_uri_on_window(self.window, LINKS[what["to"]], Gdk.CURRENT_TIME)
+
+    def _updating(self):
+        self.tell(update={"state": self.updater.state, "version": self.updater.version, "progress": self.updater.progress})
+
+    def _restart(self):
+        os.execv(sys.executable, [sys.executable, *sys.orig_argv[1:]])

@@ -1,0 +1,48 @@
+import sys
+
+from . import __version__
+
+HELP = """tuxstyle                 opens the window
+tuxstyle --apply MODE    colorful, dark, light or the name of one of yours, without the window
+tuxstyle --back          the system goes back to how it was
+tuxstyle --list          the modes
+tuxstyle --update        looks for a new version
+tuxstyle --version"""
+
+
+def main():
+    words = sys.argv[1:]
+    if "--version" in words:
+        print(__version__)
+        return 0
+    if words[:1] in (["--help"], ["-h"]):
+        print(HELP)
+        return 0
+    if words[:1] and words[0] in ("--apply", "--back", "--list", "--update"):
+        from . import desktop, modes, update
+        from .config import Config
+        config = Config()
+        if words[0] == "--update":
+            return update.in_background(config)
+        ready = {**{name: modes.clean(what, name) for name, what in modes.READY.items()}, **{one["name"]: one for one in config["modes"]}}
+        if words[0] == "--list":
+            print("\n".join(ready))
+            return 0
+        if words[0] == "--back":
+            if config["before"]:
+                desktop.find().back(config["before"])
+                config.change(before={})
+            return 0
+        mode = ready.get(" ".join(words[1:]))
+        if not mode:
+            print("tuxstyle: there is no such mode; see tuxstyle --list", file=sys.stderr)
+            return 2
+        worked, before = desktop.find().apply(mode, config["before"])
+        config.change(before=before, mode=mode)
+        return 0 if worked else 1
+    from .app import App
+    return App().run(sys.argv[:1])
+
+
+if __name__ == "__main__":
+    sys.exit(main())

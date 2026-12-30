@@ -1,0 +1,23 @@
+.TH TUXSTYLE 1 "" "" "User Commands"
+.SH NAME
+tuxstyle \- icons, colors, curves and opacity of the desktop, in modes
+.SH SYNOPSIS
+.B tuxstyle
+[\fB\-\-apply\fR \fIMODE\fR | \fB\-\-back\fR | \fB\-\-list\fR | \fB\-\-update\fR | \fB\-\-version\fR]
+.SH DESCRIPTION
+Without options, opens the window. A mode is \fBcolorful\fR, \fBdark\fR, \fBlight\fR or the name of one made in the window.
+.SH OPTIONS
+.TP
+.BI \-\-apply " MODE"
+Changes the system without opening the window.
+.TP
+.B \-\-back
+The system goes back to how it was before the first change.
+.TP
+.B \-\-list
+Lists the modes.
+.TP
+.B \-\-update
+Looks for a new version; it is called every hour.
+.SH FILES
+~/.config/tuxstyle/config.json, ~/.local/share/icons/tuxstyle-*, ~/.local/share/plasma/desktoptheme/tuxstyle-*
