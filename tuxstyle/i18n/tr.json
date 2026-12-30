@@ -234,5 +234,7 @@
  "whats_new": "Sürüm notları",
  "fx_where": "Kullanılacağı yer",
  "fx_edit": "Efekti düzenle",
- "fx_drag": "Bir efekti, kullanılacağı eylemin üzerine sürükleyin."
+ "fx_drag": "Bir efekti, kullanılacağı eylemin üzerine sürükleyin.",
+ "cols": "Başlat menüsü sütunları",
+ "rows": "Başlat menüsü satırları"
 }

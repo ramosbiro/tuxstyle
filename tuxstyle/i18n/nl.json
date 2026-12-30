@@ -234,5 +234,7 @@
  "whats_new": "Versienotities",
  "fx_where": "Gebruiken bij",
  "fx_edit": "Effect bewerken",
- "fx_drag": "Sleep een effect naar de actie waarbij het gebruikt moet worden."
+ "fx_drag": "Sleep een effect naar de actie waarbij het gebruikt moet worden.",
+ "cols": "Kolommen in het startmenu",
+ "rows": "Rijen in het startmenu"
 }

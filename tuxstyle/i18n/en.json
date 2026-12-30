@@ -234,5 +234,7 @@
  "whats_new": "Release notes",
  "fx_where": "Use in",
  "fx_edit": "Edit effect",
- "fx_drag": "Drag an effect onto the action where it should be used."
+ "fx_drag": "Drag an effect onto the action where it should be used.",
+ "cols": "Columns in the start menu",
+ "rows": "Rows in the start menu"
 }

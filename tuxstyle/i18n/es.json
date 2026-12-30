@@ -234,5 +234,7 @@
  "whats_new": "Notas de la versión",
  "fx_where": "Usar en",
  "fx_edit": "Editar efecto",
- "fx_drag": "Arrastre un efecto hasta la acción en la que debe usarse."
+ "fx_drag": "Arrastre un efecto hasta la acción en la que debe usarse.",
+ "cols": "Columnas del menú de inicio",
+ "rows": "Filas del menú de inicio"
 }

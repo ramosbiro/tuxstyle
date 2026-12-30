@@ -234,5 +234,7 @@
  "whats_new": "Notes de version",
  "fx_where": "Utiliser pour",
  "fx_edit": "Modifier l’effet",
- "fx_drag": "Faites glisser un effet sur l’action où il doit être utilisé."
+ "fx_drag": "Faites glisser un effet sur l’action où il doit être utilisé.",
+ "cols": "Colonnes du menu Démarrer",
+ "rows": "Lignes du menu Démarrer"
 }

@@ -16,6 +16,10 @@ PlasmoidItem {
     readonly property int launch: Plasmoid.configuration.launch  // 0: as Plasma has them
     readonly property int tray: Plasmoid.configuration.tray
     readonly property int apps: Plasmoid.configuration.apps
+    readonly property int cols: Plasmoid.configuration.cols  // of the grid of the start menu
+    readonly property int rows: Plasmoid.configuration.rows
+    readonly property int wide: Plasmoid.configuration.wide  // of the whole menu, when the person chose it
+    readonly property int high: Plasmoid.configuration.high
     property var menu: null
     property var corner: null
     property var tasks: null
@@ -46,18 +50,30 @@ PlasmoidItem {
         const old = was.get(item), name = (part ? part + "." : "") + key;
         if (old && name in old) { (part ? item[part] : item)[key] = free ? undefined : old[name]; delete old[name]; }
     }
+    // So many columns, or rows, fill what the menu shows.
+    function across(grid) { const box = grid.parent; return box && box.width > 0 ? Math.max(32, Math.floor((box.width - grid.leftMargin - grid.rightMargin - (menu.mayHaveGridWithScrollBar ? 14 : 0)) / cols)) : 0; }
+    function page(grid) { for (let one = grid.parent; one; one = one.parent) if (one.replace !== undefined && one.currentItem !== undefined && one.depth !== undefined) return one; return grid.parent; }
+    function along(grid) { const box = page(grid); return box && box.height > 0 ? Math.max(40, Math.floor((box.height - grid.topMargin - grid.bottomMargin) / rows)) : 0; }
     function sizeMenu() {
         const whole = menu?.fullRepresentationItem;
         if (!whole) return;
+        let room = 0;  // the icon that still fits in a cell
         each(whole, one => {
             if (one.cellWidth !== undefined && one.columns !== undefined && one.movedWithKeyboard !== undefined) {
-                if (launch) { const plain = was.get(one)?.cellWidth ?? one.cellWidth, cell = Math.max(plain - 48 + launch, launch + 24); put(one, "cellWidth", cell); put(one, "cellHeight", Math.max(plain - 48 + launch, launch + 24)); }
-                else { back(one, "cellWidth"); back(one, "cellHeight"); }
+                const plain = was.get(one)?.cellWidth ?? one.cellWidth, cell = launch ? Math.max(plain - 48 + launch, launch + 24) : 0, letters = plain < 60;  // the letters, to jump to one of them, are a grid too
+                const wide = letters ? 0 : cols ? across(one) : cell, high = letters ? 0 : rows ? along(one) : cell;
+                if (wide) put(one, "cellWidth", wide); else back(one, "cellWidth");
+                if (high) put(one, "cellHeight", high); else back(one, "cellHeight");
+                // The menu is never smaller than what the grid asks for: a fixed number, or each one would follow the other.
+                const step = Math.max(100, (launch || 48) + 52);
+                if (!letters && cols) put(one, "implicitWidth", wide ? Math.max(120, wide - whole.width + one.parent.width) : cols * step + one.leftMargin + one.rightMargin + 16); else back(one, "implicitWidth");
+                if (!letters && rows) put(one, "implicitHeight", high ? Math.max(120, high - whole.height + page(one).height) : rows * step + one.topMargin + one.bottomMargin); else back(one, "implicitHeight");
+                if (!letters && (cols || rows)) room = Math.max(16, Math.min(one.cellWidth - 16, one.cellHeight - 52));
             }
             if (one.iconAndLabelsShouldlookSelected !== undefined && one.icon !== undefined && !one.isCategoryListItem) {
-                const size = one.compact === undefined ? launch : Math.min(launch, 64);
-                for (const key of ["width", "height"]) if (launch) put(one, key, size, "icon"); else back(one, key, "icon");
-                each(one.contentItem, inside => { if (inside.roundToIconSize !== undefined) { if (launch) put(inside, "roundToIconSize", false); else back(inside, "roundToIconSize"); } });
+                const grid = one.compact === undefined, size = !grid ? Math.min(launch, 64) : room ? Math.min(launch || 48, room) : launch;
+                for (const key of ["width", "height"]) if (size) put(one, key, size, "icon"); else back(one, key, "icon");
+                each(one.contentItem, inside => { if (inside.roundToIconSize !== undefined) { if (size) put(inside, "roundToIconSize", false); else back(inside, "roundToIconSize"); } });
                 return false;
             }
         });
@@ -104,17 +120,21 @@ PlasmoidItem {
     }
     function smallest(list) { let least = 0; each(list, one => { if (one.inPopup === false && one.smartLauncherItem !== undefined) { if (one.visible && one.width > 0) least = least ? Math.min(least, one.width) : one.width; return false; } }); return least; }
     Timer { interval: 5000; running: root.looked < 4; repeat: true; onTriggered: { root.looked++; if (!root.tasks) root.find(); root.mend(); } }
-    function all() { if (!menu || !corner || !tasks) find(); if (launch || was.size) sizeMenu(); if (tray || was.size) sizeTray(); if (apps || was.size) sizeApps(); }
+    function all() { if (!menu || !corner || !tasks) find(); if (launch || cols || rows || was.size) sizeMenu(); if (tray || was.size) sizeTray(); if (apps || was.size) sizeApps(); }
     onAppsChanged: all()
     onLaunchChanged: all()
+    onColsChanged: all()
+    onWideChanged: all()
+    onHighChanged: all()
+    onRowsChanged: all()
     onTrayChanged: all()
     Connections { target: root.menu; ignoreUnknownSignals: true; function onExpandedChanged() { root.all(); } }
     // The menu makes its icons as they come into sight; the rest of the time it is only looked at now and then.
-    Timer { interval: root.menu?.expanded ? 60 : 1500; running: root.launch > 0 || root.tray > 0 || root.apps > 0; repeat: true; triggeredOnStart: true; onTriggered: root.all() }
+    Timer { interval: root.menu?.expanded ? 60 : 1500; running: root.launch > 0 || root.cols > 0 || root.rows > 0 || root.tray > 0 || root.apps > 0; repeat: true; triggeredOnStart: true; onTriggered: root.all() }
 }
 """
 CONFIG = """<?xml version="1.0" encoding="UTF-8"?>
-<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"><kcfgfile name=""/><group name="General"><entry name="launch" type="Int"><default>0</default></entry><entry name="apps" type="Int"><default>0</default></entry><entry name="tray" type="Int"><default>0</default></entry></group></kcfg>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"><kcfgfile name=""/><group name="General"><entry name="launch" type="Int"><default>0</default></entry><entry name="apps" type="Int"><default>0</default></entry><entry name="wide" type="Int"><default>0</default></entry><entry name="high" type="Int"><default>0</default></entry><entry name="cols" type="Int"><default>0</default></entry><entry name="rows" type="Int"><default>0</default></entry><entry name="tray" type="Int"><default>0</default></entry></group></kcfg>
 """
 
 

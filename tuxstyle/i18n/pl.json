@@ -234,5 +234,7 @@
  "whats_new": "Informacje o wydaniu",
  "fx_where": "Użyj przy",
  "fx_edit": "Edytuj efekt",
- "fx_drag": "Przeciągnij efekt na czynność, przy której ma być używany."
+ "fx_drag": "Przeciągnij efekt na czynność, przy której ma być używany.",
+ "cols": "Kolumny w menu Start",
+ "rows": "Wiersze w menu Start"
 }

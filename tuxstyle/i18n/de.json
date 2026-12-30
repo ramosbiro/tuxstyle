@@ -234,5 +234,7 @@
  "whats_new": "Versionshinweise",
  "fx_where": "Verwenden bei",
  "fx_edit": "Effekt bearbeiten",
- "fx_drag": "Ziehen Sie einen Effekt auf die Aktion, bei der er verwendet werden soll."
+ "fx_drag": "Ziehen Sie einen Effekt auf die Aktion, bei der er verwendet werden soll.",
+ "cols": "Spalten im Startmenü",
+ "rows": "Zeilen im Startmenü"
 }

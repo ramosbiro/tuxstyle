@@ -8,7 +8,7 @@ BASES = ("colorful", "light", "dark")
 BUTTONS = ("dots", "rings", "lines", "tiles", "solid", "pills", "squares", "gems", "hexes", "glass", "neon")
 PLAIN = {"name": "", "base": "colorful", "tint": "", "border": "", "width": 1.7, "folder": "#3daee9", "lines": "", "lines_c": "", "lines_w": None, "lines_s": None, "accent": "auto", "scheme": "", "curve": None, "bar": None, "menus": None,
          "edge": "", "align": "", "start": "", "thick": None, "size": None,
-         "paper": "", "title": "", "frame": "", "rim": None, "rest": "", "skin": "", "hem": "", "hem_w": None, "strip": "", "tray": None, "launch": None, "apps": None, "weather": "", "clock": None, "glass": None, "buttons": "", "programs": "",
+         "paper": "", "title": "", "frame": "", "rim": None, "rest": "", "skin": "", "hem": "", "hem_w": None, "strip": "", "tray": None, "launch": None, "apps": None, "cols": None, "rows": None, "weather": "", "clock": None, "glass": None, "buttons": "", "programs": "",
          "air": None, "title_o": None, "frame_o": None, "rest_o": None, "hem_o": None, "strip_o": None, "icons_o": None, "icons_r": None, "touch": "",
          "tx": "", "tx_o": None, "ts": "", "ts_p": None, "ts_d": None, "ts_s": None, "tg": "", "tg_p": None, "tg_r": None, "te": "", "te_o": None, "te_w": None, "font": "", "font_s": None, "font_b": "", "font_i": "",
          "plate": "", "plate_o": None, "plate_e": "", "plate_w": None, "plate_r": None, "plate_s": None,
@@ -17,7 +17,7 @@ PLAIN = {"name": "", "base": "colorful", "tint": "", "border": "", "width": 1.7,
 PLACES = {"edge": ("bottom", "top", "left", "right"), "align": ("start", "center", "end"), "start": ("start", "center", "end"), "weather": ("start", "side", "end"), "buttons": BUTTONS, "b_side": ("left", "right"), "touch": ("on",), "font_b": ("on", "off"), "font_i": ("on", "off"), "programs": ("frame",)}
 WERE = {"tray": {"small": 22, "large": 32}, "launch": {"small": 22, "large": 48}}  # until 0.5 they had names
 OWN = ("plate", "plate_e", "b_min", "b_max", "b_close", "b_sign", "tx", "ts", "tg", "te")  # the colours of the frame of the programs and of each button of the windows
-NUMBERS = (*((key, 0, 100) for key in ("air", "title_o", "frame_o", "rest_o", "hem_o", "strip_o", "icons_o")), ("icons_r", 0, 200), ("plate_o", 0, 100), ("tx_o", 0, 100), ("ts_p", 0, 100), ("ts_d", 0, 8), ("ts_s", 0, 8), ("tg_p", 0, 100), ("tg_r", 1, 14), ("te_o", 0, 100), ("te_w", .5, 4), ("font_s", 6, 24), ("plate_w", 1, 8), ("plate_r", 0, 28), ("plate_s", 40, 100), ("b_size", 16, 40), ("b_o", 0, 100), ("tray", 16, 64), ("launch", 16, 96), ("apps", 16, 96), ("lines_w", 1.8, 4.0), ("lines_s", 50, 115), ("menu_w", 360, 1200), ("menu_h", 320, 1000))
+NUMBERS = (*((key, 0, 100) for key in ("air", "title_o", "frame_o", "rest_o", "hem_o", "strip_o", "icons_o")), ("icons_r", 0, 200), ("plate_o", 0, 100), ("tx_o", 0, 100), ("ts_p", 0, 100), ("ts_d", 0, 8), ("ts_s", 0, 8), ("tg_p", 0, 100), ("tg_r", 1, 14), ("te_o", 0, 100), ("te_w", .5, 4), ("font_s", 6, 24), ("plate_w", 1, 8), ("plate_r", 0, 28), ("plate_s", 40, 100), ("b_size", 16, 40), ("b_o", 0, 100), ("tray", 16, 64), ("launch", 16, 96), ("apps", 16, 96), ("cols", 2, 12), ("rows", 2, 10), ("lines_w", 1.8, 4.0), ("lines_s", 50, 115), ("menu_w", 360, 1200), ("menu_h", 320, 1000))
 READY = {"colorful": {}, "dark": {"base": "dark", "border": "auto", "scheme": "dark"}, "light": {"base": "light", "border": "auto", "scheme": "light"}}
 
 

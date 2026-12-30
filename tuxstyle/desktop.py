@@ -627,9 +627,10 @@ class Plasma(Desktop):
 
     def arrange(self, mode):
         size = mode["size"]
-        if any(mode[key] is not None for key in ("launch", "tray", "apps")) or mode["align"] == "center":
+        if any(mode[key] is not None for key in ("launch", "tray", "apps", "cols", "rows")) or mode["align"] == "center":
             sizes.write(self._helper())
-        edge = self._plasma(layout.ask(layout.CHANGE, {**{key: mode[key] for key in (*layout.KEYS, *layout.SIZES)}, "apart": any(mode[key] not in ("", None) for key in ("curve", "menus", "hem", "hem_w")), "desk": layout.desk_size(size) if size else None}))
+        edge = self._plasma(layout.ask(layout.CHANGE, {**{key: mode[key] for key in (*layout.KEYS, *layout.SIZES)}, "wide": mode["menu_w"], "high": mode["menu_h"], "apart": any(mode[key] not in ("", None) for key in ("curve", "menus", "hem", "hem_w")), "desk": layout.desk_size(size) if size else None}))
+        mode = {**mode, **layout.menu(mode)}
         if mode["start"] or mode["menu_w"] or mode["menu_h"]:
             self._middle((mode["start"] == "center" and (mode["edge"] or edge.strip()) in ("top", "bottom"), *((0, 0) if mode["start"] == "end" else (mode["menu_w"] or 0, mode["menu_h"] or 0))))  # beside a bar on the side, the menu stays with its button
         for key in ("IconSize", "PreviewSize") if size else ():

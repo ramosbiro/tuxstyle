@@ -234,5 +234,7 @@
  "whats_new": "Note di rilascio",
  "fx_where": "Usa in",
  "fx_edit": "Modifica effetto",
- "fx_drag": "Trascina un effetto sull’azione in cui deve essere usato."
+ "fx_drag": "Trascina un effetto sull’azione in cui deve essere usato.",
+ "cols": "Colonne del menu Start",
+ "rows": "Righe del menu Start"
 }

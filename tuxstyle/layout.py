@@ -6,7 +6,7 @@ import shutil
 
 KEYS = ("edge", "align", "start", "thick", "size", "weather")
 MENU = ("menu_w", "menu_h")
-SIZES = ("tray", "launch", "apps", "clock")  # only where the desktop has a size of its own for them
+SIZES = ("tray", "launch", "apps", "clock", "cols", "rows")  # only where the desktop has a size of its own for them
 DESK = (22, 32, 48, 64, 96, 128, 256)  # the sizes the KDE desktop knows
 HELP = """
 const isStart = w => /kickoff|kicker|startmenu|start\\.menu|menu\\.?11|simplemenu|tiledmenu|launchpad|andromeda/i.test(w.type), isTasks = w => /taskmanager|icontasks/i.test(w.type);
@@ -66,9 +66,10 @@ if (bar && M.weather) {
   const at = { start: 0, side: all.findIndex(isTasks) + 1, end: all.length - all.slice().reverse().findIndex(w => isClock(w)) - 1 }[M.weather];
   if (sky.length) { all.splice(at >= 0 && at <= all.length ? at : all.length, 0, ...sky); place(all); }
 }
-if (bar && (M.launch !== null || M.tray !== null || M.apps !== null || M.align === "center")) {  // the sizes that Plasma has no setting for
+if (bar && (M.launch !== null || M.tray !== null || M.apps !== null || M.cols !== null || M.rows !== null || M.align === "center")) {  // the sizes that Plasma has no setting for
   const helper = bar.widgets().find(isHelper) || bar.addWidget("io.github.ramosbiro.tuxstyle.sizes");
-  if (helper) for (const key of ["launch", "tray", "apps"]) put(helper, key, M[key] || 0);
+  if (helper) for (const key of ["launch", "tray", "apps", "cols", "rows"]) put(helper, key, M[key] || 0);
+  if (helper) for (const [key, value] of [["wide", M.cols && M.wide], ["high", M.rows && M.high]]) put(helper, key, value || 0);
   if (M.launch !== null) bar.widgets().filter(isStart).forEach(w => put(w, "compactMode", false));
   if (M.tray !== null) trays(bar).forEach(t => put(t, "scaleIconsToFit", true));
 }
@@ -79,7 +80,7 @@ print(bar ? bar.location : "");
 """
 BACK = HELP + """
 const mine = panels().some(p => p.widgets().some(isHelper));
-if (mine && !M.last) { panels().forEach(p => p.widgets().filter(isHelper).forEach(w => ["launch", "tray", "apps"].forEach(key => put(w, key, 0)))); print("again"); }  // first the sizes go back, then who changed them goes
+if (mine && !M.last) { panels().forEach(p => p.widgets().filter(isHelper).forEach(w => ["launch", "tray", "apps", "cols", "rows", "wide", "high"].forEach(key => put(w, key, 0)))); print("again"); }  // first the sizes go back, then who changed them goes
 else {
 if (mine) panels().forEach(p => p.widgets().filter(isHelper).forEach(w => w.remove()));
 const was = M.bar && panels().find(p => p.id === M.bar.id);
@@ -134,6 +135,13 @@ SCRIPT, GLASS = "tuxstyle-start", "tuxstyle-glass"
 
 def ask(script, mode=None):
     return f"const M = {json.dumps(mode)};\n{script}"
+
+
+def menu(mode):
+    """How large the start menu is: with so many columns and rows it has room for them, unless the person chose its size."""
+    cell = max(100, (mode["launch"] or 48) + 52)
+    return {"menu_w": mode["menu_w"] or (min(1200, max(360, 230 + mode["cols"] * cell)) if mode["cols"] else None),
+            "menu_h": mode["menu_h"] or (min(1000, max(320, 150 + mode["rows"] * cell)) if mode["rows"] else None)}
 
 
 def desk_size(pixels):

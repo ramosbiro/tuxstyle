@@ -234,5 +234,7 @@
  "whats_new": "Catatan rilis",
  "fx_where": "Gunakan pada",
  "fx_edit": "Edit efek",
- "fx_drag": "Seret efek ke tindakan tempat efek itu digunakan."
+ "fx_drag": "Seret efek ke tindakan tempat efek itu digunakan.",
+ "cols": "Kolom menu mulai",
+ "rows": "Baris menu mulai"
 }
