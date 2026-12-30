@@ -1,21 +1,40 @@
 # TuxStyle
 
-**Your desktop, in your style.** TuxStyle redraws the icons of your whole Linux desktop in the colors you choose and keeps each look as a *mode*, with the name you give it.
+**Your Linux, your style.** Icons, windows, menus, bar and window effects in the colors you choose. One button changes it all, another puts it back.
 
-[Em português](README.pt-BR.md)
+![A desktop that changes its look by itself: colorful, neon, tangerine, ruby, ocean, sakura and gold, each one with another window effect](docs/img/show.webp)
 
-**[Try it in the page](https://ramosbiro.github.io/tuxstyle/)**, before installing anything.
+**[Try it in the page, before installing anything](https://ramosbiro.github.io/tuxstyle/)** · [Install](#install) · [Em português](README.pt-BR.md)
 
-![The window of TuxStyle: a small desktop on the left and, beside it, the colors of the window in use](docs/img/window.png)
+## Windows make an entrance
 
-- **Icons of its own.** Around 170 drawings, one shape for each thing, behind almost 3,000 icon names. Programs keep their logo, in a frame of ours if you like.
-- **Colorful, dark, light, or yours.** One color for everything, then change only what you want. The colors you make stay in the palette.
-- **Windows.** Background, title bar, buttons, how much is seen through them, and the border of the window in use: with or without it, its color and its thickness.
-- **Window effects (KDE Plasma).** Fire, burn, dust, shatter, portal, hologram, code rain, jelly, magic lamp and others, when a window opens, closes, is minimized, maximized, dragged or resized. Each with its speed, strength, direction, opacity and two colors.
-- **Start menu, menus and bar.** Color, border, opacity, curve, place on the screen and size, down to the clock.
-- **A preview that works.** A small desktop with every icon: hold one to open the menu, minimize the window, open the start menu.
-- **Modes travel.** Save one to a file and open it on another computer.
-- **Nothing to fear.** Everything stays in your home folder, and *Back to how it was* undoes it.
+28 effects for when a window opens, closes, is minimized, maximized, dragged or resized, on KDE Plasma. Each with its speed, strength, direction, opacity and two colors.
+
+![Twelve of the effects: fire, portal, shatter, hexagons, burn, hologram, glitch, code rain, pixels, dust, melt and old TV](docs/img/effects.webp)
+
+## One drawing for each thing, in any color
+
+Around 170 drawings of our own behind almost 3,000 icon names. Programs keep their logo, in a frame of ours if you like.
+
+![A wall of icons that turns from the original colors to purple, orange, teal, pink, red and gold](docs/img/icons.webp)
+
+## Each look is a mode with a name
+
+Colorful, dark, light, or yours. One color for everything, then change only what you want: background, title bar, buttons, borders, curve, opacity, start menu, bar and even the clock. A mode becomes a file and goes to another computer.
+
+![Nine looks: Colorful, Neon, Tangerine, Ruby, Ocean, Sakura, Gold, Lime and Ink](docs/img/looks.webp)
+
+## A preview that works
+
+A small desktop with every icon. Tap the part you want to change, hold an icon to open the menu, drag the window, open the start menu. Everything stays in your home folder, and *Back to how it was* undoes it.
+
+![The window of TuxStyle: a small desktop on the left and, beside it, the colors of the window in use](docs/img/window.webp)
+
+## On each desktop
+
+Photos of real sessions, each one with a mode of another color: GNOME, Cinnamon, Budgie, Xfce, MATE and LXQt.
+
+![GNOME in purple, Cinnamon in orange, Budgie in pink, Xfce in blue, MATE in gold and LXQt in red](docs/img/desktops.webp)
 
 | | Icons, highlight | Light/dark | Menus | Bar | Windows |
 |---|---|---|---|---|---|
@@ -29,8 +48,6 @@
 | COSMIC, Hyprland, Sway and other window managers | icons; highlight in GTK programs | no | GTK programs | no | GTK programs |
 
 Programs that were already open take the new look when they open again. On LXQt, in an account that never had icons of its own, sign out and in once for the icons to appear.
-
-![The same green mode on GNOME, Budgie, Cinnamon, Xfce, MATE and LXQt](docs/img/desktops.png)
 
 **Tested** in a full session, with photos of before, after and back: KDE Plasma 6, GNOME 48, Cinnamon, MATE, Xfce, LXQt and Budgie. **Installed and opened** in clean systems: Debian 13, Ubuntu 24.04, Fedora, Arch, openSUSE Tumbleweed, Linux Mint 22 and Alpine. Pantheon, Unity, COSMIC and the window managers were only checked by what the program writes. If you use one of them, [tell how it went](https://github.com/ramosbiro/tuxstyle/issues/new/choose).
 

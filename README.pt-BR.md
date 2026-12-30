@@ -1,21 +1,40 @@
 # TuxStyle
 
-**O seu sistema, do seu jeito.** O TuxStyle redesenha os ícones do seu Linux inteiro nas cores que você escolher e guarda cada visual como um *modo*, com o nome que você der.
+**O seu Linux, do seu jeito.** Ícones, janelas, menus, barra e efeitos de janela nas cores que você escolher. Um botão muda tudo, outro volta como era.
 
-**[Experimente no site](https://ramosbiro.github.io/tuxstyle/?lang=pt)**, antes de instalar qualquer coisa.
+![Uma área de trabalho que troca de visual sozinha: colorido, neon, tangerina, rubi, oceano, sakura e ouro, cada um com outro efeito de janela](docs/img/show.webp)
 
-- **Ícones próprios.** Cerca de 170 desenhos, uma silhueta para cada coisa, atendendo quase 3 mil nomes de ícone. Os programas ficam com o logotipo deles, dentro da nossa moldura se você quiser.
-- **Colorido, escuro, claro ou o seu.** Uma cor para tudo, e depois você troca só o que quiser. As cores que você cria ficam salvas na paleta.
-- **Janelas.** Fundo, barra de título, botões, transparência e a borda da janela em evidência: ter ou não, a cor e a espessura.
-- **Efeitos de janela (KDE Plasma).** Fogo, incinerar, poeira, estilhaços, portal, holograma, chuva de códigos, gelatina, lâmpada mágica e outros, ao abrir, fechar, minimizar, maximizar, arrastar e redimensionar. Cada um com velocidade, intensidade, direção, opacidade e duas cores.
-- **Menu iniciar, menus e barra.** Cor, borda, opacidade, curva, lugar na tela e tamanho, até o do relógio.
-- **Uma prévia que funciona.** Uma pequena área de trabalho com todos os ícones: segure um para abrir o menu, minimize a janela, abra o menu iniciar.
-- **O modo viaja.** Salve em um arquivo e abra em outro computador.
-- **Sem medo.** Tudo fica na sua pasta pessoal, e *Voltar como era* desfaz.
+**[Experimente no site, antes de instalar qualquer coisa](https://ramosbiro.github.io/tuxstyle/?lang=pt)** · [Instalar](#instalar) · [In English](README.md)
+
+## As janelas entram em cena
+
+São 28 efeitos ao abrir, fechar, minimizar, maximizar, arrastar e redimensionar, no KDE Plasma. Cada um com velocidade, intensidade, direção, opacidade e duas cores.
+
+![Doze dos efeitos: fogo, portal, estilhaçar, hexágonos, incinerar, holograma, falha digital, chuva de códigos, pixels, poeira, derreter e TV antiga](docs/img/effects-pt.webp)
+
+## Um desenho para cada coisa, em qualquer cor
+
+Cerca de 170 desenhos próprios atendem quase 3 mil nomes de ícone. Os programas ficam com o logotipo deles, dentro da nossa moldura se você quiser.
+
+![Parede de ícones que passa das cores originais para roxo, laranja, verde-água, rosa, vermelho e dourado](docs/img/icons.webp)
+
+## Cada visual é um modo com nome
+
+Colorido, escuro, claro ou o seu. Uma cor para tudo, e depois você troca só o que quiser: fundo, barra de título, botões, bordas, curva, opacidade, menu iniciar, barra e até o relógio. O modo vira um arquivo e vai para outro computador.
+
+![Nove visuais: Colorido, Neon, Tangerina, Rubi, Oceano, Sakura, Ouro, Limão e Tinta](docs/img/looks.webp)
+
+## Uma prévia que funciona
+
+Uma pequena área de trabalho com todos os ícones. Toque na parte que quer mudar, segure um ícone para abrir o menu, arraste a janela, abra o menu iniciar. Tudo fica na sua pasta pessoal, e *Voltar como era* desfaz.
+
+![A janela do TuxStyle: uma pequena área de trabalho e, ao lado, as cores da janela em uso](docs/img/window.webp)
+
+## Em cada ambiente
 
 No KDE Plasma funciona tudo (os cantos das janelas precisam do efeito *Rounded Corners*). Nos outros, cada ambiente permite uma parte, e o que ele não permite aparece apagado na janela do programa; a tabela completa está no [README em inglês](README.md). No GNOME, a barra de cima precisa da extensão *User Themes* e a posição da barra precisa da *Dash to Dock*. O que já estava aberto pega o visual novo quando abrir de novo. No LXQt, numa conta que nunca teve ícones próprios, saia e entre uma vez para os ícones aparecerem.
 
-![Janela do TuxStyle](docs/img/window.png)
+![GNOME em roxo, Cinnamon em laranja, Budgie em rosa, Xfce em azul, MATE em dourado e LXQt em vermelho](docs/img/desktops.webp)
 
 Testado em sessão completa, com foto de antes, depois e da volta: KDE Plasma 6, GNOME 48, Cinnamon, MATE, Xfce, LXQt e Budgie. Instalado e aberto em sistemas limpos: Debian 13, Ubuntu 24.04, Fedora, Arch, openSUSE Tumbleweed, Linux Mint 22 e Alpine. Nos demais, só foi conferido o que o programa grava: [conte como foi](https://github.com/ramosbiro/tuxstyle/issues/new/choose).
 

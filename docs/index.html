@@ -8,62 +8,67 @@
 <link rel="canonical" href="https://ramosbiro.github.io/tuxstyle/">
 <link rel="alternate" hreflang="en" href="https://ramosbiro.github.io/tuxstyle/?lang=en">
 <link rel="alternate" hreflang="pt" href="https://ramosbiro.github.io/tuxstyle/?lang=pt">
-<meta property="og:title" content="TuxStyle: your desktop, in your style">
-<meta property="og:description" content="Icons, windows, menus and bar in the colors you choose. Try it in the page.">
+<meta property="og:title" content="TuxStyle: your Linux, your style">
+<meta property="og:description" content="Icons, windows, menus, bar and window effects in the colors you choose. Try it in the page.">
 <meta property="og:image" content="https://ramosbiro.github.io/tuxstyle/cover.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://ramosbiro.github.io/tuxstyle/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#1296f0">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fontes/overpass-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
-<header class="wrap">
+<header>
   <a class="brand" href="#top"><img id="mark" src="icon.svg" alt="" width="40" height="40">TuxStyle</a>
   <nav>
+    <a href="#effects" data-pt="Efeitos">Effects</a><a href="#try" data-pt="Experimentar">Try it</a><a href="#install" data-pt="Instalar">Install</a>
+    <a href="https://github.com/ramosbiro/tuxstyle">GitHub</a>
     <button class="lang" type="button">PT</button>
-    <a class="gh" href="https://github.com/ramosbiro/tuxstyle">GitHub</a>
   </nav>
 </header>
 <main id="top">
-<section class="wrap pitch">
-  <h1 data-pt="O seu Linux, do seu jeito.">Your Linux, your style.</h1>
-  <div>
-    <p data-pt="Ícones, janelas, menu iniciar e barra nas cores, na curva e no tamanho que você escolher. Um botão muda tudo, outro volta como era.">Icons, windows, start menu and bar in the colors, the curve and the size you choose. One button changes it all, another puts it back.</p>
-    <p class="go"><a class="main" href="#install" data-pt="Instalar">Install</a> <span data-pt="Livre e gratuito. 18 idiomas.">Free and open source. 18 languages.</span></p>
+<section id="hero">
+  <canvas aria-hidden="true"></canvas>
+  <div class="pitch">
+    <h1 data-pt="O seu Linux, do&nbsp;seu jeito.">Your Linux, your&nbsp;style.</h1>
+    <p data-pt="Ícones, janelas, menus, barra e efeitos nas cores que você escolher. Um botão muda tudo, outro volta como era.">Icons, windows, menus, bar and effects in the colors you choose. One button changes it all, another puts it back.</p>
+    <p class="go"><a class="main" href="#install" data-pt="Instalar">Install</a><a class="other" href="#try" data-pt="Experimentar aqui">Try it here</a></p>
+    <div class="looks" role="group" aria-label="Looks" data-pt-label="Visuais"></div>
   </div>
 </section>
-<section class="wrap">
-  <iframe id="app" src="app/index.html" title="TuxStyle, working in the page" data-pt-title="O TuxStyle funcionando na página"></iframe>
-  <p class="note" data-pt="É a janela do programa, funcionando. Toque na parte que quer mudar, segure um ícone para abrir o menu. <b>Aplicar no sistema</b> aqui veste esta página.">This is the window of the program, working. Tap the part you want to change, hold an icon to open the menu. Here, <b>Apply to the system</b> dresses this page.</p>
+
+<section class="wrap" id="effects">
+  <div class="top"><h2 data-pt="As janelas entram em cena">Windows make an entrance</h2>
+  <p class="lead" data-pt="São 28 efeitos ao abrir, fechar, minimizar, maximizar, arrastar e redimensionar, no KDE Plasma. Velocidade, intensidade, direção e duas cores, do seu gosto. Toque em um para experimentar.">28 effects when a window opens, closes, is minimized, maximized, dragged or resized, on KDE Plasma. Speed, strength, direction and two colors, to your taste. Tap one to try it.</p></div>
+  <div id="tiles"></div>
 </section>
 
-<section class="wrap" id="icons">
-  <h2 data-pt="Um desenho para cada coisa">One drawing for each thing</h2>
-  <p class="lead"><span id="many">170</span> <span data-pt="desenhos atendem quase 3 mil nomes de ícone. Os programas ficam com o logotipo deles, dentro da nossa moldura se você quiser.">drawings answer for almost 3,000 icon names. Programs keep their own logo, in a frame of ours if you like.</span></p>
-  <div id="wall" aria-hidden="true"></div>
+<section id="icons">
+  <div class="wrap top"><h2 data-pt="Um desenho para cada coisa, em qualquer cor">One drawing for each thing, in any color</h2>
+  <p class="lead" data-pt="São mais de 150 desenhos próprios, que atendem quase 3 mil nomes de ícone. Os programas ficam com o logotipo deles, dentro da nossa moldura se você quiser.">Over 150 drawings of our own answer for almost 3,000 icon names. Programs keep their logo, in a frame of ours if you like.</p></div>
+  <canvas id="wall" aria-hidden="true"></canvas>
 </section>
 
-<section class="wrap" id="parts">
-  <h2 data-pt="O que dá para mudar">What you can change</h2>
-  <dl>
-    <div><dt data-pt="Janelas">Windows</dt><dd data-pt="Fundo, barra de título, transparência, botões em três modelos e a borda da janela em evidência: ter ou não, a cor e a espessura.">Background, title bar, transparency, buttons in three styles, and the border of the window in use: with or without it, its color and its thickness.</dd></div>
-    <div><dt data-pt="Efeitos de janela">Window effects</dt><dd data-pt="Fogo, portal, estilhaços, holograma, gelatina e mais de vinte outros, ao abrir, fechar, minimizar, maximizar, arrastar e redimensionar. Você escolhe a velocidade, a intensidade, a direção e as cores. No KDE Plasma.">Fire, portal, shatter, hologram, jelly and over twenty more, when a window opens, closes, is minimized, maximized, dragged or resized. You choose the speed, the strength, the direction and the colors. On KDE Plasma.</dd></div>
-    <div><dt data-pt="Menu iniciar e menus">Start menu and menus</dt><dd data-pt="Cor, borda, opacidade, curva e tamanho dos ícones. O menu abre no canto ou no centro.">Color, border, opacity, curve and icon size. The menu opens in the corner or in the middle.</dd></div>
-    <div><dt data-pt="Barra">Bar</dt><dd data-pt="Em qualquer lado da tela, com os ícones no canto ou no centro, na espessura que você quiser, até o tamanho do relógio.">On any side of the screen, icons on the side or centered, as thick as you like, down to the size of the clock.</dd></div>
-    <div><dt data-pt="Modos">Modes</dt><dd data-pt="Escuro de noite, claro de dia, o que você inventar no fim de semana. Cada um com o nome que você der, e um arquivo para levar a outro computador.">Dark at night, light by day, whatever you come up with on the weekend. Each with the name you give it, and a file to take it to another computer.</dd></div>
-  </dl>
+<section class="wrap" id="try">
+  <div class="top"><h2 data-pt="O programa funciona aqui mesmo">The program works right here</h2>
+  <p class="lead" data-pt="Toque na parte que quer mudar, segure um ícone para abrir o menu, arraste a janela. <b>Aplicar no sistema</b> aqui veste esta página.">Tap the part you want to change, hold an icon to open the menu, drag the window. Here, <b>Apply to the system</b> dresses this page.</p></div>
+  <iframe id="app" title="TuxStyle, working in the page" data-pt-title="O TuxStyle funcionando na página" loading="lazy"></iframe>
+</section>
+
+<section class="wrap" id="gallery">
+  <div class="top"><h2 data-pt="Cada visual é um modo com nome">Each look is a mode with a name</h2>
+  <p class="lead" data-pt="Escuro de noite, claro de dia, um só para o fim de semana. O modo vira um arquivo e vai para outro computador. Toque em um para vestir esta página.">Dark at night, light by day, one just for the weekend. A mode becomes a file and goes to another computer. Tap one and this page wears it.</p></div>
+  <div id="cards"></div>
 </section>
 
 <section class="wrap" id="desktops">
-  <h2 data-pt="No ambiente que você já usa">On the desktop you already use</h2>
-  <p class="lead" data-pt="Fotos de sessões de verdade, antes e depois do mesmo modo verde. Arraste para comparar.">Photos of real sessions, before and after the same green mode. Drag to compare.</p>
+  <div class="top"><h2 data-pt="No ambiente que você já usa">On the desktop you already use</h2>
+  <p class="lead" data-pt="Fotos de sessões de verdade, antes e depois. Arraste para comparar. No KDE Plasma muda tudo; nos outros, <a href='https://github.com/ramosbiro/tuxstyle#on-each-desktop'>o que cada um permite</a>.">Photos of real sessions, before and after. Drag to compare. On KDE Plasma everything changes; on the others, <a href="https://github.com/ramosbiro/tuxstyle#on-each-desktop">what each one allows</a>.</p></div>
   <div class="tabs" role="group"></div>
   <div class="compare"><img id="before" alt="" width="1280" height="720"><img id="after" alt="" width="1280" height="720"><input type="range" min="0" max="100" value="50" aria-label="Before and after" data-pt-label="Antes e depois"></div>
-  <p class="note" data-pt="No KDE Plasma muda tudo. Nos outros, cada ambiente permite uma parte, e o que ele não permite aparece apagado no programa. A <a href='https://github.com/ramosbiro/tuxstyle#readme'>tabela completa</a> está no GitHub.">On KDE Plasma everything changes. On the others, each desktop allows a part, and what it does not allow is shown dimmed in the program. The <a href="https://github.com/ramosbiro/tuxstyle#readme">full table</a> is on GitHub.</p>
 </section>
 
 <section class="wrap" id="install">
@@ -83,7 +88,10 @@ cd tuxstyle && make install-user</pre></div>
   <p data-pt="O TuxStyle é software livre, GPL-3.0 ou posterior. Feito por <a href='https://ramosbiro.github.io/'>Leandro Ramos</a>. Ícones de linha do <a href='https://tabler.io/icons'>Tabler Icons</a>.">TuxStyle is free software, GPL-3.0 or later. Made by <a href="https://ramosbiro.github.io/">Leandro Ramos</a>. Line icons from <a href="https://tabler.io/icons">Tabler Icons</a>.</p>
   <p><span data-pt="Da mesma família:">From the same family:</span> <a href="https://ramosbiro.github.io/tuxtiles/">TuxTiles</a>, <a href="https://ramosbiro.github.io/tuxkeys/">TuxKeys</a>, <a href="https://ramosbiro.github.io/tuxgrip/">TuxGrip</a> <span data-pt="e">and</span> <a href="https://ramosbiro.github.io/tuxvolt/">TuxVolt</a>.</p>
 </footer>
+<script src="app/demo.js"></script>
 <script src="app/dress.js"></script>
+<script src="app/motion.js"></script>
+<script src="reel.js"></script>
 <script src="site.js"></script>
 </body>
 </html>

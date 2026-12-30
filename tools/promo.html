@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><style>@font-face{font-family:Overpass;src:url(fontes/overpass-latin.woff2);font-weight:100 900}body{margin:0;background:#222}</style><canvas id="c"></canvas>
+<script src="app/demo.js"></script><script src="app/dress.js"></script><script src="app/motion.js"></script><script src="reel.js"></script><script>
+/* Frames for the README: tools/promo.py opens this page and keeps what it sends. */
+const q = new URLSearchParams(location.search), what = q.get("what"), fps = +q.get("fps") || 16, only = q.get("at"), c = document.getElementById("c"), x = c.getContext("2d");
+const send = async (name, body) => fetch("/" + name, { method: "POST", body });
+(async () => {
+  await document.fonts.load("800 40px Overpass"); await document.fonts.load("600 20px Overpass");
+  let draw, long;
+  if (what === "show") {
+    const one = Reel.show(c, { looks: 7 }); one.size(1120, 560, +q.get("k") || 1); await one.ready(); long = 7 * Reel.EACH;
+    const k = +q.get("k") || 1;
+    draw = t => { const turn = Math.floor(t / Reel.EACH) % 7, s = t % Reel.EACH, l = Reel.LOOKS[s < .3 ? (turn + 6) % 7 : turn]; one.frame(t, () => [90, 470]); x.setTransform(k, 0, 0, k, 0, 0); x.fillStyle = l.ink; const left = l.bar === "left" ? 92 : 62; x.textBaseline = "alphabetic"; x.textAlign = "left"; x.font = "800 72px Overpass"; ["Your Linux,", "your style."].forEach((w, i) => x.fillText(w, 62 + (left - 62) * (s < .3 ? 1 : 1), 232 + i * 74)); x.font = "600 23px Overpass"; ["Icons, windows, menus, bar", "and window effects."].forEach((w, i) => x.fillText(w, left, 352 + i * 31)); };
+  }
+  if (what === "effects") {
+    const one = Reel.effects(), k = +q.get("k") || 1, gap = 10, W = one.W, H = one.H; one.scale(k); await Reel.ready([...Reel.GRID, ...Reel.DOCK]); c.width = (W * 4 + gap * 3) * k; c.height = (H * 3 + gap * 2) * k; long = 3.2;
+    const names = q.get("names").split(",");
+    draw = t => { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); Reel.EFFECTS.forEach((kind, i) => { x.setTransform(k, 0, 0, k, (i % 4) * (W + gap) * k, Math.floor(i / 4) * (H + gap) * k); x.save(); x.beginPath(); x.roundRect(0, 0, W, H, 16); x.clip(); one.draw(x, kind, t + i * .73); x.font = "700 15px Overpass"; const w = x.measureText(names[i]).width; x.fillStyle = "#000c"; x.beginPath(); x.roundRect(10, H - 36, w + 20, 26, 9); x.fill(); x.fillStyle = "#fff"; x.textBaseline = "middle"; x.fillText(names[i], 20, H - 22); x.restore(); }); };
+  }
+  if (what === "icons") { const one = Reel.icons(c, [0, 1, 2, 4, 5, 3, 6]); one.size(1120, 480, +q.get("k") || 1, 80); await one.ready(); long = Reel.TURN * 7; draw = t => one.frame(t); }
+  if (what === "cover") { const k = +q.get("k") || 1; await Reel.ready([...Reel.GRID, ...Reel.DOCK]); draw = () => { Reel.slices(c, 1200, 630, k, { x: 490, y: 92, w: 650, h: 446 }, [0, 1, 2, 4, 5], 560); x.setTransform(k, 0, 0, k, 0, 0); x.fillStyle = "#fff"; x.font = "800 76px Overpass"; ["Your Linux,", "your style."].forEach((w, i) => x.fillText(w, 48, 262 + i * 88)); x.font = "700 34px Overpass"; x.fillText("TuxStyle", 50, 160); }; }
+  if (what === "looks") { await Reel.ready([...Reel.GRID, ...Reel.DOCK]); draw = () => { const W = 420, H = 273, g = 12; c.width = W * 3 + g * 2; c.height = H * 3 + g * 2; Reel.LOOKS.forEach((_l, i) => { const one = document.createElement("canvas"); Reel.card(one, i, W, H, 1); x.save(); x.translate(i % 3 * (W + g), Math.floor(i / 3) * (H + g)); x.beginPath(); x.roundRect(0, 0, W, H, 16); x.clip(); x.drawImage(one, 0, 0); x.restore(); }); }; }
+  if (only) { for (const at of only.split(",")) { draw(+at); await send(`f/${String(at).padStart(5, "0")}.png`, await new Promise(ok => c.toBlob(ok))); } }
+  else for (let i = 0; i < Math.round(long * fps); i++) { draw(i / fps); await send(`f/${String(i).padStart(5, "0")}.png`, await new Promise(ok => c.toBlob(ok))); }
+  await send("done", "");
+})().catch(e => send("fail", String(e.stack)));
+</script>

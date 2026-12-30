@@ -1,6 +1,6 @@
 "use strict";
 /* The effects of the windows, played in the small desktop with the same drawings that KWin runs (effects.glsl). */
-const Motion = (() => {
+function motion() {
   const COLS = 24, ROWS = 16, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mixed = (a, b, k) => a + (b - a) * k, out = k => 1 - (1 - k) ** 3, into = k => k ** 3;
   let gl = null, board = null, programs = {}, texture, places, D = null, playing = 0;
   const HEAD = "precision highp float;\nvarying vec2 v;\nuniform sampler2D s;\nuniform vec2 SIZE, SEED, START, DIR;\nuniform vec3 A, B;\nuniform float POWER, TINT, LEVEL, T, G;\nvec4 look(vec2 p) { return p.x < 0. || p.y < 0. || p.x > 1. || p.y > 1. ? vec4(0.) : texture2D(s, p); }\n";
@@ -148,5 +148,6 @@ const Motion = (() => {
     c.getContext("2d").drawImage(board, 0, 0);
     return c;
   }
-  return { start, settled, go, size, hold, stop, shot, small, pause, get on() { return !!gl; }, get playing() { return !!board?.parentNode; }, test: { draw, room, picture, flat, board: () => board } };
-})();
+  return { start, settled, go, size, hold, stop, shot, small, pause, get on() { return !!gl; }, get playing() { return !!board?.parentNode; }, raw: { draw, room, picture, flat, board: () => board } };
+}
+const Motion = motion();

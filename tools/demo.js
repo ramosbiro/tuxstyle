@@ -22,7 +22,8 @@ window.tuxstyleDemo = (() => {
   }
   let kept = {}; try { kept = JSON.parse(localStorage[KEY] || "{}"); } catch { /* private window */ }
   const save = () => { try { localStorage[KEY] = JSON.stringify(kept); } catch { /* the same */ } };
-  const mine = [{ name: "Aurora", base: "dark", tint: "#22c55e", border: "#4ade80", scheme: "dark", paper: "auto", frame: "auto", buttons: "tiles", curve: 16, glass: 92, moves: { open: { kind: "fire", color: "auto", color2: "#14532d" }, close: { kind: "burn", color: "auto" }, minimize: { kind: "lamp" }, maximize: { kind: "bounce" }, move: { kind: "jelly" }, resize: { kind: "jelly" } } },
+  const mine = [{ name: "Pop", base: "colorful", folder: "#ec4899", accent: "#ec4899", scheme: "light", paper: "#fff7fb", title: "#ffd6e8", frame: "#ec4899", rim: 2, buttons: "dots", curve: 20, moves: { open: { kind: "portal" }, close: { kind: "fire" }, minimize: { kind: "lamp" }, maximize: { kind: "bounce" }, move: { kind: "jelly" }, resize: { kind: "jelly" } } },
+    { name: "Aurora", base: "dark", tint: "#22c55e", border: "#4ade80", scheme: "dark", paper: "auto", frame: "auto", buttons: "tiles", curve: 16, glass: 92, moves: { open: { kind: "fire", color: "auto", color2: "#14532d" }, close: { kind: "burn", color: "auto" }, minimize: { kind: "lamp" }, maximize: { kind: "bounce" }, move: { kind: "jelly" }, resize: { kind: "jelly" } } },
     { name: "Neon", base: "dark", border: "auto", folder: "#a855f7", scheme: "dark", paper: "#140c26", title: "#24124a", frame: "auto", buttons: "dots", curve: 20, moves: { open: { kind: "portal" }, close: { kind: "glitch" }, minimize: { kind: "tv" }, maximize: { kind: "hexagons" }, move: { kind: "hold_hologram" } } },
     { name: "Café", base: "light", tint: "#b45309", border: "auto", scheme: "light", paper: "#fff7ed", title: "auto", buttons: "lines", curve: 12 }].map(clean);
   kept.modes = Array.isArray(kept.modes) ? kept.modes.map(clean).filter(m => m.name) : mine;
