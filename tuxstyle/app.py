@@ -21,8 +21,8 @@ for version in ("4.1", "4.0"):
         continue
 from gi.repository import WebKit2  # noqa: E402
 
-from . import APP_ID, __version__, desktop, i18n, icons, modes  # noqa: E402
-from .config import Config  # noqa: E402
+from . import APP_ID, __version__, desktop, i18n, icons, modes, update  # noqa: E402
+from .config import Config, colours  # noqa: E402
 from .update import Updater, lasting, timer  # noqa: E402
 
 HERE = os.path.dirname(os.path.realpath(__file__))
@@ -139,12 +139,15 @@ class App(Gtk.Application):
         self._ready = True
         self.tell(hello={"version": __version__, "texts": i18n.texts(), "language": i18n.language(), "languages": i18n.names(), "chosen": self.config["language"], "updates": self.config["updates"],
                          "ready": {key: modes.clean(what) for key, what in modes.READY.items()}, "modes": self.config["modes"], "mode": self.config["mode"],
-                         "desktop": self.desktop.name, "can": self.desktop.can, "changed": bool(self.config["before"]), "light": self.desktop.light()})
+                         "desktop": self.desktop.name, "can": self.desktop.can, "changed": bool(self.config["before"]), "light": self.desktop.light(), "drawings": icons.drawings(), "glyphs": icons.glyphs(), "live": self.config["live"], "colors": self.config["colors"]})
+        threading.Thread(target=self._logos, daemon=True).start()
         self._updating()
 
-    def _do_preview(self, what):
-        mode = modes.clean(what.get("mode"))
-        self.tell(preview={"icons": icons.preview(mode), "mode": mode, "turn": what.get("turn")})
+    def _logos(self):
+        """Some programs of this computer, to show how they look in the frame."""
+        names = icons.tables()[0]
+        found = icons.programs.logos({*names["apps"], *names["files"]})
+        GLib.idle_add(lambda: self.tell(logos=list(found.values())[:12]) and False)
 
     def _do_keep(self, what):
         """The mode being changed, so that closing the window loses nothing."""
@@ -234,6 +237,10 @@ class App(Gtk.Application):
         i18n.chosen = name if name in i18n.available() else ""
         self.config.change(language=i18n.chosen)
         self.tell(texts=i18n.texts(), language=i18n.language(), languages=i18n.names())
+
+    def _do_colors(self, what): self.config.change(colors=colours(what.get("colors")))
+
+    def _do_live(self, what): self.config.change(live=what.get("on") is True)
 
     def _do_updates(self, what):
         self.config.change(updates=what.get("on") is True)

@@ -4,7 +4,7 @@ import json
 import os
 import shutil
 
-from . import pieces
+from . import pieces, programs
 from ..modes import main
 from .dress import dress
 from .pieces import shade
@@ -20,6 +20,9 @@ FOLDER = "#3daee9"
 SHOWN = ("folder", "folder-documents", "folder-pictures", "user-trash", "x-office-document", "x-office-spreadsheet", "x-office-presentation", "application-pdf",
          "audio-x-generic", "video-x-generic", "image-x-generic", "application-zip", "text-plain", "text-html", "drive-harddisk", "drive-removable-media",
          "preferences-system", "utilities-terminal", "plasmadiscover", "accessories-calculator", "spectacle", "kdeconnect", "input-gamepad", "printer")
+
+LINES = ("palette", "folder", "device-desktop", "menu-2", "layout-dashboard", "folder-open", "copy", "clipboard", "trash", "cut", "edit", "settings", "plus", "file-import", "external-link", "info-circle", "search", "power", "check", "wifi",
+         "volume", "battery-3", "device-floppy", "x", "refresh", "chevron-down", "chevron-up")
 
 
 @functools.lru_cache(maxsize=1)
@@ -81,6 +84,12 @@ def line(glyph, text="#fcfcfc", detail=FOLDER):
     return svg + "</svg>"
 
 
+def frame(mode):
+    """The frame of the icons of programs: light, dark or in the colour of the mode."""
+    colour = mode["tint"] or {"colorful": "#dfe6ee"}.get(mode["base"], mode["folder"])
+    return dress(HEAD + _gradients(colour) + '<rect x="4" y="4" width="56" height="56" rx="17" fill="url(#f)"/></svg>', mode["base"], mode["tint"] or None, mode["border"] or None, mode["width"])
+
+
 def dressed(what, mode):
     return dress(draw(what, mode["folder"]), mode["base"], mode["tint"] or None, mode["border"] or None, mode["width"])
 
@@ -90,8 +99,19 @@ def entry(name):
     return names["apps"].get(name) or names["files"][name]
 
 
-def preview(mode):
-    return {**{name: dressed(entry(name), mode) for name in SHOWN}, "logo": dressed(["piece", "logo"], mode)}
+def drawings():
+    """Every drawing, not dressed yet, for the preview, that dresses them itself: [[id, svg, whether the colour of the folders is
+    in it]], the ones people know first."""
+    names, found = tables()[0], {}
+    for what in [entry(name) for name in SHOWN] + sorted((what for kind in ("apps", "files") for what in names[kind].values()), key=lambda w: (w[0] == "folder", json.dumps(w))):
+        found.setdefault(json.dumps(what), what)
+    return [["-".join(str(part) for part in what if part is not None), draw(what), what[1] == "main"] for what in found.values()]
+
+
+def glyphs():
+    """The line icons that the preview and the window use."""
+    lines = tables()[1]["lines"]
+    return {name: lines[name] for name in LINES}
 
 
 def write(folder_path, mode, light=False):
@@ -107,6 +127,11 @@ def write(folder_path, mode, light=False):
                 done[key] = line(what, "#232629" if light else "#fcfcfc", mode["lines"] or main(mode)) if kind == "lines" else dressed(what, mode)
             with open(os.path.join(fresh, kind, name + ".svg"), "w", encoding="utf-8") as file:
                 file.write(done[key])
+    if mode["programs"]:
+        around = frame(mode)
+        for name, picture in programs.logos({*names["apps"], *names["files"]}).items():
+            with open(os.path.join(fresh, "apps", name + ".svg"), "w", encoding="utf-8") as file:
+                file.write(programs.framed(around, picture))
     first = "breeze,breeze-dark" if light else "breeze-dark,breeze"
     sections = "".join(f"\n[{kind}]\nSize={size}\nMinSize={least}\nMaxSize={most}\nType=Scalable\nContext={context}\n"
                        for kind, size, least, most, context in (("apps", 48, 8, 512, "Applications"), ("lines", 22, 8, 30, "Actions"), ("files", 64, 31, 512, "Places")))

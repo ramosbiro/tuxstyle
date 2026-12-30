@@ -4,9 +4,14 @@ import os
 
 from gi.repository import GLib
 
-from .modes import clean
+from .modes import COLOR, clean
 
-DEFAULTS = {"modes": [], "mode": {}, "language": "", "updates": True, "update_checked": 0, "told": "", "size": [1180, 780], "before": {}}
+DEFAULTS = {"modes": [], "mode": {}, "language": "", "updates": True, "update_checked": 0, "told": "", "size": [1180, 780], "before": {}, "live": False, "colors": []}
+
+
+def colours(given):
+    """The colours the person made, the last one first."""
+    return list(dict.fromkeys(one for one in given if isinstance(one, str) and COLOR.fullmatch(one)))[:64] if isinstance(given, list) else []
 
 
 class Config(dict):
@@ -22,6 +27,7 @@ class Config(dict):
             if key in DEFAULTS and type(value) is type(DEFAULTS[key]):
                 self[key] = value
         self["modes"] = [clean(one, "?") for one in self["modes"] if isinstance(one, dict)][:60]
+        self["colors"] = colours(self["colors"])
         self["mode"] = clean(self["mode"])
         if len(self["size"]) != 2 or not all(type(one) is int and 300 <= one <= 10000 for one in self["size"]):
             self["size"] = list(DEFAULTS["size"])

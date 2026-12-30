@@ -13,11 +13,19 @@ def ink(colour):
     return "#000000" if .299 * r + .587 * g + .114 * b > 150 else "#ffffff"
 
 
-def rgba(light, opacity):
-    return f"rgba({'250,251,252' if light else '10,10,10'},{opacity / 100:g})"
+def rgba(light, opacity, skin=""):
+    colour = ",".join(str(int(skin[i:i + 2], 16)) for i in (1, 3, 5)) if skin else "250,251,252" if light else "10,10,10"
+    return f"rgba({colour},{opacity / 100:g})"
 
 
-def sheet(version, accent="", curve=None, menus=None, light=False, extra=""):
+def around(place, skin="", hem="", thick=None):
+    """The border of a menu and the colour of what is written in it."""
+    line = f"border: {thick or 1}px solid {hem};" if hem not in ("", "none") else "border: none;" if hem else f"border-width: {thick}px;" if thick else ""
+    more = f" color: {ink(skin)};" if skin else ""
+    return f"{place} {{ {line}{more} }}" if line or more else ""
+
+
+def sheet(version, accent="", curve=None, menus=None, light=False, extra="", skin="", hem="", thick=None):
     out = []
     if accent:
         on = ink(accent)
@@ -31,16 +39,18 @@ def sheet(version, accent="", curve=None, menus=None, light=False, extra=""):
         if curve is not None:
             out += [f":root {{ --window-radius: {curve}px; }}", f"window.csd:not(.maximized):not(.fullscreen):not(.tiled) {{ border-radius: {curve}px; }}", f"popover > contents {{ border-radius: {curve}px; }}", f"popover > contents modelbutton {{ border-radius: {round(curve * .7)}px; }}"]
         if menus is not None:
-            out.append(f"popover > contents {{ background-color: {rgba(light, menus)}; }}")
+            out.append(f"popover > contents {{ background-color: {rgba(light, menus, skin)}; }}")
+        out.append(around("popover > contents", skin, hem, thick))
     else:
         if curve is not None:
             out += [f"window.csd:not(.maximized):not(.fullscreen):not(.tiled), window.csd:not(.maximized):not(.fullscreen):not(.tiled) > decoration, window.csd:not(.maximized):not(.fullscreen):not(.tiled) headerbar:first-child {{ border-top-left-radius: {curve}px; border-top-right-radius: {curve}px; }}",
                     f"menu, .menu, .context-menu, popover.background, .csd.popup decoration {{ border-radius: {curve}px; }}", f"menuitem {{ border-radius: {round(curve * .7)}px; margin: 0 4px; }}", f"menu {{ padding: {max(4, curve // 3)}px 0; }}"]
         if menus is not None:
-            out.append(f"menu, .menu, .context-menu, popover.background {{ background-color: {rgba(light, menus)}; }}")
+            out.append(f"menu, .menu, .context-menu, popover.background {{ background-color: {rgba(light, menus, skin)}; }}")
+        out += [around("menu, .menu, .context-menu, popover.background", skin, hem, thick), f"menuitem:not(:hover) {{ color: {ink(skin)}; }}" if skin else ""]
         if extra:
             out.append(extra)
-    return "\n".join(out)
+    return "\n".join(filter(None, out))
 
 
 def _file(config, version): return os.path.join(config, f"gtk-{version}.0", "gtk.css")

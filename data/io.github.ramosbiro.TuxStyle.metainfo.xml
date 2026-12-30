@@ -8,12 +8,12 @@
   <project_license>GPL-3.0-or-later AND MIT</project_license>
   <developer id="io.github.ramosbiro"><name>Leandro Ramos</name></developer>
   <description>
-    <p>TuxStyle redraws the icons of the whole desktop in the colors you choose, with an outline if you like, and keeps each look as a mode with the name you give it. On KDE Plasma it also changes the highlight color, the curves and the opacity of menus and bar. One button puts everything back.</p>
-    <p xml:lang="pt">O TuxStyle redesenha os ícones do sistema inteiro nas cores que você escolher, com contorno se quiser, e guarda cada visual como um modo com o nome que você der. No KDE Plasma também muda a cor de destaque, as curvas e a opacidade dos menus e da barra. Um botão volta tudo como era.</p>
+    <p>TuxStyle redraws the icons of the whole desktop in the colors you choose, with an outline if you like, and keeps each look as a mode with the name you give it. It also changes the windows, the menus and the bar: colors, borders, buttons, curves, opacity, place and size, as far as each desktop allows. One button puts everything back.</p>
+    <p xml:lang="pt">O TuxStyle redesenha os ícones do sistema inteiro nas cores que você escolher, com contorno se quiser, e guarda cada visual como um modo com o nome que você der. Também muda as janelas, os menus e a barra: cores, bordas, botões, curvas, opacidade, lugar e tamanho, até onde cada ambiente permite. Um botão volta tudo como era.</p>
   </description>
   <launchable type="desktop-id">io.github.ramosbiro.TuxStyle.desktop</launchable>
   <url type="homepage">https://ramosbiro.github.io/tuxstyle/</url>
   <url type="bugtracker">https://github.com/ramosbiro/tuxstyle/issues</url>
   <content_rating type="oars-1.1"/>
-  <releases><release version="0.2.1" date="2026-12-29"/><release version="0.2.0" date="2026-12-29"/><release version="0.1.0" date="2026-12-29"/></releases>
+  <releases><release version="0.3.0" date="2026-12-30"/><release version="0.2.1" date="2026-12-29"/><release version="0.2.0" date="2026-12-29"/><release version="0.1.0" date="2026-12-29"/></releases>
 </component>

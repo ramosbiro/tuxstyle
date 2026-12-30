@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0 (2026-12-30)
+
+- A new window: a small desktop that works. Scroll through every icon, hold one to open the menu, minimize, maximize and close the window, open the start menu. Tap a part and its settings appear beside it.
+- Windows: background, title bar, how much is seen through them, and buttons in three styles of our own.
+- The window in use can have a border: with or without it, in any color, from 1 to 8 pixels, and another one for the windows behind.
+- Start menu and menus: their own color, border (or none), thickness and opacity. The bar can have a border too.
+- The bar on any side of the screen, its size, its icons on the side or centered, and the start menu in the corner or in the middle.
+- Sizes: icons of the desktop and of the file manager, icons beside the clock, icons of the start menu, and the clock.
+- Colors you make stay in the palette, for everything. Seven are in sight, the others behind the arrow.
+- Programs with an icon of their own can be put in a frame of ours, so that they match.
+- "Change the system right away", for who wants to see it live.
+- Changing from one mode to another first undoes what only the first one had changed.
+- What each desktop allows is different: what it does not is shown dimmed. KDE Plasma allows everything.
+
 ## 0.2.1 (2026-12-29)
 
 - The desktop is recognized even when the program is opened from somewhere that does not know the session. Before, it changed almost nothing and said that it was done.

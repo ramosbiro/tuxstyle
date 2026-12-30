@@ -8,24 +8,31 @@
 </head>
 <body>
 <header>
-  <svg id="logo" viewBox="0 0 64 64" aria-hidden="true"></svg>
-  <div><h1>TuxStyle</h1><p data-t="tagline"></p></div>
+  <img id="logo" alt="" width="42" height="42">
+  <h1>TuxStyle</h1>
+  <nav id="modes"></nav>
   <span id="news"></span>
   <button id="gear" class="round" data-title="settings"></button>
 </header>
-<nav id="modes" aria-label="Modes"></nav>
 <main>
-  <section id="controls"></section>
   <section id="stage"><div id="desk"></div></section>
+  <section id="side">
+    <div id="tabs" role="tablist"></div>
+    <div id="controls"></div>
+  </section>
 </main>
 <footer>
   <p id="said" role="status"></p>
+  <label class="check" id="live"><input type="checkbox"><span data-t="live"></span></label>
   <button id="back" data-t="back"></button>
+  <button id="keep" data-t="save_mode"></button>
   <button id="apply" class="main" data-t="apply"></button>
 </footer>
 <dialog id="settings"></dialog>
+<dialog id="naming"></dialog>
 <div id="picker" hidden></div>
 <script src="demo.js"></script>
+<script src="dress.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@ import unittest
 import xml.dom.minidom
 from unittest import mock
 
-from tuxstyle import desktop, gtk, i18n, icons, modes, plasma, update
+from tuxstyle import desktop, gtk, i18n, icons, modes, plasma, update, windows
 from tuxstyle.config import Config
 
 MINE = modes.clean({"name": "Mine", "base": "dark", "tint": "#A855F7", "border": "#c084fc", "curve": 22, "menus": 70, "bar": 35})
@@ -83,7 +83,45 @@ class Icons(unittest.TestCase):
 
     def test_the_colour_reaches_the_outline(self):
         self.assertIn('stroke="#c084fc"', icons.dressed(["folder", "main", None], MINE))
-        self.assertTrue({"folder", "logo", "application-pdf"} <= set(icons.preview(MINE)))
+        drawings = icons.drawings()
+        self.assertEqual(len({name for name, _svg, _main in drawings}), len(drawings))
+        self.assertGreater(len(drawings), 150)
+        self.assertTrue(all(icons.glyphs().values()))
+
+    def test_programs_in_the_frame(self):
+        xml.dom.minidom.parseString(icons.programs.framed(icons.frame(MINE), "AAAA"))
+
+
+class Windows(unittest.TestCase):
+    def test_border_of_the_window_in_use(self):
+        self.assertEqual(windows.outline("#ff0000", "", 3), (("#ff0000", 255, 3), ("#ff0000", 90, 3)))
+        self.assertEqual(windows.outline("none", "", None), ((None, 0, 0), (None, 0, 0)))
+        self.assertEqual(windows.outline("", "", None), (None, None))
+        self.assertEqual(windows.outline("", "none", None), (None, (None, 0, 0)))
+
+    def test_decoration(self):
+        for style in windows.BUTTONS:
+            for frame in ("", "none", "#ff0000"):
+                with tempfile.TemporaryDirectory() as folder:
+                    windows.decoration(os.path.join(folder, "one"), "A & B", style, "#101010", frame, "#22c55e", False, 28, True, "", 5)
+                    for name in os.listdir(os.path.join(folder, "one")):
+                        if name.endswith(".svg"):
+                            xml.dom.minidom.parse(os.path.join(folder, "one", name))
+
+    def test_colours(self):
+        parts = [("[Colors:Window]", "[Colors:Window]\nBackgroundNormal=1,2,3\nDecorationFocus=9,9,9\n"), ("[WM]", "[WM]\nactiveBackground=1,2,3\n")]
+        made = windows.scheme(parts, "#ffffff", "#000000")
+        self.assertIn("BackgroundNormal=255,255,255", made)
+        self.assertIn("DecorationFocus=9,9,9", made)
+        self.assertIn("activeBackground=0,0,0", made)
+
+    def test_the_palette_remembers(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "c.json")
+            Config(path).change(colors=["#123456"])
+            self.assertEqual(Config(path)["colors"], ["#123456"])
+            Config(path).change(colors=["#123456", "red;", 4, "#123456"])
+            self.assertEqual(Config(path)["colors"], ["#123456"])
 
 
 class Plasma(unittest.TestCase):
@@ -95,7 +133,7 @@ class Plasma(unittest.TestCase):
                 with open(os.path.join(base, "widgets", name), "w", encoding="utf-8") as file:
                     file.write("<svg/>")
             out = os.path.join(folder, "tuxstyle-2")
-            plasma.write(out, 'My "one"', base, 0, 70, 35)
+            plasma.write(out, 'My "one"', base, 0, 70, 35, "#123456", "none", 3, "#ff0000", "[WM]\n")
             for here, _folders, files in os.walk(out):
                 for name in files:
                     if name.endswith(".svg"):
@@ -119,6 +157,7 @@ class Desktops(unittest.TestCase):
             with open(path, encoding="utf-8") as file:
                 self.assertRegex(file.read(), r"gtk-icon-theme-name=tuxstyle-[0-9a-f]{8}\ngtk-font-name=Sans 11")
             self.assertEqual(one.apply({**MINE, "tint": "#22c55e"}, before)[1], before)  # what is remembered is the first
+            self.assertEqual(before["applied"], ["curve", "bar", "menus"])
             one.back(before)
             with open(path, encoding="utf-8") as file:
                 self.assertEqual(file.read(), text)

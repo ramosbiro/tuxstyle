@@ -4,23 +4,28 @@
 
 [Em português](README.pt-BR.md)
 
-- **Icons of its own.** Around a hundred drawings, one shape for each thing, behind almost 3,000 icon names. Brands keep their own icons.
-- **Colorful, dark, light, or yours.** One color for everything, an outline in the color you pick, and how thick it is. The preview changes as you move the color.
-- **The rest of the desktop too.** Highlight color, light or dark windows, curves, opacity of the menus and of the bar, where the desktop allows it.
+![The window of TuxStyle: a small desktop on the left and, beside it, the colors of the window in use](docs/img/window.png)
+
+- **Icons of its own.** Around 170 drawings, one shape for each thing, behind almost 3,000 icon names. Programs keep their logo, in a frame of ours if you like.
+- **Colorful, dark, light, or yours.** One color for everything, then change only what you want. The colors you make stay in the palette.
+- **Windows.** Background, title bar, buttons, how much is seen through them, and the border of the window in use: with or without it, its color and its thickness.
+- **Start menu, menus and bar.** Color, border, opacity, curve, place on the screen and size, down to the clock.
+- **A preview that works.** A small desktop with every icon: hold one to open the menu, minimize the window, open the start menu.
 - **Modes travel.** Save one to a file and open it on another computer.
 - **Nothing to fear.** Everything stays in your home folder, and *Back to how it was* undoes it.
 
-| | Icons | Highlight | Light/dark | Curves and opacity |
-|---|---|---|---|---|
-| KDE Plasma | yes | yes | yes | yes (window corners need the *Rounded Corners* effect) |
-| GNOME | yes | yes in the programs; the shell takes the nearest of its nine | yes | menus and windows of the programs; the shell and the top bar need the *User Themes* extension |
-| Cinnamon | yes | yes | yes | yes |
-| MATE, Budgie, Xfce | yes | yes | yes | yes (menus and windows drawn by GTK) |
-| LXQt | yes | yes | yes | opacity of the bar |
-| Pantheon, Unity | yes | yes | yes | menus and windows of the programs |
-| COSMIC, Hyprland, Sway and other window managers | yes | GTK programs | no | menus and windows of the GTK programs |
+| | Icons, highlight | Light/dark | Menus | Bar | Windows |
+|---|---|---|---|---|---|
+| KDE Plasma | yes | yes | yes | yes | yes (corners, and a border without changing the title bar, need the *Rounded Corners* effect) |
+| GNOME | yes; the shell takes the nearest of its nine colors | yes | yes; the ones of the shell need the *User Themes* extension | the top bar needs *User Themes*; place and size need *Dash to Dock* | the ones that draw their own title bar |
+| Cinnamon | yes | yes | yes | yes | background |
+| Budgie | yes | yes | yes | yes | the ones that draw their own title bar |
+| MATE, Xfce | yes | yes | yes | yes, except centered icons on MATE | background |
+| LXQt | yes | yes | GTK programs | color, opacity, place and size | GTK programs |
+| Pantheon, Unity | yes | yes | in the programs | no | the ones that draw their own title bar |
+| COSMIC, Hyprland, Sway and other window managers | icons; highlight in GTK programs | no | GTK programs | no | GTK programs |
 
-Programs that were already open take the curves, the opacity and the highlight when they open again. On LXQt, in an account that never had icons of its own, sign out and in once for the icons to appear.
+Programs that were already open take the new look when they open again. On LXQt, in an account that never had icons of its own, sign out and in once for the icons to appear.
 
 ![The same green mode on GNOME, Budgie, Cinnamon, Xfce, MATE and LXQt](docs/img/desktops.png)
 
