@@ -77,6 +77,9 @@ class Desktop:
     def settled(self): pass
     def drawn(self): return ""
     def renew(self, config): pass
+    def weather(self): return "on"  # "ours": put on the bar by us; "off": it can be put there; "missing": it is not installed
+
+    coming = None  # the mode that takes the place of the one being taken away
 
     def light(self):
         """Whether the windows are light now."""
@@ -89,7 +92,9 @@ class Desktop:
         before = {"desktop": self.name, **self.read(), **(before or {})}  # what an older version did not note yet is still as it was
         chosen = [key for key in ("scheme", "curve", "bar", "menus", "paper", "title", "frame", "rim", "rest", "glass", "buttons", "skin", "hem", "hem_w", "strip", "moves", "b_size", "b_o", "b_side", "tx", "tx_o", "ts", "tg", "te", "font", "font_s", "font_b", "font_i", "air", "title_o", "frame_o", "rest_o", "hem_o", "strip_o", "touch", *layout.MENU, *layout.KEYS, *layout.SIZES) if mode[key] not in ("", None, {})]
         if set(before.get("applied", ())) - set(chosen):  # the mode of before changed things that this one leaves alone: they go back first
+            self.coming = mode
             self.restore(before)
+            self.coming = None
         before.update(applied=chosen, mode=mode, drawn=self.drawn())
         if mode["skin"]:  # a colour needs an opacity to be painted with
             mode = {**mode, "menus": 95 if mode["menus"] is None else mode["menus"], "bar": 90 if mode["bar"] is None else mode["bar"]}
@@ -141,7 +146,7 @@ WORDS = ("tx", "tx_o", "ts", "ts_p", "ts_d", "ts_s", "tg", "tg_p", "tg_r", "te",
 
 
 class Plasma(Desktop):
-    name, can = "KDE Plasma", ("icons", "accent", "scheme", "curve", "bar", "menus", *layout.KEYS, *layout.SIZES, "paper", "title", "frame", "rim", "rest", "buttons", "glass", "skin", "hem", "hem_w", "strip", "moves", "b_size", "b_o", "b_side", *layout.MENU, *WORDS, "font", "font_s", "font_b", "font_i", "air", "title_o", "frame_o", "rest_o", "hem_o", "strip_o", "touch")
+    name, can = "KDE Plasma", ("icons", "accent", "scheme", "curve", "bar", "menus", *layout.KEYS, "align_end", *layout.SIZES, "paper", "title", "frame", "rim", "rest", "buttons", "glass", "skin", "hem", "hem_w", "strip", "moves", "b_size", "b_o", "b_side", *layout.MENU, *WORDS, "font", "font_s", "font_b", "font_i", "air", "title_o", "frame_o", "rest_o", "hem_o", "strip_o", "touch")
 
     def __init__(self):
         super().__init__()
@@ -293,6 +298,9 @@ class Plasma(Desktop):
 
     def _plasma(self, script):
         return self._bus("org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell", "evaluateScript", GLib.Variant("(s)", (script,))) or ""
+
+    def weather(self):
+        return self._plasma(layout.WEATHER).strip() or "missing"
 
     def _middle(self, how):
         """The start menu in the middle of the screen, and its size, by a small script of the window manager. how: (centred, width, height)."""
@@ -623,7 +631,7 @@ class Plasma(Desktop):
             sizes.write(self._helper())
         edge = self._plasma(layout.ask(layout.CHANGE, {**{key: mode[key] for key in (*layout.KEYS, *layout.SIZES)}, "apart": any(mode[key] not in ("", None) for key in ("curve", "menus", "hem", "hem_w")), "desk": layout.desk_size(size) if size else None}))
         if mode["start"] or mode["menu_w"] or mode["menu_h"]:
-            self._middle((mode["start"] == "center" and (mode["edge"] or edge.strip()) in ("top", "bottom"), mode["menu_w"] or 0, mode["menu_h"] or 0))  # beside a bar on the side, the menu stays with its button
+            self._middle((mode["start"] == "center" and (mode["edge"] or edge.strip()) in ("top", "bottom"), *((0, 0) if mode["start"] == "end" else (mode["menu_w"] or 0, mode["menu_h"] or 0))))  # beside a bar on the side, the menu stays with its button
         for key in ("IconSize", "PreviewSize") if size else ():
             self.set("dolphinrc", "IconsMode", key, size)
 
@@ -631,7 +639,7 @@ class Plasma(Desktop):
         now, had = self.read(), before.get("scheme")
         if before.get("layout") and before["layout"] != now["layout"]:
             try:
-                had_ = json.loads(before["layout"])
+                had_ = {**json.loads(before["layout"]), "sky": bool(self.coming and self.coming["weather"])}
                 if self._plasma(layout.ask(layout.BACK, had_)).strip() == "again":
                     time.sleep(.5)
                     self._plasma(layout.ask(layout.BACK, {**had_, "last": True}))
@@ -877,7 +885,7 @@ class Cinnamon(Settings):
             self.can += ("bar",)
         self._panels, keys = self._open("org.cinnamon")
         if set(self.PANELS) <= keys:
-            self.can += ("edge", "thick", "align", "start")
+            self.can += ("edge", "thick", "align", "start", "align_end")
         else:
             self._panels = None
 
@@ -1011,7 +1019,7 @@ class Budgie(Settings):
         self.can += ("bar",)
         self._general, keys = self._open("com.solus-project.budgie-panel")
         if self._general and "panels" in keys:
-            self.can += ("edge", "thick", "align", "start")
+            self.can += ("edge", "thick", "align", "start", "align_end")
 
     def _pieces(self):
         """(the settings of the panel with the list of windows, {applet: its settings})."""
@@ -1035,15 +1043,17 @@ class Budgie(Settings):
             tasks = next(a for a in applets.values() if "Task List" in a.get_string("name"))
             menu = next((a for a in applets.values() if "Menu" in a.get_string("name")), None)
             home = mode["align"] or tasks.get_string("alignment")
-            place = (mode["start"] or (menu.get_string("alignment") if menu else "")) if home == "center" else "start"
+            place = mode["start"] or (menu.get_string("alignment") if menu else "")
+            if place == "center" and home == "start":
+                place = "start"
             if menu:
                 menu.set_string("alignment", place)
-                menu.set_int("position", 0)
+                menu.set_int("position", 0 if place != "end" else 1 + max((a.get_int("position") + (home == "end") for a in applets.values() if a is not menu and a.get_string("alignment") == "end"), default=0))
             others = sorted((a for a in applets.values() if a not in (tasks, menu) and a.get_string("alignment") == home), key=lambda a: a.get_int("position"))
-            row = [tasks, *others] if home == "center" else [*others, tasks]
+            row = [*others, tasks] if home == "start" else [tasks, *others]
             tasks.set_string("alignment", home)
             for i, one in enumerate(row):
-                one.set_int("position", i + (place == home))
+                one.set_int("position", i + (place == home != "end"))
         self._again()
 
     @staticmethod
@@ -1074,7 +1084,7 @@ class Budgie(Settings):
 
 
 class Xfce(Gtk):
-    name, can = "Xfce", ("icons", "accent", "scheme", "curve", "bar", "menus", "skin", "hem", "hem_w", "paper", *layout.KEYS)
+    name, can = "Xfce", ("icons", "accent", "scheme", "curve", "bar", "menus", "skin", "hem", "hem_w", "paper", *(key for key in layout.KEYS if key != "weather"), "align_end")
     EDGES = {"top": ("6", "9", "0"), "bottom": ("8", "10", "0"), "left": ("6", "7", "2"), "right": ("2", "3", "2")}  # where Xfce snaps a long bar and a short one, and its mode
     ZOOM = tuple(f"THUNAR_ZOOM_LEVEL_{n}_PERCENT" for n in (50, 75, 100, 150, 200))
 
@@ -1160,24 +1170,30 @@ class Xfce(Gtk):
         tasks = next(n for n in row if self._kind(n) in ("tasklist", "docklike"))
         menu = next((n for n in row if self._kind(n) in ("applicationsmenu", "whiskermenu")), None)
         first = row.index(wide[0]) if wide else len(row)
-        centre = align == "center" if align else first < row.index(tasks)
-        corner = start == "start" if start else not centre or menu is None or row.index(menu) < first
+        here, last = row.index(tasks), row.index(wide[-1]) if wide else len(row)
+        home = align or ("start" if first > here else "center" if last > here else "end")
+        spot = start or ("start" if menu is None or row.index(menu) < min(first, here) else "end" if wide and row.index(menu) > max(here, last) else "center")
+        if home == "start" and spot == "center":
+            spot = "start"
         found = _run("xfconf-query", "-c", "xfce4-panel", "-l")
         number = max((int(n) for n in re.findall(r"^/plugins/plugin-(\d+)", found.stdout if found else "", re.M)), default=0)
-        while len(wide) < (2 if centre else 1):
+        while len(wide) < (2 if home == "center" or home == "end" and spot == "center" else 1):
             number += 1
             self._write("xfce4-panel", f"/plugins/plugin-{number}", "string", "separator")
             self._write("xfce4-panel", f"/plugins/plugin-{number}/expand", "bool", "true")
             self._write("xfce4-panel", f"/plugins/plugin-{number}/style", "uint", 0)
             wide.append(str(number))
         rest = [n for n in row if n not in (*wide, tasks, menu)]
-        left, right, head = [n for n in rest if row.index(n) < row.index(tasks)], [n for n in rest if row.index(n) > row.index(tasks)], [menu] if menu else []
-        if not centre:
-            self._set_row(bar, [*head, *left, tasks, *wide, *right])
-        elif corner:
-            self._set_row(bar, [*head, *left, wide[0], tasks, *wide[1:], *right])
+        left, right, head = [n for n in rest if row.index(n) < here], [n for n in rest if row.index(n) > here], [menu] if menu else []
+        begin, end, middle = head if spot == "start" else [], head if spot == "end" else [], head if spot == "center" else []
+        if home == "start":
+            self._set_row(bar, [*begin, *left, tasks, *wide, *right, *end])
+        elif home == "end":
+            self._set_row(bar, [*begin, *left, *([wide[0], *middle, *wide[1:]] if middle else wide), tasks, *right, *end])
+        elif middle:
+            self._set_row(bar, [wide[0], *middle, *left, tasks, *wide[1:], *right])
         else:
-            self._set_row(bar, [wide[0], *head, *left, tasks, *wide[1:], *right])
+            self._set_row(bar, [*begin, *left, wide[0], tasks, *wide[1:], *right, *end])
 
     def _put_back(self, before):
         for key, value in before.get("places", {}).items():

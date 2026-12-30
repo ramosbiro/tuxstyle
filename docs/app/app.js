@@ -115,7 +115,7 @@ const apply = () => ask({ do: "apply", mode: { ...S.mode, name: named(S.mode) } 
 const card = (title, ...inside) => make("div", { className: "card" }, title && make("h2", { textContent: title }), ...inside);
 function limited(field, element) {
   field = field.includes(".") ? "moves" : field;
-  if (field in S.mode && !["base", "tint", "border", "width", "folder", "lines", "programs", "plate", "plate_o", "plate_e", "plate_w", "plate_r", "plate_s", "icons_o", "lines_c", "lines_w", "lines_s"].includes(field) && !field.startsWith("b_m") && !["b_close", "b_sign"].includes(field) && !S.can.includes(field)) { element.classList.add("can-not"); element.inert = true; element.append(make("small", { textContent: t("cannot", { desktop: S.desktop }) })); }
+  if (field in S.mode && !["base", "tint", "border", "width", "folder", "lines", "programs", "plate", "plate_o", "plate_e", "plate_w", "plate_r", "plate_s", "icons_o", "icons_r", "lines_c", "lines_w", "lines_s"].includes(field) && !field.startsWith("b_m") && !["b_close", "b_sign"].includes(field) && !S.can.includes(field)) { element.classList.add("can-not"); element.inert = true; element.append(make("small", { textContent: t("cannot", { desktop: S.desktop }) })); }
   return element;
 }
 /* A row of colours: first the words (same colour, of the system...), then the colours, then any other. One tap changes it. */
@@ -148,7 +148,7 @@ function colours(field, title, words) {
 }
 /* A slider that works at once. The word on its side gives it back to the system. */
 function slider(field, title, low, high, step, plain, unit, none = "sys", bare) {
-  const now = val(field), on = now !== null, out = make("output", { textContent: on ? now + unit : t(none) });
+  const now = val(field), on = now !== null, out = make("output", { textContent: on ? now + unit : t(none === "reset" ? "standard" : none) });
   const input = make("input", { type: "range", min: low, max: high, step, value: on ? now : plain, ariaLabel: title, className: on ? "" : "rest" });
   const reset = field !== "width" && none && on && make("button", { className: "word", textContent: t(none), onclick: () => change({ [field]: null }) });
   input.oninput = () => { out.textContent = input.value + unit; input.className = ""; change({ [field]: +input.value }, false); };
@@ -176,6 +176,7 @@ const SMALL = {
   left: screen('<rect class="hot" x="4" y="5" width="4" height="22" rx="2"/>'), right: screen('<rect class="hot" x="40" y="5" width="4" height="22" rx="2"/>'),
   touch: screen('<path d="M30 25h6a6 6 0 0 0 6-6v-6" fill="none" stroke="var(--hot)" stroke-width="4" stroke-linecap="round"/>'),
   a_start: screen('<circle class="hot" cx="8" cy="26" r="2"/><circle class="hot" cx="14" cy="26" r="2"/><circle class="hot" cx="20" cy="26" r="2"/>'), a_center: screen('<circle class="hot" cx="18" cy="26" r="2"/><circle class="hot" cx="24" cy="26" r="2"/><circle class="hot" cx="30" cy="26" r="2"/>'),
+  a_end: screen('<circle class="hot" cx="28" cy="26" r="2"/><circle class="hot" cx="34" cy="26" r="2"/><circle class="hot" cx="40" cy="26" r="2"/>'), s_end: screen('<rect class="hot" x="29" y="9" width="15" height="19" rx="3"/>'),
   s_start: screen('<rect class="hot" x="4" y="9" width="15" height="19" rx="3"/>'), s_center: screen('<rect class="hot" x="16" y="9" width="16" height="19" rx="3"/>') };
 /* the signs of the buttons, the same of windows.py */
 const SIGNS = { minimize: "M22 36H42", maximize: "M23 26.500A3.500 3.500 0 0 1 26.500 23H37.500A3.500 3.500 0 0 1 41 26.500V37.500A3.500 3.500 0 0 1 37.500 41H26.500A3.500 3.500 0 0 1 23 37.500Z", close: "M23 23L41 41M41 23L23 41" };
@@ -330,10 +331,19 @@ function drag(win, bar, d) {
 }
 /* Every tab has its parts, one in sight at a time: nothing gets lost in a long list. */
 const pick2 = (...list) => list.filter(Boolean), menuSide = [["", "sys"], ["left", "e_left"], ["right", "e_right"]];
+/* Left, centre and right, only the ones this desktop can do. */
+const sides = kind => [["", t("sys"), SMALL[""]], ["start", t("e_left"), SMALL[kind + "start"]], ["center", t("a_center"), SMALL[kind + "center"]], ...(S.can.includes("align_end") ? [["end", t("e_right"), SMALL[kind + "end"]]] : [])];
+/* The weather may not be on the bar, or not even be installed: it is said, and what cannot be done does not look as if it could. */
+function sky() {
+  const none = S.weather === "missing" && S.can.includes("weather"), off = S.weather === "off", box = choices("weather", t("weather"), none ? [] : [["", t(off ? "w_off" : "sys"), SMALL[""]], ["start", t("e_left"), SMALL.w_start], ["side", t("w_side"), SMALL.w_side], ["end", t("w_end"), SMALL.w_end]]);
+  if (none || off) box.append(make("small", { textContent: t(none ? "w_missing" : "w_add") }));
+  return box;
+}
 const TABS = {
-  colors: ["palette", "t_colors", { main: ["color", () => [styleCards(), colours("tint", t("color"), [["", t("original")]])]], accent: ["accent", () => [colours("accent", t("accent"), [["auto", t("same")], ["", t("sys")]])]] }],
+  colors: ["palette", "t_colors", { mode: ["modes", () => [styleCards(), thisMode(), myModes()]], main: ["color", () => [colours("tint", t("color"), [["", t("original")]])]], accent: ["accent", () => [colours("accent", t("accent"), [["auto", t("same")], ["", t("sys")]])]] }],
   icons: ["folder", "icons", {
     folder: ["folder", () => pick2(S.mode.tint ? colours("tint", t("color"), [["", t("original")]]) : colours("folder", t("folder"), []), slider("size", t("size"), 32, 128, 16, 64, " px"), slider("icons_o", t("icons_o"), 0, 100, 5, 100, "%", "opaque"))],
+    curve: ["curve", () => [slider("icons_r", t("icons_r"), 0, 200, 5, 100, "%", "reset")]],
     border: ["border", () => pick2(colours("border", t("border"), [["", t("none")], ["auto", t("own")]]), S.mode.border && slider("width", t("width"), .6, 3, .1, 1.7, ""))],
     lines: ["lines", () => [colours("lines_c", t("lines_c"), [["", t("sys")], ["auto", t("same")]]), colours("lines", t("lines_d"), [["", t("same")]]), slider("lines_w", t("width"), 1.8, 4, .1, 1.8, "", "reset"), slider("lines_s", t("s_size"), 50, 115, 1, 100, "%", "reset")]],
     programs: ["programs", () => pick2(choices("programs", t("programs"), [["", t("p_own"), S.logos[0] ? `<img alt="" src="${S.logos[0]}">` : ""], ["frame", t("p_frame"), S.logos[0] ? `<img alt="" src="${img(Dress.framed(S.mode, S.logos[0]))}">` : ""]]),
@@ -348,12 +358,12 @@ const TABS = {
     buttons: ["buttons", () => pick2(choices("buttons", t("buttons"), [["", t("sys"), three("")], ...STYLES.map(one => [one, t("b_" + one), three(one)])]),
       ...(S.mode.buttons ? [["b_close", "shut"], ["b_min", "minimize"], ["b_max", "maximize"], ["b_sign", "b_sign"]].map(([field, text]) => colours(field, t(text), [["", t("reset")], ["auto", t("same")]])) : []), S.mode.buttons && slider("b_size", t("b_size"), 16, 40, 1, 24, " px", "reset"), S.mode.buttons && slider("b_o", t("opacity"), 0, 100, 1, 100, "%", "reset"), choices("b_side", t("b_side"), menuSide.map(([v, text]) => [v, t(text), v ? SMALL[v] : SMALL[""]])))] }],
   menus: ["menu-2", "t_menus", {
-    start: ["start", () => pick2(choices("start", t("start"), [["", t("sys"), SMALL[""]], ["start", t("s_start"), SMALL.s_start], ["center", t("s_center"), SMALL.s_center]]), slider("menu_w", t("menu_w"), 360, 1200, 20, 640, " px"), slider("menu_h", t("menu_h"), 320, 1000, 20, 560, " px"), slider("launch", t("launch"), 16, 96, 1, 48, " px"))],
+    start: ["start", () => pick2(choices("start", t("start"), sides("s_")), S.mode.start !== "end" && slider("menu_w", t("menu_w"), 360, 1200, 20, 640, " px"), S.mode.start !== "end" && slider("menu_h", t("menu_h"), 320, 1000, 20, 560, " px"), slider("launch", t("launch"), 16, 96, 1, 48, " px"))],
     ground: ["ground", () => [colours("skin", t("skin"), [["", t("sys")], ["auto", t("same")]]), slider("menus", t("menus"), 0, 100, 1, 85, "%")]],
     border: ["s_edge", () => pick2(colours("hem", t("hem"), [["", t("sys")], ["none", t("none")], ["auto", t("same")]]), S.mode.hem !== "none" && slider("hem_w", t("width"), 1, 6, 1, 1, " px"), S.mode.hem !== "none" && slider("hem_o", t("opacity"), 0, 100, 1, 100, "%", "reset"))],
     curve: ["curve", () => [slider("curve", t("curve"), 0, 28, 1, 16, " px")]] }],
   bar: ["layout-dashboard", "t_bar", {
-    place: ["s_place", () => [choices("edge", t("edge"), [["", t("sys"), SMALL[""]], ...["bottom", "top", "left", "right"].map(e => [e, t("e_" + e), SMALL[e]])]), choices("align", t("align"), [["", t("sys"), SMALL[""]], ["start", t("a_start"), SMALL.a_start], ["center", t("a_center"), SMALL.a_center]]), choices("weather", t("weather"), [["", t("sys"), SMALL[""]], ["start", t("a_start"), SMALL.w_start], ["side", t("w_side"), SMALL.w_side], ["end", t("w_end"), SMALL.w_end]])]],
+    place: ["s_place", () => [choices("edge", t("edge"), [["", t("sys"), SMALL[""]], ...["bottom", "top", "left", "right"].map(e => [e, t("e_" + e), SMALL[e]])]), choices("align", t("align"), sides("a_")), sky()]],
     ground: ["ground", () => [slider("bar", t("bar"), 0, 100, 1, 85, "%"), colours("skin", t("skin"), [["", t("sys")], ["auto", t("same")]])]],
     border: ["s_edge", () => pick2(colours("strip", t("strip"), [["", t("sys")], ["none", t("none")], ["auto", t("same")]]), S.mode.strip !== "none" && slider("strip_o", t("opacity"), 0, 100, 1, 100, "%", "reset"))],
     size: ["s_size", () => [slider("thick", t("thick"), 24, 96, 2, 44, " px"), slider("apps", t("apps"), 16, 96, 1, 32, " px"), slider("tray", t("tray"), 16, 64, 1, 22, " px"), slider("clock", t("clock"), 6, 28, 1, 10, " pt")]] }],
@@ -381,8 +391,21 @@ function writing(m) {
   return { shadow: list.join(", ") || "none", stroke: m.te ? `${(m.te_w ?? 1) * 2}px ${part(m.te, m.te_o ?? 100)}` : "0 transparent" };
 }
 const partOf = tab => TABS[tab][2] && (TABS[tab][2][S.part[tab]] ? S.part[tab] : Object.keys(TABS[tab][2])[0]);
+/* The tabs are joined to the sheet below them: the line goes around the chosen one and everything that belongs to it. */
+function tabs() {
+  const all = Object.entries(TABS), box = $("tabs");
+  if (box.children.length !== all.length || box.lang !== S.language) {
+    box.lang = S.language;
+    box.replaceChildren(...all.map(([key, [icon, text]]) => { const b = make("button", { id: "tab-" + key, onclick: () => open(key) }, glyph(icon), make("span", { textContent: t(text) })); b.setAttribute("role", "tab"); b.setAttribute("aria-controls", "panel"); return b; }));
+    box.onkeydown = e => { const way = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!way) return; e.preventDefault(); const at = all.findIndex(([key]) => key === S.tab), to = all[(at + (document.documentElement.dir === "rtl" ? -way : way) + all.length) % all.length][0]; open(to); $("tab-" + to).focus(); };
+  }
+  all.forEach(([key], i) => { const b = box.children[i], on = S.tab === key; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+  const at = all.findIndex(([key]) => key === S.tab);
+  $("panel").className = at === 0 ? "first" : at === all.length - 1 ? "last" : ""; $("panel").setAttribute("aria-labelledby", "tab-" + S.tab);
+  $("which").replaceChildren(glyph(TABS[S.tab][0]), make("span", { textContent: t(TABS[S.tab][1]) }));
+}
 function controls() {
-  $("tabs").replaceChildren(...Object.entries(TABS).map(([key, [icon, text]]) => { const b = make("button", { role: "tab", onclick: () => open(key) }, glyph(icon), make("span", { textContent: t(text) })); b.ariaSelected = S.tab === key; return b; }));
+  tabs();
   const at = $("controls").scrollTop, parts = TABS[S.tab][2], part = partOf(S.tab);
   $("parts").hidden = !parts;
   $("parts").className = "swatches" + (parts && Object.values(parts).reduce((n, [text]) => n + t(text).length, 0) > 34 ? " rows" : "");
@@ -393,9 +416,11 @@ function controls() {
 function open(tab, part) {
   if (S.tab === tab && (!part || partOf(tab) === part)) return;
   closePicker();
+  const order = Object.keys(TABS), way = Math.sign(order.indexOf(tab) - order.indexOf(S.tab));
   S.tab = tab; if (part) S.part[tab] = part;
   controls();
   $("controls").scrollTop = 0;
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) (way ? [$("which"), $("parts"), $("controls")] : [$("controls")]).forEach(e => e.animate([{ opacity: 0, transform: way ? `translateX(${way * 18}px)` : "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 190, easing: "cubic-bezier(.2,.8,.3,1)" }));
   desk.hint?.remove();
 }
 
@@ -471,12 +496,12 @@ function paint(e) {
 }
 /* Where things are: it does not touch the drawings. */
 function place() {
-  const m = S.mode, d = $("desk"), edge = S.can.includes("edge") && m.edge || "bottom", centre = (S.can.includes("align") && m.align || "center") === "center", side = edge === "left" || edge === "right";
-  d.className = [`e-${edge}`, side ? "upright" : "", centre ? "centre" : "", lightNow(m) ? "light" : "", S.app ? "" : "alone", S.large ? "large" : "", m.b_side === "left" && S.can.includes("b_side") ? "b-left" : "", `w-${S.win}`, m.start === "center" ? "begin-centre" : m.start === "start" ? "begin-corner" : "", S.start ? "starting" : "", S.away ? "away" : ""].join(" ");
+  const m = S.mode, d = $("desk"), edge = S.can.includes("edge") && m.edge || "bottom", home = S.can.includes("align") && m.align || "center", centre = home === "center", side = edge === "left" || edge === "right";
+  d.className = [`e-${edge}`, side ? "upright" : "", centre ? "centre" : home === "end" ? "at-end" : "", lightNow(m) ? "light" : "", S.app ? "" : "alone", S.large ? "large" : "", m.b_side === "left" && S.can.includes("b_side") ? "b-left" : "", `w-${S.win}`, m.start === "center" ? "begin-centre" : m.start === "start" ? "begin-corner" : m.start === "end" ? "begin-end" : "", S.start ? "starting" : "", S.away ? "away" : ""].join(" ");
   d.querySelector(".begin").hidden = !S.start;
   d.querySelector(".win").style.translate = S.win === "open" ? S.shift.map(v => v + "px").join(" ") : "";
   const task = d.querySelector(".task"), start = d.querySelector(".start"), apps = d.querySelector(".apps");
-  if (m.start === "start" && centre) task.prepend(start); else apps.prepend(start);
+  if (m.start === "end") task.append(start); else if (m.start === "start" && home !== "start" || m.start === "center" && home === "end") task.prepend(start); else apps.prepend(start);
 }
 function look() {
   if (look.waiting) return;
@@ -519,26 +544,43 @@ function desk() {
 }
 
 // ---- the modes ---------------------------------------------------------------------
-function list() {
-  const chip = (text, mode, own) => {
-    const b = make("button", { className: "mode" + (mode.base === "light" ? " pale" : "") }, make("img", { alt: "", src: img(Dress.icon(S.drawings[0][1], true, mode)) }), make("span", { textContent: text }));
-    b.ariaPressed = own ? S.mode.name === mode.name : S.mode.base === mode.base;
-    b.onclick = () => own ? S.mode.name === mode.name ? naming() : leaving(() => use(mode)) : (change(based(mode.base)), list());
-    return b;
-  };
-  $("modes").replaceChildren(...["colorful", "dark", "light"].filter(k => S.ready[k]).map(k => chip(t("m_" + k), S.ready[k])), ...S.modes.map(m => chip(m.name, m, true)),
-    make("button", { className: "round", title: t("new"), ariaLabel: t("new"), onclick: () => naming(true) }, glyph("plus")), make("button", { className: "round", title: t("import"), ariaLabel: t("import"), onclick: () => leaving(() => ask({ do: "import" })) }, glyph("file-import")));
+const list = () => { foot(); if (S.tab === "colors" && partOf("colors") === "mode") controls(); };
+const savedNow = () => S.modes.find(one => one.name === S.mode.name);
+/* The ones the person made, and a place for one more. */
+function myModes() {
+  const row = make("div", { className: "choices big mine" }), one = card("", make("div", { className: "head" }, make("h2", { textContent: t("my_modes") }), make("button", { className: "word ends", onclick: () => leaving(() => ask({ do: "import" })) }, glyph("file-import"), make("span", { textContent: t("import") }))), row);
+  for (const mode of S.modes) {
+    const b = make("button", { className: mode.base === "light" ? "pale" : "", onclick: () => S.mode.name !== mode.name && leaving(() => use(mode)) }, make("img", { alt: "", src: img(Dress.icon(S.drawings[0][1], true, mode)) }), make("span", { textContent: mode.name }));
+    b.ariaPressed = S.mode.name === mode.name;
+    row.append(b);
+  }
+  row.append(make("button", { className: "fresh", onclick: () => naming() }, glyph("plus"), make("span", { textContent: t("new") })));
+  return one;
+}
+/* The one in use: its name, and what can be done with it. */
+function thisMode() {
+  const kept = savedNow(), name = make("input", { type: "text", id: "mode-name", value: S.mode.name, maxLength: 40, placeholder: t("name"), ariaLabel: t("name") }), save = make("button", { className: "main", id: "save-now", onclick: () => name.value.trim() ? saveAs(name.value, kept?.name) : name.focus() }, glyph("device-floppy"), make("span", { textContent: t("save") }));
+  name.oninput = foot; name.onkeydown = e => { if (e.key === "Enter") save.click(); };
+  const act = (icon, text, onclick) => make("button", { className: "word", onclick }, glyph(icon), make("span", { textContent: t(text) }));
+  return card(t("cur_mode"), make("div", { className: "keep" }, name, save), make("div", { className: "line acts" }, act("arrow-back-up", "reset", () => use(kept || { ...S.ready[S.mode.base], name: "" })), act("external-link", "export", () => ask({ do: "export", mode: { ...S.mode, name: name.value.trim() || named(S.mode) } })),
+    kept && act("trash", "delete", () => { ask({ do: "delete", name: kept.name }); S.modes = S.modes.filter(one => one !== kept); S.mode.name = ""; S.came = canon(S.mode); list(); })));
+}
+function saveAs(text, old) {
+  S.mode.name = text.trim();
+  ask({ do: "save", mode: S.mode, old });
+  S.modes = [...S.modes.filter(one => one.name !== S.mode.name && one.name !== old), { ...S.mode }];
+  S.came = canon(S.mode); list();
 }
 /* A mode in a form that can be compared. */
 const canon = mode => { const sorted = v => v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])])) : Array.isArray(v) ? v.map(sorted) : v; return JSON.stringify(sorted({ ...mode, cast: cards(mode) })); };
 /* Whether something was changed and not saved: against the saved one, or, for one without a name, against how it came. */
-const unsaved = () => { const kept = S.modes.find(one => one.name === S.mode.name); return canon(S.mode) !== (kept ? canon(kept) : S.came); };
+const unsaved = () => { const kept = savedNow(); return canon(S.mode) !== (kept ? canon(kept) : S.came); };
 /* Before leaving a mode with changes: save, leave them, or stay. */
 function leaving(go) {
   closePicker();
   if (!unsaved()) return go();
   const d = $("naming"), kept = S.modes.find(one => one.name === S.mode.name), done = act => () => { d.close(); act?.(); };
-  const save = () => { d.close(); if (!kept) return naming(true, go); ask({ do: "save", mode: S.mode }); S.modes = S.modes.map(one => one === kept ? { ...S.mode } : one); go(); };
+  const save = () => { d.close(); if (!kept) return naming(go); ask({ do: "save", mode: S.mode }); S.modes = S.modes.map(one => one === kept ? { ...S.mode } : one); go(); };
   d.replaceChildren(make("div", { className: "asking" }, make("img", { alt: "", src: img(Dress.icon(S.drawings[0][1], true, S.mode)) }), make("div", {}, make("h2", { textContent: t("unsaved") }), make("small", { textContent: named(S.mode) }))),
     make("div", { className: "line answers" }, make("button", { textContent: t("cancel"), onclick: done() }), make("button", { textContent: t("discard"), onclick: done(() => { clearTimeout(change.later); ask({ do: "keep", mode: kept || JSON.parse(S.came) }); go(); }) }), make("button", { className: "main", textContent: t("save"), onclick: save })));
   d.showModal(); d.querySelector(".main").focus();
@@ -549,13 +591,12 @@ function use(mode) {
   S.mode = { ...mode }; S.came = canon(S.mode);
   S.fx = ""; settle(); controls(); list();
 }
-function naming(fresh, then) {
-  const name = make("input", { type: "text", value: fresh ? "" : S.mode.name, maxLength: 40, placeholder: t("name"), ariaLabel: t("name") }), kept = !fresh && S.modes.find(one => one.name === S.mode.name), d = $("naming");
-  const save = () => { if (!name.value.trim()) return name.focus(); const old = kept?.name; S.mode.name = name.value.trim(); ask({ do: "save", mode: S.mode, old }); S.modes = [...S.modes.filter(one => one.name !== S.mode.name && one.name !== old), { ...S.mode }]; S.came = canon(S.mode); d.close(); then?.(); };
+/* A new mode begins as what is on the screen, with a name of its own. */
+function naming(then) {
+  const name = make("input", { type: "text", maxLength: 40, placeholder: t("name"), ariaLabel: t("name") }), d = $("naming");
+  const save = () => { if (!name.value.trim()) return name.focus(); d.close(); saveAs(name.value); then?.(); };
   name.onkeydown = e => { if (e.key === "Enter") save(); };
-  d.replaceChildren(make("h2", { textContent: t("save_mode") }), name, make("div", { className: "line" }, make("button", { className: "main", textContent: t("save"), onclick: save }), make("button", { textContent: t("export"), onclick: () => { ask({ do: "export", mode: { ...S.mode, name: name.value.trim() || S.mode.name } }); d.close(); } }),
-    make("button", { textContent: t("reset"), onclick: () => { d.close(); use(kept || { ...S.ready[S.mode.base], name: "" }); } }),
-    kept && make("button", { textContent: t("delete"), onclick: () => { ask({ do: "delete", name: kept.name }); S.mode.name = ""; d.close(); } }), make("button", { textContent: t("close"), onclick: () => d.close() })));
+  d.replaceChildren(make("div", { className: "asking" }, make("img", { alt: "", src: img(Dress.icon(S.drawings[0][1], true, S.mode)) }), make("h2", { textContent: t("new") })), name, make("div", { className: "line answers" }, make("button", { textContent: t("cancel"), onclick: () => d.close() }), make("button", { className: "main", textContent: t("save"), onclick: save })));
   if (!d.open) d.showModal(); name.focus();
 }
 
@@ -564,6 +605,11 @@ function foot() {
   $("said").textContent = S.said ? t(S.said, { name: named(S.mode) }) : "";
   $("back").disabled = !S.changed || S.said === "applying";
   $("apply").disabled = S.said === "applying";
+  if (S.mode && S.drawings.length) {
+    const changed = unsaved(), name = $("mode-name"), save = $("save-now");
+    $("now").replaceChildren(...pick2(make("span", { textContent: named(S.mode) }), changed && make("i"))); $("now").title = t(changed ? "not_saved" : "cur_mode"); $("now").setAttribute("aria-label", named(S.mode) + (changed ? ": " + t("not_saved") : ""));
+    if (save) save.disabled = !changed && !!name.value.trim() && name.value.trim() === S.mode.name && !!savedNow();
+  }
   $("undo").disabled = !past.length; $("redo").disabled = !next.length;
 }
 function words() {
@@ -573,14 +619,21 @@ function words() {
   document.querySelectorAll("[data-title]").forEach(e => { e.title = t(e.dataset.title); e.setAttribute("aria-label", e.title); });
 }
 function settings() {
-  const u = S.update, select = make("select", { onchange: () => ask({ do: "language", language: select.value }) }, make("option", { value: "", textContent: t("as_system") }), ...Object.entries(S.languages).map(([k, v]) => make("option", { value: k, textContent: v })));
-  select.value = S.chosen; select.setAttribute("aria-label", t("language"));
-  const check = make("input", { type: "checkbox", role: "switch", checked: S.updates, onchange: () => { S.updates = check.checked; ask({ do: "updates", on: check.checked }); } });
-  const link = to => make("button", { textContent: t({ website: "website", code: "code", report: "report" }[to]), onclick: () => ask({ do: "link", to }) });
-  $("settings").replaceChildren(make("h2", { textContent: t("settings") }), make("div", { className: "row" }, make("span", { className: "wide", textContent: t("language") }), make("div", { className: "wide" }, select)),
-    make("label", { className: "check" }, check, make("span", { textContent: t("updates") })),
-    make("div", { className: "row" }, make("span", { textContent: "TuxStyle " + S.version + (u.state ? " · " + t("upd_" + u.state, { v: u.version }) : "") }), u.state === "ready" ? make("button", { className: "main", textContent: t("upd_install"), onclick: () => ask({ do: "install" }) }) : make("button", { textContent: t("upd_look"), onclick: () => ask({ do: "look" }) })),
-    make("div", { className: "line" }, link("website"), link("code"), link("report")), make("button", { textContent: t("close"), onclick: () => $("settings").close() }));
+  const u = S.update, select = make("select", { ariaLabel: t("language"), onchange: () => ask({ do: "language", language: select.value }) }, make("option", { value: "", textContent: t("as_system") }), ...Object.entries(S.languages).map(([k, v]) => make("option", { value: k, textContent: v })));
+  select.value = S.chosen;
+  const tile = (icon, title, ...inside) => make("section", { className: "tile" }, make("h3", {}, glyph(icon), make("span", { textContent: t(title) })), ...inside);
+  const toggle = (on, text, more, act) => { const check = make("input", { type: "checkbox", checked: on, onchange: () => act(check.checked) }); check.setAttribute("role", "switch"); return make("label", { className: "switch" }, make("span", {}, make("b", { textContent: t(text) }), more && make("small", { textContent: t(more) })), check); };
+  const link = (to, icon) => make("button", { className: "word", onclick: () => ask({ do: "link", to }) }, glyph(icon), make("span", { textContent: t(to) }));
+  const key = (text, ...keys) => make("p", { className: "key" }, make("span", { textContent: t(text) }), make("span", {}, ...keys.map(k => make("kbd", { textContent: k }))));
+  const fact = (text, value) => make("p", { className: "key" }, make("span", { textContent: t(text) }), make("b", { textContent: value }));
+  $("settings").replaceChildren(make("div", { className: "top" }, glyph("settings"), make("h2", { textContent: t("settings") }), make("button", { className: "round small", title: t("close"), ariaLabel: t("close"), onclick: () => $("settings").close() }, glyph("x"))),
+    make("div", { className: "tiles" },
+      tile("language", "language", select),
+      tile("activity", "behavior", toggle(S.live, "live", "live_d", on => { S.live = on; ask({ do: "live", on }); if (on) apply(); })),
+      tile("refresh", "upd_title", make("div", { className: "version" }, make("strong", { textContent: S.version }), make("small", { className: u.state === "ready" ? "good" : "", textContent: u.state ? t("upd_" + u.state, { v: u.version }) : "" }), u.state === "ready" ? make("button", { className: "main", textContent: t("upd_install"), onclick: () => ask({ do: "install" }) }) : make("button", { className: "word", textContent: t("upd_look"), onclick: () => ask({ do: "look" }) })),
+        toggle(S.updates, "updates", "", on => { S.updates = on; ask({ do: "updates", on }); })),
+      tile("keyboard", "keys", key("undo", "Ctrl", "Z"), key("redo", "Ctrl", "Shift", "Z"), key("save_mode", "Ctrl", "S")),
+      make("section", { className: "tile about" }, make("img", { alt: "", src: $("logo").src }), make("div", {}, make("h3", { textContent: "TuxStyle" }), make("small", { textContent: t("tagline") })), make("div", {}, fact("env", S.desktop), fact("license", "GPL-3.0")), make("div", { className: "line" }, link("website", "world"), link("code", "code"), link("whats_new", "history"), link("report", "bug")))));
 }
 function news() {
   $("news").replaceChildren(...(S.update.state === "ready" ? [make("button", { textContent: t("upd_ready", { v: S.update.version }), onclick: () => ask({ do: "install" }) })] : []));
@@ -588,18 +641,16 @@ function news() {
 }
 $("gear").onclick = () => { settings(); $("settings").showModal(); };
 $("undo").onclick = () => travel(past, next); $("redo").onclick = () => travel(next, past);
-addEventListener("keydown", e => { if (!(e.ctrlKey || e.metaKey) || /^(text|number)$/.test(e.target.type)) return; const k = e.key.toLowerCase(); if (k === "z" || k === "y") { e.preventDefault(); if (k === "y" || e.shiftKey) travel(next, past); else travel(past, next); } });
+addEventListener("keydown", e => { if (!(e.ctrlKey || e.metaKey) || /^(text|number)$/.test(e.target.type)) return; const k = e.key.toLowerCase(); if (k === "s") { e.preventDefault(); if (!$("naming").open) { const kept = savedNow(); if (kept) saveAs(kept.name, kept.name); else naming(); } } if (k === "z" || k === "y") { e.preventDefault(); if (k === "y" || e.shiftKey) travel(next, past); else travel(past, next); } });
 $("apply").onclick = apply;
-$("keep").onclick = () => { const kept = S.modes.find(one => one.name === S.mode.name); if (kept) ask({ do: "save", mode: S.mode }); else naming(true); };
-$("live").firstElementChild.setAttribute("role", "switch");
-$("live").firstElementChild.onchange = e => { S.live = e.target.checked; ask({ do: "live", on: S.live }); if (S.live) apply(); };
+$("now").onclick = () => open("colors", "mode");
 $("back").onclick = () => ask({ do: "back" });
 
 window.tuxstyle = { receive(what) {
   if (what.hello) {
     Object.assign(S, what.hello);
     Motion.start(S.effects);
-    S.mode.cast = cards(S.mode); S.came = canon(S.mode); $("gear").replaceChildren(glyph("settings")); $("undo").replaceChildren(glyph("arrow-back-up")); $("redo").replaceChildren(glyph("arrow-forward-up")); $("live").firstElementChild.checked = S.live;
+    S.mode.cast = cards(S.mode); S.came = canon(S.mode); $("gear").replaceChildren(glyph("settings")); $("undo").replaceChildren(glyph("arrow-back-up")); $("redo").replaceChildren(glyph("arrow-forward-up"));
     words(); controls(); list(); look(); foot();
   }
   if (what.logos) { S.logos = what.logos.map(one => one.startsWith("data:") ? one : "data:image/png;base64," + one); $("desk").replaceChildren(); seen = new Set(); look(); if (S.tab === "icons") controls(); }
@@ -609,6 +660,7 @@ window.tuxstyle = { receive(what) {
   if (what.closing) { ask({ do: "asking" }); leaving(() => ask({ do: "quit" })); }
   if ("changed" in what) S.changed = what.changed;
   if (what.state) { S.said = what.state; }
+  if (what.weather && what.weather !== S.weather) { S.weather = what.weather; if (S.tab === "bar") controls(); }
   if (what.update) { S.update = what.update; news(); }
   foot();
 } };

@@ -35,7 +35,7 @@ window.tuxstyleDemo = (() => {
   const asked = new URLSearchParams(location.search).get("lang") || kept.language || "";
   const choose = tag => { for (const one of tag ? [tag] : navigator.languages || ["en"]) { const name = one.replace("-", "_"), found = [name, name.split("_")[0]].find(n => D.all[n]) || (name.startsWith("zh") ? "zh_CN" : ""); if (found) return found; } return "en"; };
   const does = {
-    hello: () => tell({ hello: { version: D.version, texts: D.all[choose(asked)], language: choose(asked), languages: D.languages, chosen: asked && D.all[asked] ? asked : "", updates: true, ready: D.ready, modes: kept.modes, mode: clean(kept.mode || mine[0]), desktop: "KDE Plasma", can: D.can, changed: false, light: false, effects: D.effects, drawings: D.drawings, glyphs: D.glyphs, fonts: ["Arial", "Courier New", "Georgia", "Noto Sans", "Times New Roman", "Trebuchet MS", "Verdana"], live: false, colors: kept.colors || [] } }),
+    hello: () => tell({ hello: { version: D.version, texts: D.all[choose(asked)], language: choose(asked), languages: D.languages, chosen: asked && D.all[asked] ? asked : "", updates: true, ready: D.ready, modes: kept.modes, mode: clean(kept.mode || mine[0]), desktop: "KDE Plasma", can: D.can, weather: "on", changed: false, light: false, effects: D.effects, drawings: D.drawings, glyphs: D.glyphs, fonts: ["Arial", "Courier New", "Georgia", "Noto Sans", "Times New Roman", "Trebuchet MS", "Verdana"], live: false, colors: kept.colors || [] } }),
     keep: ({ mode }) => { kept.mode = mode; save(); },
     save: ({ mode, old }) => { kept.modes = [...kept.modes.filter(m => m.name !== mode.name && m.name !== old), clean(mode)]; kept.mode = mode; save(); tell({ modes: kept.modes }); },
     delete: ({ name }) => { kept.modes = kept.modes.filter(m => m.name !== name); save(); tell({ modes: kept.modes }); },
@@ -46,7 +46,7 @@ window.tuxstyleDemo = (() => {
     colors: ({ colors }) => { kept.colors = colors; save(); },
     language: ({ language }) => { kept.language = language; save(); tell({ texts: D.all[choose(language)], language: choose(language), languages: D.languages }); },
     look: () => tell({ update: { state: "latest" } }, 300),
-    link: ({ to }) => window.open({ website: "https://ramosbiro.github.io/tuxstyle/", code: "https://github.com/ramosbiro/tuxstyle", report: "https://github.com/ramosbiro/tuxstyle/issues/new/choose" }[to], "_blank", "noopener"),
+    link: ({ to }) => window.open({ website: "https://ramosbiro.github.io/tuxstyle/", code: "https://github.com/ramosbiro/tuxstyle", report: "https://github.com/ramosbiro/tuxstyle/issues/new/choose", whats_new: "https://github.com/ramosbiro/tuxstyle/releases" }[to], "_blank", "noopener"),
   };
   window.tuxstyleData = D;
   return what => does[what.do]?.(what);

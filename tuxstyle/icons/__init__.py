@@ -8,6 +8,7 @@ from . import pieces, programs
 from ..modes import main
 from .dress import dress, faint
 from .pieces import shade
+from .corners import rounded
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 HEAD = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
@@ -23,7 +24,7 @@ SHOWN = ("folder", "folder-documents", "folder-pictures", "user-trash", "x-offic
 
 LINES = ("palette", "folder", "device-desktop", "menu-2", "layout-dashboard", "folder-open", "copy", "clipboard", "trash", "cut", "edit", "settings", "plus", "file-import", "external-link", "info-circle", "search", "power", "check", "wifi",
          "volume", "battery-3", "device-floppy", "x", "refresh", "chevron-down", "chevron-up", "chevron-left", "adjustments-horizontal", "arrow-back-up", "arrow-forward-up", "player-play", "arrows-exchange", "repeat", "arrows-shuffle",
-         "bookmark", "layout-grid", "terminal-2", "activity", "typography")
+         "bookmark", "layout-grid", "terminal-2", "activity", "typography", "language", "keyboard", "history", "code", "bug", "world")
 
 
 @functools.lru_cache(maxsize=1)
@@ -89,21 +90,25 @@ def line(glyph, text="#fcfcfc", detail=FOLDER, colour="", width=None, size=None)
             f'.ColorScheme-Text{{color:{text};}}</style></defs>{inside}</svg>')
 
 
+def _plate(mode):
+    return min(28, round(17 * (100 if mode["icons_r"] is None else mode["icons_r"]) / 100, 2))
+
+
 def frame(mode):
     """The frame of the icons of programs: light, dark or in the colour of the mode, or as the person wants it."""
     if mode["plate"] or mode["plate_e"] or any(mode[key] is not None for key in ("plate_o", "plate_w", "plate_r")):
         own = main(mode)
         ground = {"none": "", "auto": own, "": {"dark": shade(own, .24), "light": shade(own, 1.75)}.get(mode["base"], mode["tint"] or "#dfe6ee")}.get(mode["plate"], mode["plate"])
         edge = {"none": "", "auto": own, "": own if mode["border"] == "auto" else mode["border"]}.get(mode["plate_e"], mode["plate_e"])
-        wide, r = (mode["plate_w"] or mode["width"]) if edge else 0, 17 if mode["plate_r"] is None else mode["plate_r"]
+        wide, r = (mode["plate_w"] or mode["width"]) if edge else 0, _plate(mode) if mode["plate_r"] is None else mode["plate_r"]
         return (f'{HEAD}<rect x="{4 + wide / 2:g}" y="{4 + wide / 2:g}" width="{56 - wide:g}" height="{56 - wide:g}" rx="{max(0, r - wide / 2):g}" fill="{ground or "none"}" fill-opacity="{(100 if mode["plate_o"] is None else mode["plate_o"]) / 100:g}"'
                 + (f' stroke="{edge}" stroke-width="{wide:g}"' if edge else "") + "/></svg>")
     colour = mode["tint"] or {"colorful": "#dfe6ee"}.get(mode["base"], mode["folder"])
-    return dress(HEAD + _gradients(colour) + '<rect x="4" y="4" width="56" height="56" rx="17" fill="url(#f)"/></svg>', mode["base"], mode["tint"] or None, mode["border"] or None, mode["width"])
+    return dress(HEAD + _gradients(colour) + '<rect x="4" y="4" width="56" height="56" rx="' + f'{_plate(mode):g}' + '" fill="url(#f)"/></svg>', mode["base"], mode["tint"] or None, mode["border"] or None, mode["width"])
 
 
 def dressed(what, mode):
-    return faint(dress(draw(what, mode["folder"]), mode["base"], mode["tint"] or None, mode["border"] or None, mode["width"]), mode["icons_o"])
+    return faint(dress(rounded(draw(what, mode["folder"]), mode["icons_r"]), mode["base"], mode["tint"] or None, mode["border"] or None, mode["width"]), mode["icons_o"])
 
 
 def entry(name):

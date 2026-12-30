@@ -27,7 +27,7 @@ from .update import Updater, lasting, timer  # noqa: E402
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 WEB = os.path.join(HERE, "web")
-LINKS = {"website": "https://ramosbiro.github.io/tuxstyle/", "code": "https://github.com/ramosbiro/tuxstyle", "report": "https://github.com/ramosbiro/tuxstyle/issues/new/choose"}
+LINKS = {"whats_new": "https://github.com/ramosbiro/tuxstyle/releases", "website": "https://ramosbiro.github.io/tuxstyle/", "code": "https://github.com/ramosbiro/tuxstyle", "report": "https://github.com/ramosbiro/tuxstyle/issues/new/choose"}
 POLICY = "default-src tuxstyle:; style-src tuxstyle: 'unsafe-inline'; img-src tuxstyle: data:; object-src 'none'; base-uri 'none'; form-action 'none'"
 
 
@@ -157,7 +157,7 @@ class App(Gtk.Application):
         self._ready = True
         self.tell(hello={"version": __version__, "texts": i18n.texts(), "language": i18n.language(), "languages": i18n.names(), "chosen": self.config["language"], "updates": self.config["updates"],
                          "ready": {key: modes.clean(what) for key, what in modes.READY.items()}, "modes": self.config["modes"], "mode": self.config["mode"],
-                         "desktop": self.desktop.name, "can": self.desktop.can, "changed": bool(self.config["before"]), "light": self.desktop.light(), "fonts": self._fonts(), "drawings": icons.drawings(), "glyphs": icons.glyphs(), "live": self.config["live"], "effects": effects.for_page(), "colors": self.config["colors"]})
+                         "desktop": self.desktop.name, "can": self.desktop.can, "changed": bool(self.config["before"]), "light": self.desktop.light(), "fonts": self._fonts(), "drawings": icons.drawings(), "glyphs": icons.glyphs(), "weather": self.desktop.weather(), "live": self.config["live"], "effects": effects.for_page(), "colors": self.config["colors"]})
         threading.Thread(target=self._logos, daemon=True).start()
         self._in_back(lambda: self.desktop.renew(self.config), lambda _found: None)
         self._updating()
@@ -211,7 +211,7 @@ class App(Gtk.Application):
         def done(found):
             if found:
                 self.config.change(before=found[1], mode=mode)
-            self.tell(state="applied" if found and found[0] else "failed", changed=bool(self.config["before"]))
+            self.tell(state="applied" if found and found[0] else "failed", changed=bool(self.config["before"]), weather=self.desktop.weather())
         self._in_back(lambda: self.desktop.apply(mode, self.config["before"]), done)
 
     def _do_back(self, _what):
@@ -222,7 +222,7 @@ class App(Gtk.Application):
         def done(found):
             if found:
                 self.config.change(before={})
-            self.tell(state="went_back" if found else "failed", changed=bool(self.config["before"]))
+            self.tell(state="went_back" if found else "failed", changed=bool(self.config["before"]), weather=self.desktop.weather())
         self._in_back(lambda: self.desktop.back(self.config["before"]) or True, done)
 
     def _do_export(self, what):

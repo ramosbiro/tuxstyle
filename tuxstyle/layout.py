@@ -16,6 +16,7 @@ const trays = p => p.widgets().filter(w => w.type === "org.kde.plasma.systemtray
 const wide = w => w.type === "org.kde.plasma.panelspacer" && get(w, "expanding") !== "false";
 const inOrder = p => p.widgets().slice().sort((a, b) => a.index - b.index);
 const bar = panels().find(p => p.widgets().some(isTasks)) || panels()[0];
+const SKY = "org.kde.plasma.weather";
 const isWeather = w => /weather/i.test(w.type), isHelper = w => w.type === "io.github.ramosbiro.tuxstyle.sizes";
 const place = list => { list.forEach((w, i) => { if (w.index !== i) w.index = i; }); };
 """
@@ -25,6 +26,10 @@ print(JSON.stringify({
   launch: bar ? bar.widgets().filter(isStart).map(w => [w.id, get(w, "compactMode")]) : [], tray: bar ? trays(bar).map(t => [t.id, get(t, "scaleIconsToFit")]) : [],
   clock: bar ? bar.widgets().filter(isClock).map(w => [w.id, get(w, "autoFontAndSize", "Appearance"), get(w, "fontSize", "Appearance")]) : [],
   apart: panels().map(p => [p.id, p.floatingApplets]), desks: desktops().map(d => [d.id, get(d, "iconSize")]) }));
+"""
+WEATHER = HELP + """
+const sky = bar && bar.widgets().filter(isWeather) || [];
+print(sky.length ? sky.every(w => get(w, "tuxstyle") === "true") ? "ours" : "on" : bar && knownWidgetTypes.includes(SKY) ? "off" : "missing");
 """
 CHANGE = HELP + """
 if (bar && (M.edge || M.thick !== null)) {
@@ -38,22 +43,25 @@ if (bar && (M.edge || M.thick !== null)) {
 const tasks = bar && bar.widgets().find(isTasks);
 if (tasks && (M.align || M.start)) {
   let all = inOrder(bar), spaces = all.filter(wide);
-  const start = all.find(isStart), first = all.findIndex(wide);
-  const centre = M.align ? M.align === "center" : spaces.length > 1;
-  const corner = M.start ? M.start === "start" : !start || first < 0 || start.index < first || !centre;
-  while (spaces.length < (centre ? 2 : 0)) {
+  const start = all.find(isStart), first = all.findIndex(wide), at = tasks.index, last = spaces.length ? spaces[spaces.length - 1].index : at;
+  const home = M.align || (spaces.length > 1 ? "center" : spaces.length && spaces[0].index < at ? "end" : "start");
+  let spot = M.start || (!start || first < 0 && start.index < at || start.index < first ? "start" : start.index > Math.max(at, last) ? "end" : "center");
+  if (home === "start" && spot === "center") spot = "start";
+  const need = home === "center" || home === "end" && spot === "center" && start ? 2 : home === "end" ? 1 : 0;
+  while (spaces.length < need) {
     const one = bar.addWidget("org.kde.plasma.panelspacer");
     put(one, "expanding", true);
     spaces.push(one);
   }
-  spaces.splice(centre ? 2 : 0).forEach(w => w.remove());
-  const rest = all.filter(w => !wide(w) && w !== start && w !== tasks), at = tasks.index;  // what was before the icons stays in its corner
-  const left = rest.filter(w => w.index < at), right = rest.filter(w => w.index > at), menu = start ? [start] : [];
-  put(tasks, "fill", !centre);
-  place(!centre ? [...menu, ...left, tasks, ...right] : corner ? [...menu, ...left, spaces[0], tasks, spaces[1], ...right] : [...left, spaces[0], ...menu, tasks, spaces[1], ...right]);
+  spaces.splice(need).forEach(w => w.remove());
+  const rest = all.filter(w => !wide(w) && w !== start && w !== tasks);  // what was before the icons stays in its corner
+  const left = rest.filter(w => w.index < at), right = rest.filter(w => w.index > at), menu = where => start && spot === where ? [start] : [];
+  put(tasks, "fill", home === "start");
+  place([...menu("start"), ...left, ...(home === "start" ? [tasks] : home === "center" ? [spaces[0], ...menu("center"), tasks, spaces[1]] : need === 2 ? [spaces[0], ...menu("center"), spaces[1], tasks] : [spaces[0], tasks]), ...right, ...menu("end")]);
 }
 if (bar && M.weather) {
-  const sky = bar.widgets().filter(isWeather);
+  let sky = bar.widgets().filter(isWeather);
+  if (!sky.length && knownWidgetTypes.includes(SKY)) { const one = bar.addWidget(SKY); if (one) { put(one, "tuxstyle", true); sky = [one]; } }  // it was not there: "Back" takes it away
   let all = inOrder(bar).filter(w => !isWeather(w));
   const at = { start: 0, side: all.findIndex(isTasks) + 1, end: all.length - all.slice().reverse().findIndex(w => isClock(w)) - 1 }[M.weather];
   if (sky.length) { all.splice(at >= 0 && at <= all.length ? at : all.length, 0, ...sky); place(all); }
@@ -82,14 +90,14 @@ if (was) {
   }
   was.height = M.bar.thick;
   const known = M.bar.order.map(one => one[0]), have = was.widgets();
-  have.filter(w => wide(w) && !known.includes(w.id)).forEach(w => w.remove());
+  have.filter(w => !known.includes(w.id) && (wide(w) || !M.sky && isWeather(w) && get(w, "tuxstyle") === "true")).forEach(w => w.remove());
   const order = [];
   M.bar.order.forEach(([id, space]) => {
     let one = have.find(w => w.id === id);
     if (!one && space) { one = was.addWidget("org.kde.plasma.panelspacer"); put(one, "expanding", true); }
     if (one) order.push(one);
   });
-  place([...order, ...have.filter(w => !known.includes(w.id) && !wide(w))]);
+  place([...order, ...have.filter(w => !known.includes(w.id) && !wide(w) && (M.sky || !isWeather(w) || get(w, "tuxstyle") !== "true"))]);
   M.bar.fill.forEach(([id, value]) => { const one = have.find(w => w.id === id); if (one) put(one, "fill", value !== "false"); });
 }
 const each = (list, act) => (list || []).forEach(([id, ...values]) => { let one = null; panels().forEach(p => { one = one || p.widgets().find(w => w.id === id); }); if (one) act(one, ...values); }), none = v => v === "" || v === "undefined";
@@ -160,12 +168,12 @@ def cinnamon(applets, align, start):
         return applets
     menu = next((r for r in rows if r[0] == tasks[0] and r[3].split("@")[0].lower() in ("menu", "cinnamenu", "cinnvirtualdesktopmenu")), None)
     zones = {zone: sorted((r for r in rows if r[0] == tasks[0] and r[1] == zone and r is not tasks and r is not menu), key=lambda r: int(r[2])) for zone in ("left", "center", "right")}
-    home, place = {"center": "center", "start": "left", "": tasks[1]}[align], {"center": "center", "start": "left", "": menu[1] if menu else ""}[start]
+    home, place = {"center": "center", "start": "left", "end": "right", "": tasks[1]}[align], {"center": "center", "start": "left", "end": "right", "": menu[1] if menu else ""}[start]
     if place == "center" and home == "left":
         place = "left"
-    zones[home].insert(0 if home == "center" else len(zones[home]), tasks)
+    zones[home].insert(len(zones[home]) if home == "left" else 0, tasks)
     if menu:
-        zones[place].insert(0, menu)
+        zones[place].insert(len(zones[place]) if place == "right" else 0, menu)
     for zone, found in zones.items():
         for i, row in enumerate(found):
             row[1], row[2] = zone, str(i)
