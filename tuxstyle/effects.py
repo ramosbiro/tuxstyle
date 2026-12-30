@@ -219,6 +219,8 @@ function wanted(w) {
     return w.hasDecoration || !w.popupWindow && w.managed && (w.normalWindow || w.dialog);
 }
 const blur = (w, on) => { w.setData(Effect.WindowForceBlurRole, on || null); w.setData(Effect.WindowForceBackgroundContrastRole, on || null); };
+// what leaves is seen over the window that takes its place, that the window manager brings to the front at once
+const lift = (w, on) => { if (effects.setElevatedWindow) effects.setElevatedWindow(w, on); };
 const time = (moment, ms) => Math.max(1, animationTime(ms || HOW[moment].ms));
 function stop(w, key) { if (w[key]) { cancel(w[key]); delete w[key]; } }
 
@@ -253,6 +255,8 @@ function moved(w, moment, back, icon) {
 }
 function play(w, moment, back, key) {
     blur(w, true);
+    if (moment === "close" || moment === "minimize")
+        lift(w, true);
     return animate({ window: w, duration: time(moment), animations: HOW[moment].shader ? drawn(w, moment, back) : moved(w, moment, back, w.iconGeometry), keepAlive: moment === "close" });
 }
 
@@ -354,7 +358,7 @@ function manage(w) {
 effects.windowAdded.connect(w => { manage(w); opened(w); });
 effects.windowClosed.connect(closed);
 effects.stackingOrder.forEach(manage);
-effect.animationEnded.connect(w => blur(w, false));
+effect.animationEnded.connect(w => { blur(w, false); lift(w, false); });
 """
 
 
