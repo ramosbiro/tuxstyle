@@ -113,7 +113,6 @@
  "mo_move": "Slepen",
  "mo_resize": "Grootte wijzigen",
  "play": "Opnieuw bekijken",
- "everywhere": "Overal gebruiken",
  "speed": "Snelheid",
  "power": "Sterkte",
  "angle": "Richting",
@@ -232,5 +231,8 @@
  "about": "Over",
  "env": "Bureaubladomgeving",
  "license": "Licentie",
- "whats_new": "Versienotities"
+ "whats_new": "Versienotities",
+ "fx_where": "Gebruiken bij",
+ "fx_edit": "Effect bewerken",
+ "fx_drag": "Sleep een effect naar de actie waarbij het gebruikt moet worden."
 }

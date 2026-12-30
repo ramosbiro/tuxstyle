@@ -113,7 +113,6 @@
  "mo_move": "Arrastar",
  "mo_resize": "Redimensionar",
  "play": "Ver de novo",
- "everywhere": "Usar em todos os momentos",
  "speed": "Velocidade",
  "power": "Intensidade",
  "angle": "Direção",
@@ -232,5 +231,8 @@
  "about": "Sobre",
  "env": "Ambiente gráfico",
  "license": "Licença",
- "whats_new": "Notas da versão"
+ "whats_new": "Notas da versão",
+ "fx_where": "Usar em",
+ "fx_edit": "Editar efeito",
+ "fx_drag": "Segure e arraste um efeito até a ação em que ele deve ser usado."
 }

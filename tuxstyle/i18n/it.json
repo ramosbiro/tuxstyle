@@ -113,7 +113,6 @@
  "mo_move": "Trascina",
  "mo_resize": "Ridimensiona",
  "play": "Rivedi",
- "everywhere": "Usa in ogni momento",
  "speed": "Velocità",
  "power": "Intensità",
  "angle": "Direzione",
@@ -232,5 +231,8 @@
  "about": "Informazioni",
  "env": "Ambiente desktop",
  "license": "Licenza",
- "whats_new": "Note di rilascio"
+ "whats_new": "Note di rilascio",
+ "fx_where": "Usa in",
+ "fx_edit": "Modifica effetto",
+ "fx_drag": "Trascina un effetto sull’azione in cui deve essere usato."
 }

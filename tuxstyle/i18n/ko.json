@@ -113,7 +113,6 @@
  "mo_move": "끌기",
  "mo_resize": "크기 조절",
  "play": "다시 보기",
- "everywhere": "모든 동작에 사용",
  "speed": "속도",
  "power": "세기",
  "angle": "방향",
@@ -232,5 +231,8 @@
  "about": "정보",
  "env": "데스크톱 환경",
  "license": "라이선스",
- "whats_new": "릴리스 노트"
+ "whats_new": "릴리스 노트",
+ "fx_where": "사용할 동작",
+ "fx_edit": "효과 편집",
+ "fx_drag": "효과를 사용할 동작 위로 끌어다 놓으세요."
 }

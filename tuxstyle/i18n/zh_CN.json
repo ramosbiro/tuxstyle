@@ -113,7 +113,6 @@
  "mo_move": "拖动",
  "mo_resize": "调整大小",
  "play": "再看一次",
- "everywhere": "用于所有时刻",
  "speed": "速度",
  "power": "强度",
  "angle": "方向",
@@ -232,5 +231,8 @@
  "about": "关于",
  "env": "桌面环境",
  "license": "许可证",
- "whats_new": "版本说明"
+ "whats_new": "版本说明",
+ "fx_where": "应用于",
+ "fx_edit": "编辑效果",
+ "fx_drag": "将效果拖到要使用它的操作上。"
 }

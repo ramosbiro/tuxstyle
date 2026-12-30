@@ -113,7 +113,6 @@
  "mo_move": "Seret",
  "mo_resize": "Ubah ukuran",
  "play": "Putar lagi",
- "everywhere": "Pakai di semua momen",
  "speed": "Kecepatan",
  "power": "Kekuatan",
  "angle": "Arah",
@@ -232,5 +231,8 @@
  "about": "Tentang",
  "env": "Lingkungan desktop",
  "license": "Lisensi",
- "whats_new": "Catatan rilis"
+ "whats_new": "Catatan rilis",
+ "fx_where": "Gunakan pada",
+ "fx_edit": "Edit efek",
+ "fx_drag": "Seret efek ke tindakan tempat efek itu digunakan."
 }

@@ -79,7 +79,7 @@ const val = field => { const [a, b] = field.split("."); return b ? S.mode.moves[
 /* What was done can be undone: one step for each thing that changed, however long the finger stayed on it. */
 const past = [], next = [];
 function step() { const now = JSON.stringify(S.mode), at = Date.now(); if (past.at(-1) !== now && at - (step.at || 0) > 900) { past.push(now); if (past.length > 80) past.shift(); } step.at = at; next.length = 0; }
-function travel(from, to) { if (!from.length) return; closePicker(); to.push(JSON.stringify(S.mode)); S.mode = JSON.parse(from.pop()); step.at = 0; settle(); controls(); list(); }
+function travel(from, to) { if (!from.length) return; closePicker(); S.edit = null; to.push(JSON.stringify(S.mode)); S.mode = JSON.parse(from.pop()); step.at = 0; settle(); controls(); list(); }
 /* The one in use is always one of the cards of its moment, as effects.cast() does. */
 function cards(mode) {
   const found = {};
@@ -93,6 +93,7 @@ function cards(mode) {
 function settle() {
   S.said = ""; look(); foot();
   clearTimeout(change.later);
+  if (S.edit) return;  // an effect that is being changed is kept when it is saved
   change.later = setTimeout(() => { ask({ do: "keep", mode: S.mode }); if (S.live) apply(); }, 700);
 }
 function change(given, again = true) {
@@ -109,7 +110,7 @@ function change(given, again = true) {
   if (S.tab === "effects" && !S.fx && Object.keys(given).some(field => field.includes("."))) { clearTimeout(change.show); change.show = setTimeout(() => !S.fx && playMoment(S.moment, true), 250); }  // what changes in an effect is seen at once
 }
 const named = m => m.name || t({ colorful: "m_colorful", dark: "m_dark", light: "m_light" }[m.base]);
-const apply = () => ask({ do: "apply", mode: { ...S.mode, name: named(S.mode) } });
+const apply = () => { finish(true); return ask({ do: "apply", mode: { ...S.mode, name: named(S.mode) } }); };
 
 // ---- the controls ------------------------------------------------------------
 const card = (title, ...inside) => make("div", { className: "card" }, title && make("h2", { textContent: title }), ...inside);
@@ -220,7 +221,7 @@ function effectsTab() {
   const put = (moves, list, order = cast.order) => { const all = { ...S.mode.cast, [moment]: { list, order } }; if (!list.length) delete all[moment]; change({ moves, cast: all }); };
   /* the effect takes the place of a card, or makes a new one */
   const choose = (kind, instead) => {
-    closePicker();
+    closePicker(); finish(true);
     const moves = { ...S.mode.moves }, was = cast.list.find(one => one.kind === kind);
     if (kind) moves[moment] = { ...S.effects.plain, ...S.mode.tuned?.[kind], ...was, kind }; else delete moves[moment];
     let list = cast.list;
@@ -235,34 +236,107 @@ function effectsTab() {
     for (const [kind, one] of Object.entries(kinds)) if (one.moments.includes(moment)) { const b = make("button", { onclick: () => choose(kind, instead) }, canvas(kind), make("span", { textContent: called(kind) })); b.dataset.kind = kind; b.ariaPressed = cast.list.some(card => card.kind === kind); grid.append(b); }
     return [make("div", { className: "effect" }, make("button", { className: "word", title: t("close"), ariaLabel: t("close"), onclick: () => { S.fx = ""; top(); } }, glyph("chevron-left")), make("h2", { textContent: t("fx_add") }), make("small", { textContent: t(WHEN[moment]) })), limited("moves", card("", grid))];
   }
-  const when = make("div", { className: "swatches when", role: "group", ariaLabel: t("when") }, ...S.effects.moments.map(one => { const b = make("button", { className: "word", textContent: t(WHEN[one]), onclick: () => { closePicker(); S.moment = one; top(); } }); b.ariaPressed = one === moment; if (S.mode.moves[one]) b.append(make("i", { className: "on" })); return b; }));
+  const when = make("div", { className: "swatches when", role: "group", ariaLabel: t("when") }, ...S.effects.moments.map(one => {  // each moment says what happens in it, and an effect can be dropped on it
+    const kind = S.mode.moves[one]?.kind, turns = S.mode.cast?.[one], more = turns && turns.order !== "one" && kind && kind !== "none" ? turns.list.length - 1 : 0;
+    const b = make("button", { className: "word", onclick: () => { closePicker(); finish(true); S.moment = one; top(); } }, make("span", { textContent: t(WHEN[one]) }), make("small", { textContent: kind ? (kind === "none" ? t("none") : called(kind) + (more ? " +" + more : "")) : "–" }));
+    b.dataset.moment = one; b.ariaPressed = one === moment; if (kind && kind !== "none") b.classList.add("has"); return b; }));
   const plain = make("div", { className: "swatches" }, ...[["", t("sys")], ["none", t("none")]].map(([kind, text]) => { const b = make("button", { className: "word", textContent: text, onclick: () => choose(kind) }); b.ariaPressed = now === (kind || undefined) || (!kind && !S.mode.moves[moment]); return b; }));
   const order = cast.list.length > 1 && now && now !== "none" && card(t("order"), make("div", { className: "swatches" }, ...["one", "next", "random"].map(one => { const b = make("button", { className: "word", onclick: () => { put({ ...S.mode.moves }, cast.list, one); if (one !== "one") playMoment(moment); } }, glyph({ one: "check", next: "repeat", random: "arrows-shuffle" }[one]), make("span", { textContent: t("o_" + one) })); b.ariaPressed = cast.order === one; return b; })));
-  const add = make("button", { className: "add", onclick: () => { closePicker(); S.fx = "add"; top(); } }, glyph("plus"), make("span", { textContent: t("fx_add") }));
-  return [limited("moves", card(t("when"), when, plain)), ...(S.can.includes("moves") ? [order, ...cast.list.map(one => effectCard(moment, one, one.kind === now, choose, put, cast, canvas)), cast.list.length < S.effects.most && add] : [])].filter(Boolean);
+  const add = make("button", { className: "add", onclick: () => { closePicker(); finish(true); S.fx = "add"; top(); } }, glyph("plus"), make("span", { textContent: t("fx_add") }));
+  return [limited("moves", card(t("when"), when, S.can.includes("moves") && cast.list.length && make("small", { textContent: t("fx_drag") }), plain)), ...(S.can.includes("moves") ? [order, ...cast.list.map(one => effectCard(moment, one, one.kind === now, choose, put, cast, canvas)), cast.list.length < S.effects.most && add] : [])].filter(Boolean);
 }
-/* The card of one effect. The one in use is open, with everything that can be changed in it. */
-function effectCard(moment, one, open, choose, put, cast, canvas) {
-  const k = S.effects.kinds[one.kind], uses = k.uses, f = name => `${moment}.${name}`, icon = (name, text, onclick) => make("button", { className: "round small", title: text, ariaLabel: text, onclick }, glyph(name));
-  const head = make("button", { className: "fxhead", ariaPressed: String(open), onclick: () => open ? playMoment(moment, true) : choose(one.kind) }, canvas(one.kind), make("span", { textContent: called(one.kind) }));
+/* The card of one effect: closed, until its pencil is pressed. */
+function effectCard(moment, one, inUse, choose, put, cast, canvas) {
+  const k = S.effects.kinds[one.kind], open = inUse && S.edit?.moment === moment && S.edit.kind === one.kind, icon = (name, text, onclick) => make("button", { className: "round small", title: text, ariaLabel: text, onclick }, glyph(name));
+  const head = make("button", { className: "fxhead", title: t("play"), ariaPressed: String(inUse), onclick: () => inUse ? playMoment(moment, true) : choose(one.kind) }, canvas(one.kind), make("span", { textContent: called(one.kind) }));
   head.dataset.kind = one.kind;
-  const row = make("div", { className: "fxtop" }, head,
-    icon("player-play", t("play"), () => open ? playMoment(moment, true) : choose(one.kind)), icon("arrows-exchange", t("fx_swap"), () => { closePicker(); S.fx = one.kind; controls(); $("controls").scrollTop = 0; }),
-    icon("x", t("delete"), () => { closePicker(); const list = cast.list.filter(card => card.kind !== one.kind), moves = { ...S.mode.moves }; if (open) { if (list[0]) moves[moment] = { ...list[0] }; else delete moves[moment]; } put(moves, list); }));
-  if (!open) return make("div", { className: "card fx-card" }, row);
-  const reset = make("button", { textContent: t("reset"), onclick: () => { closePicker(); change({ moves: { ...S.mode.moves, [moment]: { ...S.effects.plain, kind: one.kind } } }); playMoment(moment, true); } });
+  carry(head, one.kind, k.moments, () => ({ ...(inUse ? S.mode.moves[moment] : one) }));
+  const pencil = icon("edit", t("fx_edit"), () => { if (open) return finish(true, true); if (!inUse) choose(one.kind); edit(moment, one.kind); });
+  pencil.setAttribute("aria-expanded", open);
+  const row = make("div", { className: "fxtop" }, head, icon("player-play", t("play"), () => inUse ? playMoment(moment, true) : choose(one.kind)), pencil,
+    icon("x", t("delete"), () => { closePicker(); S.edit = null; const list = cast.list.filter(card => card.kind !== one.kind), moves = { ...S.mode.moves }; if (inUse) { if (list[0]) moves[moment] = { ...list[0] }; else delete moves[moment]; } put(moves, list); }));
+  return make("div", { className: "card fx-card" + (inUse ? " used" : "") + (open ? " open" : "") }, row, ...(open ? effectParts(moment, one, k) : []));
+}
+/* Everything that can be changed in an effect, and where it is used. */
+function effectParts(moment, one, k) {
+  const uses = k.uses, f = name => `${moment}.${name}`;
+  const reset = make("button", { className: "word", onclick: () => { closePicker(); change({ moves: { ...S.mode.moves, [moment]: { ...S.effects.plain, kind: one.kind } } }); playMoment(moment, true); } }, glyph("arrow-back-up"), make("span", { textContent: t("reset") }));
   reset.disabled = Object.entries(S.effects.plain).every(([key, value]) => key === "kind" || S.mode.moves[moment][key] === value);
-  const every = make("button", { textContent: t("everywhere"), onclick: () => { const moves = { ...S.mode.moves }; for (const other of S.effects.moments) if (k.moments.includes(other)) moves[other] = { ...S.mode.moves[moment] }; change({ moves }); } });
+  const swap = make("button", { className: "word", onclick: () => { closePicker(); finish(true); S.fx = one.kind; controls(); $("controls").scrollTop = 0; } }, glyph("arrows-exchange"), make("span", { textContent: t("fx_swap") }));
   const bar = (key, low = 0, high = 100, plain = S.effects.plain[key], step = 5, unit = "%") => {
     const at = val(f(key)) ?? plain, out = make("output", { textContent: at + unit }), input = make("input", { type: "range", min: low, max: high, step, value: at, ariaLabel: t(key) });
     input.oninput = () => { out.textContent = input.value + unit; reset.disabled = false; change({ [f(key)]: +input.value }, false); };
     return make("label", {}, make("span", { textContent: t(key) }), input, out);
   };
   const inner = element => { element.classList.add("in"); return element; };
-  return make("div", { className: "card fx-card open" }, row,
-    make("div", { className: "bars" }, ...[k.ms && bar("speed", 25, 300), ...["power", "grain", "many", "glow", "tail"].filter(key => uses.includes(key)).map(key => bar(key)), bar("opacity"), uses.includes("angle") && bar("angle", 0, 345, k.angle, 15, "°")].filter(Boolean)),
+  const places = make("div", { className: "swatches when places" }, ...S.effects.moments.filter(other => k.moments.includes(other)).map(other => {
+    const b = make("button", { className: "word", onclick: () => { const all = S.edit.places; if (all.has(other)) all.delete(other); else all.add(other); b.ariaPressed = all.has(other); b.querySelector(".glyph").style.display = all.has(other) ? "" : "none"; } }, glyph("check"), make("span", { textContent: t(WHEN[other]) }));
+    b.ariaPressed = S.edit.places.has(other); b.disabled = other === moment; if (!S.edit.places.has(other)) b.querySelector(".glyph").style.display = "none"; return b; }));
+  return [make("div", { className: "bars" }, ...[k.ms && bar("speed", 25, 300), ...["power", "grain", "many", "glow", "tail"].filter(key => uses.includes(key)).map(key => bar(key)), bar("opacity"), uses.includes("angle") && bar("angle", 0, 345, k.angle, 15, "°")].filter(Boolean)),
     uses.includes("color") && inner(colours(f("color"), t(uses.includes("color2") ? "color1" : "color"), [["", t("original_one")], ["auto", t("same")]])), uses.includes("color2") && inner(colours(f("color2"), t("color2"), [["", t("original_one")], ["auto", t("same")]])),
-    make("div", { className: "line" }, reset, k.moments.length > 1 && every));
+    k.moments.length > 1 && inner(card(t("fx_where"), places)), make("div", { className: "line acts" }, reset, swap),
+    make("div", { className: "line ends-row" }, make("button", { textContent: t("cancel"), onclick: () => finish(false, true) }), make("button", { className: "main", textContent: t("save"), onclick: () => finish(true, true) }))].filter(Boolean);
+}
+/* Changing an effect begins, and ends saved or as it was. */
+const twin = (a, b) => !!a && !!b && Object.keys(S.effects.plain).every(key => a[key] === b[key]) && a.kind === b.kind;
+function edit(moment, kind) {
+  closePicker(); finish(true); step(); step.at = 0;
+  const now = S.mode.moves[moment], same = S.effects.moments.filter(other => twin(S.mode.moves[other], now));
+  S.edit = { moment, kind, was: JSON.stringify(S.mode), had: same, places: new Set(same) };
+  controls(); $("controls").querySelector(".fx-card.open")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+function finish(save, show) {
+  const e = S.edit;
+  if (!e) return;
+  S.edit = null; closePicker(); clearTimeout(change.show);
+  if (save) {
+    const one = S.mode.moves[e.moment];
+    if (one?.kind === e.kind) { for (const other of e.places) if (other !== e.moment) give(other, one); for (const other of e.had) if (!e.places.has(other)) take(other, e.kind); }
+  } else S.mode = JSON.parse(e.was);
+  settle();
+  if (show) controls();
+}
+/* An effect goes into a moment, or leaves it. */
+function give(moment, one) {
+  const all = S.mode.cast?.[moment] || { list: [], order: "one" }, there = all.list.some(card => card.kind === one.kind);
+  S.mode.moves = { ...S.mode.moves, [moment]: { ...one } };
+  S.mode.cast = cards({ ...S.mode, cast: { ...S.mode.cast, [moment]: { ...all, list: there ? all.list.map(card => card.kind === one.kind ? { ...one } : card) : [...all.list, { ...one }].slice(-S.effects.most) } } });
+}
+function take(moment, kind) {
+  const all = S.mode.cast?.[moment] || { list: [], order: "one" }, list = all.list.filter(card => card.kind !== kind), moves = { ...S.mode.moves }, cast = { ...S.mode.cast, [moment]: { ...all, list } };
+  if (moves[moment]?.kind === kind) { if (list[0]) moves[moment] = { ...list[0] }; else delete moves[moment]; }
+  if (!list.length) delete cast[moment];
+  S.mode.moves = moves; S.mode.cast = cards({ ...S.mode, cast });
+}
+/* An effect is held and dropped on the moment where it is wanted. With the finger, after holding it still: before that it scrolls. */
+function carry(from, kind, fits, one) {
+  from.addEventListener("pointerdown", e => {
+    if (e.button) return;
+    const x = e.clientX, y = e.clientY, touch = e.pointerType !== "mouse"; let ghost = null, over = null, wait = 0;
+    const under = at => { const b = document.elementFromPoint(at.clientX, at.clientY)?.closest("[data-moment]"); return b && fits.includes(b.dataset.moment) ? b : null; };
+    const start = at => {
+      ghost = make("div", { className: "ghost" }, make("span", { textContent: called(kind) })); if (thumbs.kept[kind]) { const c = make("canvas", { width: 300, height: 192 }); c.getContext("2d").drawImage(thumbs.kept[kind], 0, 0); ghost.prepend(c); }
+      document.body.append(ghost); document.body.classList.add("carrying"); $("controls").scrollTop = 0;
+      for (const b of $("controls").querySelectorAll("[data-moment]")) b.classList.add(fits.includes(b.dataset.moment) ? "fits" : "not");
+      navigator.vibrate?.(12); move(at);
+    };
+    const move = at => {
+      if (!ghost) { if (Math.hypot(at.clientX - x, at.clientY - y) < 7) return; if (touch) return end(); return start(at); }
+      at.preventDefault?.(); ghost.style.transform = `translate(${at.clientX}px, ${at.clientY}px) translate(-50%, -60%)`;
+      const now = under(at); if (now !== over) { over?.classList.remove("over"); now?.classList.add("over"); over = now; }
+    };
+    const still = at => { if (ghost) at.preventDefault(); };
+    const end = () => { clearTimeout(wait); removeEventListener("pointermove", move); removeEventListener("pointerup", drop); removeEventListener("pointercancel", end); from.removeEventListener("touchmove", still); ghost?.remove(); document.body.classList.remove("carrying"); $("controls").querySelectorAll(".fits, .not, .over").forEach(b => b.classList.remove("fits", "not", "over")); };
+    const drop = () => {
+      const was = ghost, to = over?.dataset.moment; end();
+      if (!was) return;
+      addEventListener("click", at => { at.stopPropagation(); at.preventDefault(); }, { capture: true, once: true }); setTimeout(() => dispatchEvent(new Event("click")), 0);  // the end of the dragging is not a click
+      if (!to) return;
+      const given = one(); finish(true); step(); step.at = 0; give(to, given); S.moment = to; settle(); controls(); playMoment(to, true);
+    };
+    if (touch) { from.addEventListener("touchmove", still, { passive: false }); wait = setTimeout(() => start(e), 280); }
+    addEventListener("pointermove", move); addEventListener("pointerup", drop); addEventListener("pointercancel", end);
+  });
 }
 /* the small pictures, one at a time so that the window never stops */
 async function thumbs() {
@@ -566,6 +640,7 @@ function thisMode() {
     kept && act("trash", "delete", () => { ask({ do: "delete", name: kept.name }); S.modes = S.modes.filter(one => one !== kept); S.mode.name = ""; S.came = canon(S.mode); list(); })));
 }
 function saveAs(text, old) {
+  finish(true);
   S.mode.name = text.trim();
   ask({ do: "save", mode: S.mode, old });
   S.modes = [...S.modes.filter(one => one.name !== S.mode.name && one.name !== old), { ...S.mode }];
@@ -577,7 +652,7 @@ const canon = mode => { const sorted = v => v && typeof v === "object" && !Array
 const unsaved = () => { const kept = savedNow(); return canon(S.mode) !== (kept ? canon(kept) : S.came); };
 /* Before leaving a mode with changes: save, leave them, or stay. */
 function leaving(go) {
-  closePicker();
+  closePicker(); finish(true);
   if (!unsaved()) return go();
   const d = $("naming"), kept = S.modes.find(one => one.name === S.mode.name), done = act => () => { d.close(); act?.(); };
   const save = () => { d.close(); if (!kept) return naming(go); ask({ do: "save", mode: S.mode }); S.modes = S.modes.map(one => one === kept ? { ...S.mode } : one); go(); };
@@ -587,7 +662,7 @@ function leaving(go) {
 }
 /* Another mode of the person. */
 function use(mode) {
-  closePicker(); step(); step.at = 0;
+  closePicker(); S.edit = null; step(); step.at = 0;
   S.mode = { ...mode }; S.came = canon(S.mode);
   S.fx = ""; settle(); controls(); list();
 }

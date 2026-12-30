@@ -113,7 +113,6 @@
  "mo_move": "Przeciąganie",
  "mo_resize": "Zmiana rozmiaru",
  "play": "Pokaż ponownie",
- "everywhere": "Użyj w każdej chwili",
  "speed": "Szybkość",
  "power": "Siła",
  "angle": "Kierunek",
@@ -232,5 +231,8 @@
  "about": "O programie",
  "env": "Środowisko graficzne",
  "license": "Licencja",
- "whats_new": "Informacje o wydaniu"
+ "whats_new": "Informacje o wydaniu",
+ "fx_where": "Użyj przy",
+ "fx_edit": "Edytuj efekt",
+ "fx_drag": "Przeciągnij efekt na czynność, przy której ma być używany."
 }

@@ -113,7 +113,6 @@
  "mo_move": "Drag",
  "mo_resize": "Resize",
  "play": "Play again",
- "everywhere": "Use in every moment",
  "speed": "Speed",
  "power": "Strength",
  "angle": "Direction",
@@ -232,5 +231,8 @@
  "about": "About",
  "env": "Desktop environment",
  "license": "License",
- "whats_new": "Release notes"
+ "whats_new": "Release notes",
+ "fx_where": "Use in",
+ "fx_edit": "Edit effect",
+ "fx_drag": "Drag an effect onto the action where it should be used."
 }

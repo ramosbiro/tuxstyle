@@ -113,7 +113,6 @@
  "mo_move": "Ziehen",
  "mo_resize": "Größe ändern",
  "play": "Nochmal ansehen",
- "everywhere": "Für alle Momente verwenden",
  "speed": "Geschwindigkeit",
  "power": "Stärke",
  "angle": "Richtung",
@@ -232,5 +231,8 @@
  "about": "Über",
  "env": "Arbeitsumgebung",
  "license": "Lizenz",
- "whats_new": "Versionshinweise"
+ "whats_new": "Versionshinweise",
+ "fx_where": "Verwenden bei",
+ "fx_edit": "Effekt bearbeiten",
+ "fx_drag": "Ziehen Sie einen Effekt auf die Aktion, bei der er verwendet werden soll."
 }

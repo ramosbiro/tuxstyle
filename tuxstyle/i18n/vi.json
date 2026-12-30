@@ -113,7 +113,6 @@
  "mo_move": "Kéo",
  "mo_resize": "Đổi cỡ",
  "play": "Xem lại",
- "everywhere": "Dùng cho mọi lúc",
  "speed": "Tốc độ",
  "power": "Cường độ",
  "angle": "Hướng",
@@ -232,5 +231,8 @@
  "about": "Giới thiệu",
  "env": "Môi trường máy tính",
  "license": "Giấy phép",
- "whats_new": "Ghi chú phát hành"
+ "whats_new": "Ghi chú phát hành",
+ "fx_where": "Dùng khi",
+ "fx_edit": "Sửa hiệu ứng",
+ "fx_drag": "Kéo hiệu ứng vào thao tác cần dùng."
 }

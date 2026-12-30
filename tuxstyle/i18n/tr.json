@@ -113,7 +113,6 @@
  "mo_move": "Sürükle",
  "mo_resize": "Boyutlandır",
  "play": "Tekrar oynat",
- "everywhere": "Her durumda kullan",
  "speed": "Hız",
  "power": "Güç",
  "angle": "Yön",
@@ -232,5 +231,8 @@
  "about": "Hakkında",
  "env": "Masaüstü ortamı",
  "license": "Lisans",
- "whats_new": "Sürüm notları"
+ "whats_new": "Sürüm notları",
+ "fx_where": "Kullanılacağı yer",
+ "fx_edit": "Efekti düzenle",
+ "fx_drag": "Bir efekti, kullanılacağı eylemin üzerine sürükleyin."
 }
