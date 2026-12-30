@@ -21,7 +21,7 @@ for version in ("4.1", "4.0"):
         continue
 from gi.repository import WebKit2  # noqa: E402
 
-from . import APP_ID, __version__, desktop, i18n, icons, modes, update  # noqa: E402
+from . import APP_ID, __version__, desktop, effects, i18n, icons, modes, update  # noqa: E402
 from .config import Config, colours  # noqa: E402
 from .update import Updater, lasting, timer  # noqa: E402
 
@@ -139,7 +139,7 @@ class App(Gtk.Application):
         self._ready = True
         self.tell(hello={"version": __version__, "texts": i18n.texts(), "language": i18n.language(), "languages": i18n.names(), "chosen": self.config["language"], "updates": self.config["updates"],
                          "ready": {key: modes.clean(what) for key, what in modes.READY.items()}, "modes": self.config["modes"], "mode": self.config["mode"],
-                         "desktop": self.desktop.name, "can": self.desktop.can, "changed": bool(self.config["before"]), "light": self.desktop.light(), "drawings": icons.drawings(), "glyphs": icons.glyphs(), "live": self.config["live"], "colors": self.config["colors"]})
+                         "desktop": self.desktop.name, "can": self.desktop.can, "changed": bool(self.config["before"]), "light": self.desktop.light(), "drawings": icons.drawings(), "glyphs": icons.glyphs(), "live": self.config["live"], "effects": effects.for_page(), "colors": self.config["colors"]})
         threading.Thread(target=self._logos, daemon=True).start()
         self._updating()
 

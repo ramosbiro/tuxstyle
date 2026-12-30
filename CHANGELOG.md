@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 (2026-12-30)
+
+- Window effects, on KDE Plasma: what a window does when it opens, closes, is minimized, maximized, dragged and resized. 28 of them, among them fire, burn, dust, shatter, portal, hologram, code rain, jelly and the magic lamp.
+- Each effect with its own speed, strength, direction, opacity and two colors: of the effect, of the mode, or any other.
+- The effects play in the preview, with the same drawings that run on the desktop. Each one is shown by what it does.
+- The window of the preview can be dragged by its title.
+- "Back to how it was" also brings back the effects that were on before.
+
 ## 0.3.0 (2026-12-30)
 
 - A new window: a small desktop that works. Scroll through every icon, hold one to open the menu, minimize, maximize and close the window, open the start menu. Tap a part and its settings appear beside it.

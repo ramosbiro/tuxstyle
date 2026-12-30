@@ -111,7 +111,7 @@ def drawings():
 def glyphs():
     """The line icons that the preview and the window use."""
     lines = tables()[1]["lines"]
-    return {name: lines[name] for name in LINES}
+    return {**{name: lines[name] for name in LINES}, "sparkles": ["M9 4.5Q9.9 12.1 17.500 13Q9.900 13.900 9 21.50Q8.100 13.900 .500 13Q8.100 12.100 9 4.500Z", "M18 1.50Q18.500 5.500 22.500 6Q18.500 6.500 18 10.50Q17.500 6.500 13.500 6Q17.500 5.500 18 1.500Z"]}
 
 
 def write(folder_path, mode, light=False):

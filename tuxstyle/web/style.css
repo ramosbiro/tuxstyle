@@ -23,7 +23,7 @@ h1 { font-size: 20px; }
 #news button { border-color: var(--hot); }
 main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(330px, 34vw, 400px); gap: 14px; padding: 0 16px; min-height: 0; }
 #side { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; }
-#tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; border: 1px solid var(--line); border-radius: var(--r); padding: 4px; }
+#tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; border: 1px solid var(--line); border-radius: var(--r); padding: 4px; }
 #tabs button { border: 0; padding: 7px 2px 6px; display: grid; justify-items: center; gap: 3px; font-size: 12.5px; color: var(--dim); min-width: 0; }
 #tabs button span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #tabs button[aria-selected=true] { background: color-mix(in srgb, var(--hot) 20%, #0b0c0e); color: var(--text); }
@@ -59,6 +59,12 @@ input[type=text], select { width: 100%; background: #0c0e11; border: 1px solid v
 .choices img { width: 40px; height: 40px; }
 .big img { width: 52px; height: 52px; }
 .line { display: flex; gap: 8px; flex-wrap: wrap; }
+.word { position: relative; } .word i.on { position: absolute; top: 5px; inset-inline-end: 5px; width: 6px; height: 6px; border-radius: 9px; background: var(--hot); }
+.kinds { grid-template-columns: repeat(3, minmax(0, 1fr)); } .kinds button { padding: 4px 4px 8px; } .kinds canvas { width: 100%; aspect-ratio: 150 / 96; border-radius: 8px; background: linear-gradient(150deg, color-mix(in srgb, var(--hot) 26%, #20242c), #14171c); } .kinds .glyph { width: 100%; height: 42px; padding: 10px; }
+.kinds button:has(.glyph) { align-content: center; }
+.when { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .when .word { justify-content: center; padding: 0 6px; font-size: 13.5px; white-space: nowrap; }
+.still { transition: none !important; }
+#desk .fx { inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
 
 /* the small desktop */
 #stage { min-width: 0; min-height: 0; display: grid; }

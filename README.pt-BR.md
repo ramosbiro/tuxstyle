@@ -7,6 +7,7 @@
 - **Ícones próprios.** Cerca de 170 desenhos, uma silhueta para cada coisa, atendendo quase 3 mil nomes de ícone. Os programas ficam com o logotipo deles, dentro da nossa moldura se você quiser.
 - **Colorido, escuro, claro ou o seu.** Uma cor para tudo, e depois você troca só o que quiser. As cores que você cria ficam salvas na paleta.
 - **Janelas.** Fundo, barra de título, botões, transparência e a borda da janela em evidência: ter ou não, a cor e a espessura.
+- **Efeitos de janela (KDE Plasma).** Fogo, incinerar, poeira, estilhaços, portal, holograma, chuva de códigos, gelatina, lâmpada mágica e outros, ao abrir, fechar, minimizar, maximizar, arrastar e redimensionar. Cada um com velocidade, intensidade, direção, opacidade e duas cores.
 - **Menu iniciar, menus e barra.** Cor, borda, opacidade, curva, lugar na tela e tamanho, até o do relógio.
 - **Uma prévia que funciona.** Uma pequena área de trabalho com todos os ícones: segure um para abrir o menu, minimize a janela, abra o menu iniciar.
 - **O modo viaja.** Salve em um arquivo e abra em outro computador.

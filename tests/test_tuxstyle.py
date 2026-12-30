@@ -7,7 +7,7 @@ import unittest
 import xml.dom.minidom
 from unittest import mock
 
-from tuxstyle import desktop, gtk, i18n, icons, modes, plasma, update, windows
+from tuxstyle import desktop, effects, gtk, i18n, icons, modes, plasma, update, windows
 from tuxstyle.config import Config
 
 MINE = modes.clean({"name": "Mine", "base": "dark", "tint": "#A855F7", "border": "#c084fc", "curve": 22, "menus": 70, "bar": 35})
@@ -122,6 +122,38 @@ class Windows(unittest.TestCase):
             self.assertEqual(Config(path)["colors"], ["#123456"])
             Config(path).change(colors=["#123456", "red;", 4, "#123456"])
             self.assertEqual(Config(path)["colors"], ["#123456"])
+
+
+class Effects(unittest.TestCase):
+    def test_nothing_strange_gets_in(self):
+        bad = effects.clean({"open": {"kind": "fire", "speed": 9999, "power": True, "opacity": -4, "angle": "1); x", "color": "red); }", "color2": "AUTO"}, "move": {"kind": "fire"}, "close": {"kind": ["none"]}, "resize": "jelly", "other": {"kind": "fade"}})
+        self.assertEqual(bad, {"open": {"kind": "fire", "speed": 300, "power": 50, "opacity": 10, "angle": None, "color": "", "color2": ""}})
+        self.assertEqual(effects.clean(None), {})
+
+    def test_every_effect_is_whole(self):
+        drawn = effects.parts()
+        for kind, (_ms, uses, moments, *_rest) in effects.KINDS.items():
+            for moment in moments:
+                with self.subTest(kind=kind, moment=moment), tempfile.TemporaryDirectory() as folder:
+                    effects.write(folder, effects.clean({moment: {"kind": kind, "color": "auto"}}), "#22c55e")
+                    with open(os.path.join(folder, "contents", "code", "main.js"), encoding="utf-8") as file:
+                        self.assertNotIn("/*", file.read())
+                    path = os.path.join(folder, "contents", "shaders", moment + "_core.frag")
+                    self.assertEqual(os.path.exists(path), kind in drawn)
+                    if kind in drawn:
+                        with open(path, encoding="utf-8") as file:
+                            text = file.read()
+                        self.assertEqual(text.count("{"), text.count("}"))
+                        self.assertIn("hold(vec2" if kind.startswith("hold_") else "go(vec2", text)
+                        self.assertEqual("color" in uses, bool(re.search(r"\bA\b", drawn[kind])))
+                        self.assertEqual("color2" in uses, bool(re.search(r"\bB\b", drawn[kind])))
+                        self.assertEqual("angle" in uses, bool(re.search(r"along|across|DIR", drawn[kind])))
+
+    def test_every_effect_has_a_name(self):
+        with open(os.path.join(os.path.dirname(effects.__file__), "web", "app.js"), encoding="utf-8") as file:
+            named = dict(re.findall(r'(\w+): "(k_\w+)"', file.read()))
+        for kind in effects.KINDS:
+            self.assertIn(named.get(kind, "k_" + kind.replace("hold_", "")), i18n.read("en"))
 
 
 class Plasma(unittest.TestCase):

@@ -13,18 +13,23 @@ window.tuxstyleDemo = (() => {
     for (const [k, all] of Object.entries(D.places)) if (all.includes(given[k])) mode[k] = given[k];
     mode.width = between(given.width, .6, 3) ?? 1.7;
     for (const [k, low, high] of [["curve", 0, 28], ["bar", 0, 100], ["menus", 20, 100], ["thick", 24, 96], ["size", 32, 128], ["glass", 40, 100], ["rim", 1, 8], ["hem_w", 1, 6], ["clock", 6, 28]]) mode[k] = between(given[k], low, high);
+    mode.moves = {};
+    for (const when of D.effects.moments) {
+      const one = given.moves?.[when], plain = D.effects.plain, colour = v => COLOUR.test(v) || v === "auto" ? v : "";
+      if (one && (one.kind === "none" || Object.hasOwn(D.effects.kinds, one.kind) && D.effects.kinds[one.kind].moments.includes(when))) mode.moves[when] = { kind: one.kind, speed: between(one.speed, 25, 300) ?? plain.speed, power: between(one.power, 0, 100) ?? plain.power, opacity: between(one.opacity, 10, 100) ?? plain.opacity, angle: between(one.angle, 0, 359), color: colour(one.color), color2: colour(one.color2) };
+    }
     return mode;
   }
   let kept = {}; try { kept = JSON.parse(localStorage[KEY] || "{}"); } catch { /* private window */ }
   const save = () => { try { localStorage[KEY] = JSON.stringify(kept); } catch { /* the same */ } };
-  const mine = [{ name: "Aurora", base: "dark", tint: "#22c55e", border: "#4ade80", scheme: "dark", paper: "auto", frame: "auto", buttons: "tiles", curve: 16, glass: 92 },
-    { name: "Neon", base: "dark", border: "auto", folder: "#a855f7", scheme: "dark", paper: "#140c26", title: "#24124a", frame: "auto", buttons: "dots", curve: 20 },
+  const mine = [{ name: "Aurora", base: "dark", tint: "#22c55e", border: "#4ade80", scheme: "dark", paper: "auto", frame: "auto", buttons: "tiles", curve: 16, glass: 92, moves: { open: { kind: "fire", color: "auto", color2: "#14532d" }, close: { kind: "burn", color: "auto" }, minimize: { kind: "lamp" }, maximize: { kind: "bounce" }, move: { kind: "jelly" }, resize: { kind: "jelly" } } },
+    { name: "Neon", base: "dark", border: "auto", folder: "#a855f7", scheme: "dark", paper: "#140c26", title: "#24124a", frame: "auto", buttons: "dots", curve: 20, moves: { open: { kind: "portal" }, close: { kind: "glitch" }, minimize: { kind: "tv" }, maximize: { kind: "hexagons" }, move: { kind: "hold_hologram" } } },
     { name: "Café", base: "light", tint: "#b45309", border: "auto", scheme: "light", paper: "#fff7ed", title: "auto", buttons: "lines", curve: 12 }].map(clean);
   kept.modes = Array.isArray(kept.modes) ? kept.modes.map(clean).filter(m => m.name) : mine;
   const asked = new URLSearchParams(location.search).get("lang") || kept.language || "";
   const choose = tag => { for (const one of tag ? [tag] : navigator.languages || ["en"]) { const name = one.replace("-", "_"), found = [name, name.split("_")[0]].find(n => D.all[n]) || (name.startsWith("zh") ? "zh_CN" : ""); if (found) return found; } return "en"; };
   const does = {
-    hello: () => tell({ hello: { version: D.version, texts: D.all[choose(asked)], language: choose(asked), languages: D.languages, chosen: asked && D.all[asked] ? asked : "", updates: true, ready: D.ready, modes: kept.modes, mode: clean(kept.mode || mine[0]), desktop: "KDE Plasma", can: D.can, changed: false, light: false, drawings: D.drawings, glyphs: D.glyphs, live: false, colors: kept.colors || [] } }),
+    hello: () => tell({ hello: { version: D.version, texts: D.all[choose(asked)], language: choose(asked), languages: D.languages, chosen: asked && D.all[asked] ? asked : "", updates: true, ready: D.ready, modes: kept.modes, mode: clean(kept.mode || mine[0]), desktop: "KDE Plasma", can: D.can, changed: false, light: false, effects: D.effects, drawings: D.drawings, glyphs: D.glyphs, live: false, colors: kept.colors || [] } }),
     keep: ({ mode }) => { kept.mode = mode; save(); },
     save: ({ mode, old }) => { kept.modes = [...kept.modes.filter(m => m.name !== mode.name && m.name !== old), clean(mode)]; kept.mode = mode; save(); tell({ modes: kept.modes }); },
     delete: ({ name }) => { kept.modes = kept.modes.filter(m => m.name !== name); save(); tell({ modes: kept.modes }); },

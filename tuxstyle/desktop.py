@@ -12,7 +12,7 @@ import time
 
 from gi.repository import Gio, GLib
 
-from . import __version__, gtk, icons, layout, plasma, windows
+from . import __version__, effects, gtk, icons, layout, plasma, windows
 from .modes import highlight, main
 from .modes import menus as around
 from .modes import windows as wanted
@@ -70,6 +70,7 @@ class Desktop:
     def frames(self, mode, code): pass
     def shape(self, mode, code): pass
     def arrange(self, mode): pass
+    def moves(self, mode, before): pass
     def restore(self, before): pass
 
     def light(self):
@@ -81,7 +82,7 @@ class Desktop:
         if before and before.get("desktop", self.name) != self.name:  # what was noted in another desktop says nothing here
             before = {}
         before = {"desktop": self.name, **self.read(), **(before or {})}  # what an older version did not note yet is still as it was
-        chosen = [key for key in ("scheme", "curve", "bar", "menus", "paper", "title", "frame", "rim", "rest", "glass", "buttons", "skin", "hem", "hem_w", "strip", *layout.KEYS, *layout.SIZES) if mode[key] not in ("", None)]
+        chosen = [key for key in ("scheme", "curve", "bar", "menus", "paper", "title", "frame", "rim", "rest", "glass", "buttons", "skin", "hem", "hem_w", "strip", "moves", *layout.KEYS, *layout.SIZES) if mode[key] not in ("", None, {})]
         if set(before.get("applied", ())) - set(chosen):  # the mode of before changed things that this one leaves alone: they go back first
             self.restore(before)
         before["applied"] = chosen
@@ -104,6 +105,8 @@ class Desktop:
             self.arrange(mode)
         if any(mode[key] for key in ("frame", "rim", "rest", "buttons", "glass", "title")):
             self.frames(mode, code)
+        if mode["moves"] and "moves" in self.can:
+            self.moves(mode, before)
         if worked:
             self._sweep(home, theme)
         return worked, before
@@ -126,7 +129,7 @@ class Desktop:
 
 
 class Plasma(Desktop):
-    name, can = "KDE Plasma", ("icons", "accent", "scheme", "curve", "bar", "menus", *layout.KEYS, *layout.SIZES, "paper", "title", "frame", "rim", "rest", "buttons", "glass", "skin", "hem", "hem_w", "strip")
+    name, can = "KDE Plasma", ("icons", "accent", "scheme", "curve", "bar", "menus", *layout.KEYS, *layout.SIZES, "paper", "title", "frame", "rim", "rest", "buttons", "glass", "skin", "hem", "hem_w", "strip", "moves")
 
     def __init__(self):
         super().__init__()
@@ -149,7 +152,8 @@ class Plasma(Desktop):
                 "style": self.get("plasmarc", "Theme", "name"), "size": self.get("kwinrc", "Round-Corners", "Size"), "idle": self.get("kwinrc", "Round-Corners", "InactiveCornerRadius"),
                 "menu": self.get("menumodernorc", "Menu", "Curva"), "colours": self._colours(),
                 "layout": self._plasma(layout.ask(layout.READ)), "files": [self.get("dolphinrc", "IconsMode", key) for key in ("IconSize", "PreviewSize")], "middle": self.get("kwinrc", "Plugins", layout.SCRIPT + "Enabled"),
-                "glass": self.get("kwinrc", "Plugins", layout.GLASS + "Enabled"), "outline": [self.get("kwinrc", "Round-Corners", key) for key in self.OUTLINE], "deco": [self.get("kwinrc", "org.kde.kdecoration2", key) for key in ("library", "theme")]}
+                "glass": self.get("kwinrc", "Plugins", layout.GLASS + "Enabled"), "outline": [self.get("kwinrc", "Round-Corners", key) for key in self.OUTLINE], "deco": [self.get("kwinrc", "org.kde.kdecoration2", key) for key in ("library", "theme")],
+                "effects": self._effects()}
 
     @staticmethod
     def _parts(text):
@@ -274,6 +278,81 @@ class Plasma(Desktop):
             time.sleep(.3)
         self._script(layout.GLASS, "windows", windows.GLASS % f"{level / 100:g}" if level is not None else "")
 
+    WOBBLE = ("MoveWobble", "ResizeWobble", "WobblynessLevel", "AdvancedMode")
+
+    def _others(self):
+        """{effect of KWin: the moment it takes care of}, for the ones that would act together with ours."""
+        found = {"wobblywindows": "", "magiclamp": "minimize", "squash": "minimize", "maximize": "maximize"}
+        groups = {group: moment for moment, group in effects.GROUPS.items()}
+        for path in [p for folder in (self.data, *GLib.get_system_data_dirs()) for p in glob.glob(os.path.join(folder, "kwin*", "effects", "*", "metadata.json"))]:
+            try:
+                what = json.loads(Files._load(path))
+                name, group = what["KPlugin"].get("Id") or os.path.basename(os.path.dirname(path)), what.get("X-KWin-Exclusive-Category")
+            except (ValueError, KeyError, TypeError, AttributeError):
+                continue
+            if group in groups and name != effects.NAME:
+                found[name] = groups[group]
+        return found
+
+    def _effects(self):
+        """What is on now: "" is what KWin does by itself."""
+        return {"on": {name: self.get("kwinrc", "Plugins", name + "Enabled") for name in self._others()}, "wobble": [self.get("kwinrc", "Effect-wobblywindows", key) for key in self.WOBBLE], "lamp": self.get("kwinrc", "Effect-magiclamp", "AnimationDuration")}
+
+    def _effect(self, name, on):
+        """Turns one on or off, now and for the next time. "" leaves it as KWin has it by itself."""
+        self.set("kwinrc", "Plugins", name + "Enabled", on)
+        on = on == "true" or on == "" and name in ("fade", "scale", "squash", "maximize")
+        self._bus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "loadEffect" if on else "unloadEffect", GLib.Variant("(s)", (name,)))
+        if on:
+            self._bus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "reconfigureEffect", GLib.Variant("(s)", (name,)))
+
+    def _put_effects(self, was, now):
+        """From what is on now to what has to be."""
+        for key, value, old in zip(self.WOBBLE, was["wobble"], now["wobble"]):
+            if value != old:
+                self.set("kwinrc", "Effect-wobblywindows", key, value)
+        if was["lamp"] != now["lamp"]:
+            self.set("kwinrc", "Effect-magiclamp", "AnimationDuration", was["lamp"])
+        for name, value in was["on"].items():
+            if value != now["on"].get(name, "") or name == "wobblywindows" and was["wobble"] != now["wobble"] or name == "magiclamp" and was["lamp"] != now["lamp"]:
+                self._effect(name, value)
+
+    def moves(self, mode, before):
+        """The effects of the windows: ours for almost everything, the jelly and the lamp of KWin itself."""
+        chosen, was, folder = mode["moves"], before["effects"], os.path.join(self.data, "kwin", "effects", effects.NAME)
+        kinds = {moment: one["kind"] for moment, one in chosen.items()}
+        on = dict(was["on"])
+        for name, moment in self._others().items():
+            if moment in kinds and (moment != "open" and moment != "close" or "open" in kinds and "close" in kinds):  # with only one of the two, ours takes its windows and the other one keeps its own
+                on[name] = "false"
+        old = on.get("wobblywindows") == "true"
+        jelly = [kinds[moment] == "jelly" if moment in kinds else old and value != "false" for moment, value in zip(effects.HOLDING, was["wobble"])]
+        wobble = was["wobble"]
+        if any(moment in kinds for moment in effects.HOLDING):
+            level = max([chosen[moment]["power"] for moment in effects.HOLDING if kinds.get(moment) == "jelly"] or [25])
+            wobble, on["wobblywindows"] = [*("true" if one else "false" for one in jelly), str(round(level / 25)), "false"], "true" if any(jelly) else "false"
+        lamp = was["lamp"]
+        if kinds.get("minimize") == "lamp":
+            lamp, on["magiclamp"] = str(round(effects.KINDS["lamp"][0] * 100 / chosen["minimize"]["speed"])), "true"
+        self._bus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "unloadEffect", GLib.Variant("(s)", (effects.NAME,)))
+        own = effects.ours(chosen)
+        if own:  # written before anything is loaded: KWin remembers for some seconds the list of effects it found
+            effects.write(folder, own, main(mode))
+        self._put_effects({"on": on, "wobble": wobble, "lamp": lamp}, self._effects())
+        if own:
+            for _again in range(20):
+                self._effect(effects.NAME, "true")
+                if self._bus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "isEffectLoaded", GLib.Variant("(s)", (effects.NAME,))):
+                    break
+                time.sleep(.5)
+        else:
+            self._no_moves()
+
+    def _no_moves(self):
+        self._bus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "unloadEffect", GLib.Variant("(s)", (effects.NAME,)))
+        self.set("kwinrc", "Plugins", effects.NAME + "Enabled", "")
+        shutil.rmtree(os.path.join(self.data, "kwin", "effects", effects.NAME), ignore_errors=True)
+
     def _schemes(self): return os.path.join(self.data, "color-schemes")
 
     def _scheme_parts(self):
@@ -356,6 +435,9 @@ class Plasma(Desktop):
             except ValueError:
                 pass
         self._dress_back(before, now)
+        if self.get("kwinrc", "Plugins", effects.NAME + "Enabled") or before.get("effects", now["effects"]) != now["effects"]:
+            self._no_moves()
+            self._put_effects(before.get("effects", now["effects"]), now["effects"])
         if now["middle"] and not before.get("middle"):
             self._middle(False)
         for key, value in zip(("IconSize", "PreviewSize"), before.get("files", ())):

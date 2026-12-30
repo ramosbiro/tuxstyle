@@ -1,11 +1,13 @@
 """A mode is everything the person chose: the colours of the icons and what changes in the system. None: leave it as it is."""
 import re
 
+from . import effects
+
 COLOR = re.compile(r"#[0-9a-f]{6}")
 BASES = ("colorful", "light", "dark")
 PLAIN = {"name": "", "base": "colorful", "tint": "", "border": "", "width": 1.7, "folder": "#3daee9", "lines": "", "accent": "auto", "scheme": "", "curve": None, "bar": None, "menus": None,
          "edge": "", "align": "", "start": "", "thick": None, "size": None,
-         "paper": "", "title": "", "frame": "", "rim": None, "rest": "", "skin": "", "hem": "", "hem_w": None, "strip": "", "tray": "", "launch": "", "clock": None, "glass": None, "buttons": "", "programs": ""}
+         "paper": "", "title": "", "frame": "", "rim": None, "rest": "", "skin": "", "hem": "", "hem_w": None, "strip": "", "tray": "", "launch": "", "clock": None, "glass": None, "buttons": "", "programs": "", "moves": {}}
 PLACES = {"edge": ("bottom", "top", "left", "right"), "align": ("start", "center"), "start": ("start", "center"), "buttons": ("dots", "lines", "tiles"), "programs": ("frame",), "tray": ("small", "large"), "launch": ("small", "large")}
 READY = {"colorful": {}, "dark": {"base": "dark", "border": "auto", "scheme": "dark"}, "light": {"base": "light", "border": "auto", "scheme": "light"}}
 
@@ -17,7 +19,7 @@ def _between(value, low, high):
 def clean(given, name=""):
     """Only what makes sense gets in: it may come from a file of somebody else."""
     given = given if isinstance(given, dict) else {}
-    mode = dict(PLAIN)
+    mode = {**PLAIN, "moves": effects.clean(given.get("moves"))}
     text = given.get("name")
     mode["name"] = " ".join("".join(c if c.isprintable() else " " for c in (text if isinstance(text, str) else name)).split())[:40] or name
     if given.get("base") in BASES:

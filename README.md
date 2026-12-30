@@ -11,6 +11,7 @@
 - **Icons of its own.** Around 170 drawings, one shape for each thing, behind almost 3,000 icon names. Programs keep their logo, in a frame of ours if you like.
 - **Colorful, dark, light, or yours.** One color for everything, then change only what you want. The colors you make stay in the palette.
 - **Windows.** Background, title bar, buttons, how much is seen through them, and the border of the window in use: with or without it, its color and its thickness.
+- **Window effects (KDE Plasma).** Fire, burn, dust, shatter, portal, hologram, code rain, jelly, magic lamp and others, when a window opens, closes, is minimized, maximized, dragged or resized. Each with its speed, strength, direction, opacity and two colors.
 - **Start menu, menus and bar.** Color, border, opacity, curve, place on the screen and size, down to the clock.
 - **A preview that works.** A small desktop with every icon: hold one to open the menu, minimize the window, open the start menu.
 - **Modes travel.** Save one to a file and open it on another computer.
@@ -18,7 +19,7 @@
 
 | | Icons, highlight | Light/dark | Menus | Bar | Windows |
 |---|---|---|---|---|---|
-| KDE Plasma | yes | yes | yes | yes | yes (corners, and a border without changing the title bar, need the *Rounded Corners* effect) |
+| KDE Plasma | yes | yes | yes | yes | yes, with the effects (corners, and a border without changing the title bar, need the *Rounded Corners* effect) |
 | GNOME | yes; the shell takes the nearest of its nine colors | yes | yes; the ones of the shell need the *User Themes* extension | the top bar needs *User Themes*; place and size need *Dash to Dock* | the ones that draw their own title bar |
 | Cinnamon | yes | yes | yes | yes | background |
 | Budgie | yes | yes | yes | yes | the ones that draw their own title bar |
