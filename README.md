@@ -8,9 +8,9 @@
 
 ## Windows make an entrance
 
-28 effects for when a window opens, closes, is minimized, maximized, dragged or resized, on KDE Plasma. Each with its speed, strength, direction, opacity and two colors.
+43 effects for when a window opens, closes, is minimized, maximized, dragged or resized, on KDE Plasma. Each with its own settings and two colors. Choose several for the same moment, and they play in turn or by chance.
 
-![Twelve of the effects: fire, portal, shatter, hexagons, burn, hologram, glitch, code rain, pixels, dust, melt and old TV](docs/img/effects.webp)
+![Twenty-four of the effects, among them fire, portal, shatter, code rain, ice, lightning, black hole, confetti, bubbles and warp](docs/img/effects.webp)
 
 ## One drawing for each thing, in any color
 
@@ -23,6 +23,14 @@ Around 170 drawings of our own behind almost 3,000 icon names. Programs keep the
 Colorful, dark, light, or yours. One color for everything, then change only what you want: background, title bar, buttons, borders, curve, opacity, start menu, bar and even the clock. A mode becomes a file and goes to another computer.
 
 ![Nine looks: Colorful, Neon, Tangerine, Ruby, Ocean, Sakura, Gold, Lime and Ink](docs/img/looks.webp)
+
+## Writing, like in a word processor
+
+Font, size, bold and italic. The color and the opacity of the letters, their shadow, glow and outline, each one with its color and strength. On KDE Plasma it goes for every window, title bar and menu.
+
+## See through only what you want
+
+From 0 to 100, each on its own: the whole window, only its background (icons and letters stay solid), the title bar, the borders, the icons and the menus.
 
 ## A preview that works
 

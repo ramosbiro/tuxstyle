@@ -8,9 +8,9 @@
 
 ## As janelas entram em cena
 
-São 28 efeitos ao abrir, fechar, minimizar, maximizar, arrastar e redimensionar, no KDE Plasma. Cada um com velocidade, intensidade, direção, opacidade e duas cores.
+São 43 efeitos ao abrir, fechar, minimizar, maximizar, arrastar e redimensionar, no KDE Plasma. Cada um com seus ajustes e duas cores. Escolha vários para o mesmo momento, e eles tocam em sequência ou por sorteio.
 
-![Doze dos efeitos: fogo, portal, estilhaçar, hexágonos, incinerar, holograma, falha digital, chuva de códigos, pixels, poeira, derreter e TV antiga](docs/img/effects-pt.webp)
+![Vinte e quatro dos efeitos, entre eles fogo, portal, estilhaçar, chuva de códigos, gelo, raio, buraco negro, confete, bolhas e velocidade da luz](docs/img/effects-pt.webp)
 
 ## Um desenho para cada coisa, em qualquer cor
 
@@ -23,6 +23,14 @@ Cerca de 170 desenhos próprios atendem quase 3 mil nomes de ícone. Os programa
 Colorido, escuro, claro ou o seu. Uma cor para tudo, e depois você troca só o que quiser: fundo, barra de título, botões, bordas, curva, opacidade, menu iniciar, barra e até o relógio. O modo vira um arquivo e vai para outro computador.
 
 ![Nove visuais: Colorido, Neon, Tangerina, Rubi, Oceano, Sakura, Ouro, Limão e Tinta](docs/img/looks.webp)
+
+## Texto, como num editor
+
+Fonte, tamanho, negrito e itálico. A cor e a opacidade das letras, a sombra, o brilho e o contorno, cada um com sua cor e intensidade. No KDE Plasma vale para todas as janelas, barras de título e menus.
+
+## Transparente só onde você quiser
+
+De 0 a 100, cada um por conta própria: a janela inteira, só o fundo dela (ícones e letras ficam firmes), a barra de título, as bordas, os ícones e os menus.
 
 ## Uma prévia que funciona
 

@@ -12,10 +12,11 @@ import time
 
 from gi.repository import Gio, GLib
 
-from . import __version__, effects, gtk, icons, layout, plasma, windows
-from .modes import highlight, main
+from . import __version__, effects, gtk, icons, layout, overlays, plasma, windows
+from .modes import highlight, main, own_buttons
 from .modes import menus as around
 from .modes import windows as wanted
+from .modes import words
 
 ACCENTS = {"blue": "#3584e4", "teal": "#2190a4", "green": "#3a944a", "yellow": "#c88800", "orange": "#ed5b00", "red": "#e62d42", "pink": "#d56199", "purple": "#9141ac", "slate": "#6f8396"}
 CORNERS = "kwin4_effect_shapecorners"
@@ -70,8 +71,10 @@ class Desktop:
     def frames(self, mode, code): pass
     def shape(self, mode, code): pass
     def arrange(self, mode): pass
+    def font(self, mode): pass
     def moves(self, mode, before): pass
     def restore(self, before): pass
+    def settled(self): pass
 
     def light(self):
         """Whether the windows are light now."""
@@ -82,7 +85,7 @@ class Desktop:
         if before and before.get("desktop", self.name) != self.name:  # what was noted in another desktop says nothing here
             before = {}
         before = {"desktop": self.name, **self.read(), **(before or {})}  # what an older version did not note yet is still as it was
-        chosen = [key for key in ("scheme", "curve", "bar", "menus", "paper", "title", "frame", "rim", "rest", "glass", "buttons", "skin", "hem", "hem_w", "strip", "moves", *layout.KEYS, *layout.SIZES) if mode[key] not in ("", None, {})]
+        chosen = [key for key in ("scheme", "curve", "bar", "menus", "paper", "title", "frame", "rim", "rest", "glass", "buttons", "skin", "hem", "hem_w", "strip", "moves", "b_size", "b_side", "tx", "tx_o", "ts", "tg", "te", "font", "font_s", "font_b", "font_i", "air", "title_o", "frame_o", "rest_o", "hem_o", "strip_o", "touch", *layout.MENU, *layout.KEYS, *layout.SIZES) if mode[key] not in ("", None, {})]
         if set(before.get("applied", ())) - set(chosen):  # the mode of before changed things that this one leaves alone: they go back first
             self.restore(before)
         before["applied"] = chosen
@@ -90,7 +93,9 @@ class Desktop:
             mode = {**mode, "menus": 95 if mode["menus"] is None else mode["menus"], "bar": 90 if mode["bar"] is None else mode["bar"]}
         if mode["scheme"] and "scheme" in self.can:
             self.scheme(mode["scheme"] == "light")
-        if any(wanted(mode).values()) and "paper" in self.can:
+        if any(mode[key] not in ("", None) for key in ("font", "font_s", "font_b", "font_i")) and "font" in self.can:
+            self.font(mode)
+        if (any(wanted(mode).values()) or mode["tx"]) and "paper" in self.can:
             self.paint(mode)
         light = self.light()
         code = hashlib.sha256((__version__ + json.dumps(mode, sort_keys=True) + str(light)).encode()).hexdigest()[:8]
@@ -99,14 +104,15 @@ class Desktop:
         worked = self.icons(theme)
         if highlight(mode) and "accent" in self.can:
             self.accent(highlight(mode))
-        if any(mode[key] not in ("", None) for key in ("curve", "bar", "menus", "skin", "hem", "hem_w", "strip")):
+        if any(mode[key] not in ("", None) for key in ("curve", "bar", "menus", "skin", "hem", "hem_w", "strip", "hem_o", "strip_o")) or mode["tx"] and "bar" in self.can:
             self.shape(mode, code)
-        if any(mode[key] and key in self.can for key in (*layout.KEYS, *layout.SIZES)):
+        if any(mode[key] and key in self.can for key in (*layout.KEYS, *layout.SIZES, *layout.MENU)) or "launch" in self.can and any(mode[key] not in ("", None) for key in ("curve", "menus", "hem", "hem_w")):
             self.arrange(mode)
-        if any(mode[key] for key in ("frame", "rim", "rest", "buttons", "glass", "title")):
+        if any(mode[key] not in ("", None) for key in ("frame", "rim", "rest", "buttons", "glass", "title", "b_side", "title_o", "frame_o", "rest_o", "air", "touch", "tx", "tx_o", "ts", "tg", "te")):
             self.frames(mode, code)
         if mode["moves"] and "moves" in self.can:
             self.moves(mode, before)
+        self.settled()
         if worked:
             self._sweep(home, theme)
         return worked, before
@@ -125,11 +131,15 @@ class Desktop:
 
     def back(self, before):
         self.restore(before)
+        self.settled()
         self._sweep(os.path.join(self.data, "icons"))
 
 
+WORDS = ("tx", "tx_o", "ts", "ts_p", "ts_d", "ts_s", "tg", "tg_p", "tg_r", "te", "te_o", "te_w")  # the writing: colour, shadow, glow and edge
+
+
 class Plasma(Desktop):
-    name, can = "KDE Plasma", ("icons", "accent", "scheme", "curve", "bar", "menus", *layout.KEYS, *layout.SIZES, "paper", "title", "frame", "rim", "rest", "buttons", "glass", "skin", "hem", "hem_w", "strip", "moves")
+    name, can = "KDE Plasma", ("icons", "accent", "scheme", "curve", "bar", "menus", *layout.KEYS, *layout.SIZES, "paper", "title", "frame", "rim", "rest", "buttons", "glass", "skin", "hem", "hem_w", "strip", "moves", "b_size", "b_side", *layout.MENU, *WORDS, "font", "font_s", "font_b", "font_i", "air", "title_o", "frame_o", "rest_o", "hem_o", "strip_o", "touch")
 
     def __init__(self):
         super().__init__()
@@ -152,8 +162,8 @@ class Plasma(Desktop):
                 "style": self.get("plasmarc", "Theme", "name"), "size": self.get("kwinrc", "Round-Corners", "Size"), "idle": self.get("kwinrc", "Round-Corners", "InactiveCornerRadius"),
                 "menu": self.get("menumodernorc", "Menu", "Curva"), "colours": self._colours(),
                 "layout": self._plasma(layout.ask(layout.READ)), "files": [self.get("dolphinrc", "IconsMode", key) for key in ("IconSize", "PreviewSize")], "middle": self.get("kwinrc", "Plugins", layout.SCRIPT + "Enabled"),
-                "glass": self.get("kwinrc", "Plugins", layout.GLASS + "Enabled"), "outline": [self.get("kwinrc", "Round-Corners", key) for key in self.OUTLINE], "deco": [self.get("kwinrc", "org.kde.kdecoration2", key) for key in ("library", "theme")],
-                "effects": self._effects()}
+                "glass": self.get("kwinrc", "Plugins", layout.GLASS + "Enabled"), "air": self.get("kwinrc", "Plugins", overlays.AIR + "Enabled"), "touch": self.get("kwinrc", "Plugins", overlays.TOUCH + "Enabled"), "outline": [self.get("kwinrc", "Round-Corners", key) for key in self.OUTLINE], "sides": [self.get("kwinrc", "org.kde.kdecoration2", key) for key in self.SIDES], "deco": [self.get("kwinrc", "org.kde.kdecoration2", key) for key in ("library", "theme")],
+                "effects": self._effects(), "fonts": [self.get("kdeglobals", group, key) for group, key, _less in self.FONTS]}
 
     @staticmethod
     def _parts(text):
@@ -183,6 +193,27 @@ class Plasma(Desktop):
     def _has_scheme(self, name):
         return bool(name) and any(os.path.exists(os.path.join(folder, "color-schemes", name + ".colors")) for folder in (self.data, *GLib.get_system_data_dirs()))
 
+    FONTS = (("General", "font", 0), ("General", "menuFont", 0), ("General", "toolBarFont", 0), ("General", "smallestReadableFont", -2), ("WM", "activeFont", 0))
+
+    def _put_fonts(self, values):
+        for (group, key, _less), value in zip(self.FONTS, values):
+            self.set("kdeglobals", group, key, value)
+        self._say("/KGlobalSettings", "org.kde.KGlobalSettings", "notifyChange", GLib.Variant("(ii)", (1, 0)))
+        self._say("/KDEPlatformTheme", "org.kde.KDEPlatformTheme", "refreshFonts", None)
+
+    def font(self, mode):
+        found = []
+        for group, key, less in self.FONTS:
+            parts = (self.get("kdeglobals", group, key) or f"Noto Sans,{10 + less},-1,5,400,0,0,0,0,0,0,0,0,0,0,1").split(",")[:16]
+            if len(parts) < 10:
+                parts = f"Noto Sans,{10 + less},-1,5,400,0,0,0,0,0,0,0,0,0,0,1".split(",")
+            parts[0] = mode["font"] or parts[0]
+            parts[1] = f"{max(5, mode['font_s'] + less):g}" if mode["font_s"] else parts[1]
+            parts[4] = {"on": "700", "off": "400"}.get(mode["font_b"], parts[4])
+            parts[5] = {"on": "1", "off": "0"}.get(mode["font_i"], parts[5])
+            found.append(",".join(parts))
+        self._put_fonts(found)
+
     def light(self):
         colour = self.get("kdeglobals", "Colors:Window", "BackgroundNormal").split(",")
         try:
@@ -196,14 +227,27 @@ class Plasma(Desktop):
             _run(tool, theme)
         if self.get("kdeglobals", "Icons", "Theme") != theme:
             self.set("kdeglobals", "Icons", "Theme", theme)
-            for group in range(6):  # old programs listen to this, one message for each kind of icon
-                self._say("/KIconLoader", "org.kde.KIconLoader", "iconChanged", GLib.Variant("(i)", (group,)))
         return self.get("kdeglobals", "Icons", "Theme") == theme
+
+    def settled(self):
+        """An open program only paints its icons again when a colour changes; the message of the icons alone leaves the ones of
+        before. So one that is hardly used takes a step that nobody sees, and comes back: the second time is for the title bars."""
+        was = [(area, key, self.get("kdeglobals", "Colors:" + area, key)) for area, key, _plain in self.STEP]
+        for step in (1, 0):
+            for (area, key, value), (_area, _key, plain) in zip(was, self.STEP):
+                parts = (value or plain).split(",")
+                self.set("kdeglobals", "Colors:" + area, key, ",".join([*parts[:2], str(int(parts[2]) ^ 1), *parts[3:]]) if step and len(parts) > 2 and parts[2].isdigit() else value)
+            self._say("/KGlobalSettings", "org.kde.KGlobalSettings", "notifyChange", GLib.Variant("(ii)", (0, 0)))
+            time.sleep(.5)
+
+    STEP = (("View", "ForegroundVisited", "155,89,182"), ("Window", "ForegroundVisited", "155,89,182"), ("Window", "DecorationFocus", "61,174,233"), ("Window", "ForegroundNormal", "252,252,252"), ("Complementary", "ForegroundNormal", "252,252,252"))
 
     @staticmethod
     def _say(path, interface, signal, value):
         try:
-            Gio.bus_get_sync(Gio.BusType.SESSION).emit_signal(None, path, interface, signal, value)
+            bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+            bus.emit_signal(None, path, interface, signal, value)
+            bus.flush_sync()
         except GLib.Error:
             pass
 
@@ -220,7 +264,7 @@ class Plasma(Desktop):
         base = os.path.join(self.styles, used) if used else None
         folder, found = os.path.join(self.styles, PREFIX + code), around(mode)
         plasma.write(folder, mode["name"], base if base and os.path.isdir(base) else None, mode["curve"], mode["menus"], mode["bar"],
-                     found["skin"], found["hem"], mode["hem_w"], found["strip"], windows.scheme(self._scheme_parts(), found["skin"], "") if found["skin"] else "")
+                     found["skin"], found["hem"], mode["hem_w"], found["strip"], windows.scheme(self._scheme_parts(), found["skin"], "", words(mode)[0]) if found["skin"] or mode["tx"] else "", mode["hem_o"], mode["strip_o"])
         _run("plasma-apply-desktoptheme", PREFIX + code)
         if self.get("plasmarc", "Theme", "name") == PREFIX + code:
             self._sweep(self.styles, PREFIX + code)
@@ -248,9 +292,9 @@ class Plasma(Desktop):
     def _plasma(self, script):
         return self._bus("org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell", "evaluateScript", GLib.Variant("(s)", (script,))) or ""
 
-    def _middle(self, on):
-        """The start menu in the middle of the screen, by a small script of the window manager."""
-        self._script(layout.SCRIPT, "start menu in the middle", layout.MIDDLE if on else "")
+    def _middle(self, how):
+        """The start menu in the middle of the screen, and its size, by a small script of the window manager. how: (centred, width, height)."""
+        self._script(layout.SCRIPT, "start menu", layout.MIDDLE.replace("/*HOW*/", json.dumps(how)[1:-1]) if how and any(how) else "")
 
     def _load(self, name, path):
         where = ("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting")
@@ -320,7 +364,8 @@ class Plasma(Desktop):
     def moves(self, mode, before):
         """The effects of the windows: ours for almost everything, the jelly and the lamp of KWin itself."""
         chosen, was, folder = mode["moves"], before["effects"], os.path.join(self.data, "kwin", "effects", effects.NAME)
-        kinds = {moment: one["kind"] for moment, one in chosen.items()}
+        turns = effects.played(mode)
+        kinds = {moment: cards[0]["kind"] if len(cards) == 1 else "several" for moment, (cards, _order) in turns.items()}
         on = dict(was["on"])
         for name, moment in self._others().items():
             if moment in kinds and (moment != "open" and moment != "close" or "open" in kinds and "close" in kinds):  # with only one of the two, ours takes its windows and the other one keeps its own
@@ -335,7 +380,7 @@ class Plasma(Desktop):
         if kinds.get("minimize") == "lamp":
             lamp, on["magiclamp"] = str(round(effects.KINDS["lamp"][0] * 100 / chosen["minimize"]["speed"])), "true"
         self._bus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "unloadEffect", GLib.Variant("(s)", (effects.NAME,)))
-        own = effects.ours(chosen)
+        own = effects.ours(turns)
         if own:  # written before anything is loaded: KWin remembers for some seconds the list of effects it found
             effects.write(folder, own, main(mode))
         self._put_effects({"on": on, "wobble": wobble, "lamp": lamp}, self._effects())
@@ -364,9 +409,9 @@ class Plasma(Desktop):
     def paint(self, mode):
         """Another background and another title bar, in a colour scheme of its own that starts from the one in use."""
         found, parts = wanted(mode), self._scheme_parts()
-        if not found["paper"] and not found["title"] or not parts:
+        if not (found["paper"] or found["title"] or mode["tx"]) or not parts:
             return
-        made = windows.scheme(parts, found["paper"], found["title"])
+        made = windows.scheme(parts, found["paper"], found["title"], words(mode)[0])
         name = PREFIX + hashlib.sha256(made.encode()).hexdigest()[:8]
         Files._save(os.path.join(self._schemes(), name + ".colors"), f"[General]\nName=TuxStyle: {mode['name']}\nColorScheme={name}\n\n" + made)
         _run("plasma-apply-colorscheme", name)
@@ -383,25 +428,99 @@ class Plasma(Desktop):
     def frames(self, mode, code):
         found = wanted(mode)
         effect, home = self.corners(), os.path.join(self.data, "aurorae", "themes")
-        lines = windows.outline(found["frame"], found["rest"], mode["rim"])
+        lines = windows.outline(found["frame"], found["rest"], mode["rim"], mode["frame_o"], mode["rest_o"])
         if any(lines) and effect:
-            for keys, line in zip((self.OUTLINE[:5], self.OUTLINE[5:]), lines):
+            for keys, line in zip((self.OUTLINE[:5], self.OUTLINE[5:10]), lines):
                 if line and line[0]:
                     for key, value in zip(keys, (",".join(map(str, windows.rgb(line[0]))), "true", "false", line[1])):
                         self.set("kwinrc", "Round-Corners", key, value)
+                elif line:
+                    self.set("kwinrc", "Round-Corners", keys[3], line[1])
                 if line:
                     self.set("kwinrc", "Round-Corners", keys[4], line[2])
+            if lines[0] and lines[0][2]:  # the window in use is often a maximized one, and without it only the ones behind would have a border
+                self.set("kwinrc", "Round-Corners", "DisableOutlineMaximize", "false")
             self._bus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "reconfigureEffect", GLib.Variant("(s)", (CORNERS,)))
-        if mode["buttons"] or any(lines) and not effect:
+        nudged = ""
+        if mode["buttons"] or mode["title_o"] is not None or any(lines) and not effect:
             colours = self.get("kdeglobals", "WM", "activeBackground").split(",")[:3]
             title = found["title"] or found["paper"] or ("#%02x%02x%02x" % tuple(map(int, colours)) if len(colours) == 3 and all(c.isdigit() for c in colours) else "#eff0f1" if self.light() else "#1b1e20")
-            windows.decoration(os.path.join(home, PREFIX + code), mode["name"], mode["buttons"] or "lines", title, found["frame"], main(mode), bool(mode["tint"]), mode["curve"] if mode["curve"] is not None else 12, not effect, found["rest"], mode["rim"])
+            if mode["title_o"] is not None and mode["air"] is not None:  # a colour of its own, that nobody sees: so the ground of the window and the title are told apart
+                title = nudged = title[:5] + f"{int(title[5:], 16) ^ 5:02x}"
+            windows.decoration(os.path.join(home, PREFIX + code), mode["name"], mode["buttons"] or "lines", title, found["frame"], main(mode), bool(mode["tint"]), mode["curve"] if mode["curve"] is not None else 12, not effect, found["rest"], mode["rim"], own_buttons(mode), mode["b_size"] or 24, mode["title_o"], mode["frame_o"], mode["rest_o"], words(mode)[0])
             self._decorate("org.kde.kwin.aurorae", "__aurorae__svg__" + PREFIX + code)
             self._sweep(home, PREFIX + code)
+        if mode["b_side"]:
+            self._sides(self.LEFT if mode["b_side"] == "left" else ["M", "IAX"])
         if mode["glass"] is not None:
             self._glass(mode["glass"])
+        look = words(mode)[1]
+        if mode["air"] is not None and mode["air"] < 100 or look:
+            self._air(100 if mode["air"] is None else mode["air"], nudged, look, around(mode)["skin"], words(mode)[0])
+        if mode["touch"]:
+            self._touch(main(mode), 12 if mode["curve"] is None else mode["curve"])
 
-    OUTLINE = ("OutlineColor", "ActiveOutlineUseCustom", "ActiveOutlineUsePalette", "ActiveOutlineAlpha", "OutlineThickness", "InactiveOutlineColor", "InactiveOutlineUseCustom", "InactiveOutlineUsePalette", "InactiveOutlineAlpha", "InactiveOutlineThickness")
+    def _unload(self, name):
+        leaves = name == overlays.AIR and self.get("kwinrc", "Plugins", name + "Enabled")
+        if leaves:
+            self.set("kwinrc", "Effect-" + name, "Leaving", "true")
+            self._bus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "reconfigureEffect", GLib.Variant("(s)", (name,)))
+            time.sleep(.2)
+            self.set("kwinrc", "Effect-" + name, "Leaving", "")
+        self._bus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "unloadEffect", GLib.Variant("(s)", (name,)))
+        self.set("kwinrc", "Plugins", name + "Enabled", "")
+
+    def _air(self, level, title="", look=None, skin="", ink=""):
+        """How much is seen through the ground of the windows, that is told by its colours, and how the writing on it looks, or None: nothing."""
+        folder = os.path.join(self.data, "kwin", "effects", overlays.AIR)
+        self._unload(overlays.AIR)
+        overlays.smooth(GLib.get_user_config_dir(), level is not None)
+        if level is None:
+            shutil.rmtree(folder, ignore_errors=True)
+            return
+        text, colour = self._colours(), lambda value: "#%02x%02x%02x" % tuple(min(255, int(part)) for part in value.split(",")[:3])
+        found = {}
+        for header, part in self._parts(text):
+            group = header.removeprefix("[Colors:").strip("[]")
+            values = dict(re.findall(r"(?m)^(\w+)=(\d+,\d+,\d+)", part))
+            for ground, words_ in (("activeBackground", "activeForeground"), ("inactiveBackground", "inactiveForeground")) if header == "[WM]" else (("BackgroundNormal", "ForegroundNormal"), ("BackgroundAlternate", "ForegroundNormal")) if group in ("Window", "View", "Header") else ():
+                if ground in values and words_ in values:
+                    found.setdefault(colour(values[ground]), colour(values[words_]))
+        plain = {"#eff0f1": "#232629", "#ffffff": "#232629"} if self.light() else {"#202326": "#fcfcfc", "#141618": "#fcfcfc"}
+        if title:
+            found = {title: ink or gtk.ink(title), **found}
+        grounds = list((found or plain).items())[:8]
+        menu = [(skin, ink or gtk.ink(skin))] if skin else []
+        overlays.write_air(folder, level, grounds, title, look, [*menu, *grounds])
+        for _again in range(20):
+            self._effect(overlays.AIR, "true")
+            if self._bus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "isEffectLoaded", GLib.Variant("(s)", (overlays.AIR,))):
+                break
+            time.sleep(.5)
+
+    def _touch(self, colour, curve=12):
+        """Edges for the finger, or none."""
+        folder, where = os.path.join(self.data, "kwin", "scripts", overlays.TOUCH), ("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting")
+        self._bus(*where, "unloadScript", GLib.Variant("(s)", (overlays.TOUCH,)))
+        if not colour:
+            layout.drop_script(folder)
+            self.set("kwinrc", "Plugins", overlays.TOUCH + "Enabled", "")
+            return
+        overlays.write_touch(folder, colour, curve)
+        self.set("kwinrc", "Plugins", overlays.TOUCH + "Enabled", "true")
+        self._bus(*where, "loadDeclarativeScript", GLib.Variant("(ss)", (os.path.join(folder, "contents", "ui", "main.qml"), overlays.TOUCH)))
+        self._bus(*where, "start")
+
+    SIDES, LEFT = ("ButtonsOnLeft", "ButtonsOnRight"), ["XIA", ""]
+
+    def _sides(self, given):
+        for key, value in zip(self.SIDES, given):
+            self.set("kwinrc", "org.kde.kdecoration2", key, value)
+            if given == self.LEFT and not value and self._writec:  # empty on purpose: without the key, KWin puts its own there too
+                _run(self._writec, "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", key, "")
+        self._bus("org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure")
+
+    OUTLINE = ("OutlineColor", "ActiveOutlineUseCustom", "ActiveOutlineUsePalette", "ActiveOutlineAlpha", "OutlineThickness", "InactiveOutlineColor", "InactiveOutlineUseCustom", "InactiveOutlineUsePalette", "InactiveOutlineAlpha", "InactiveOutlineThickness", "DisableOutlineMaximize")
 
     def _decorate(self, library, theme):
         self.set("kwinrc", "org.kde.kdecoration2", "library", library)
@@ -415,15 +534,21 @@ class Plasma(Desktop):
             self._bus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "reconfigureEffect", GLib.Variant("(s)", (CORNERS,)))
         if "deco" in before and before["deco"] != now["deco"]:
             self._decorate(*before["deco"])
+        if "sides" in before and before["sides"] != now["sides"]:
+            self._sides(before["sides"])
+        if now["air"] and not before.get("air"):
+            self._air(None)
+        if now["touch"] and not before.get("touch"):
+            self._touch("")
         if now["glass"] and not before.get("glass"):
             self._glass(None)
         self._sweep(os.path.join(self.data, "aurorae", "themes"))
 
     def arrange(self, mode):
         size = mode["size"]
-        edge = self._plasma(layout.ask(layout.CHANGE, {**{key: mode[key] for key in (*layout.KEYS, *layout.SIZES)}, "desk": layout.desk_size(size) if size else None}))
-        if mode["start"]:
-            self._middle(mode["start"] == "center" and (mode["edge"] or edge.strip()) in ("top", "bottom"))  # beside a bar on the side, the menu stays with its button
+        edge = self._plasma(layout.ask(layout.CHANGE, {**{key: mode[key] for key in (*layout.KEYS, *layout.SIZES)}, "apart": any(mode[key] not in ("", None) for key in ("curve", "menus", "hem", "hem_w")), "desk": layout.desk_size(size) if size else None}))
+        if mode["start"] or mode["menu_w"] or mode["menu_h"]:
+            self._middle((mode["start"] == "center" and (mode["edge"] or edge.strip()) in ("top", "bottom"), mode["menu_w"] or 0, mode["menu_h"] or 0))  # beside a bar on the side, the menu stays with its button
         for key in ("IconSize", "PreviewSize") if size else ():
             self.set("dolphinrc", "IconsMode", key, size)
 
@@ -439,9 +564,11 @@ class Plasma(Desktop):
             self._no_moves()
             self._put_effects(before.get("effects", now["effects"]), now["effects"])
         if now["middle"] and not before.get("middle"):
-            self._middle(False)
+            self._middle(None)
         for key, value in zip(("IconSize", "PreviewSize"), before.get("files", ())):
             self.set("dolphinrc", "IconsMode", key, value)
+        if "fonts" in before and before["fonts"] != now["fonts"]:
+            self._put_fonts(before["fonts"])
         if before.get("icons") != now["icons"]:
             self.icons(before.get("icons") or "breeze")
         if [before.get(key) for key in ("scheme", "accent", "colours")] != [now[key] for key in ("scheme", "accent", "colours")]:
@@ -477,7 +604,7 @@ def twin(theme, light, folders):
 
 class Gtk(Desktop):
     """The part that the GTK desktops have in common: a piece of CSS for the programs."""
-    can = ("icons", "accent", "curve", "menus", "paper", "title", "frame", "rim", "rest", "buttons", "skin", "hem", "hem_w")
+    can = ("icons", "accent", "curve", "menus", "paper", "title", "frame", "rim", "rest", "buttons", "skin", "hem", "hem_w", "frame_o", "rest_o", "hem_o", *WORDS)
     bar_css = ""  # how the CSS calls the bar, where it is a GTK 3 program that does not know opacity
 
     def _folders(self): return (*THEMES, os.path.join(self.data, "themes"), os.path.expanduser("~/.themes"))
@@ -487,8 +614,8 @@ class Gtk(Desktop):
         config, light = GLib.get_user_config_dir(), self.light()
         extra = f"{self.bar_css} {{ background-color: {gtk.rgba(light, mode['bar'], self.ground(mode))}; background-image: none; box-shadow: none; }}" if self.bar_css and mode["bar"] is not None else ""
         found = {key: value if key in self.can else "" for key, value in wanted(mode).items()}
-        more = windows.sheet(found["paper"], found["title"], found["frame"], mode["buttons"] if "buttons" in self.can else "", main(mode), bool(mode["tint"]), light, found["rest"], mode["rim"] if "rim" in self.can else None)
-        menu = {"skin": around(mode)["skin"], "hem": around(mode)["hem"], "thick": mode["hem_w"]}
+        more = windows.sheet(found["paper"], found["title"], found["frame"], mode["buttons"] if "buttons" in self.can else "", main(mode), bool(mode["tint"]), light, found["rest"], mode["rim"] if "rim" in self.can else None, own_buttons(mode), mode["frame_o"], mode["rest_o"], *words(mode))
+        menu = {"skin": around(mode)["skin"], "hem": gtk.faint(around(mode)["hem"], mode["hem_o"]), "thick": mode["hem_w"]}
         for version in (3, 4):
             gtk.put(config, version, "\n".join(filter(None, (gtk.sheet(version, highlight(mode), mode["curve"], mode["menus"], light, extra, **menu), more))))
         return worked, before
@@ -507,12 +634,12 @@ def _shell(mode, light, menus, bar):
         out.append(f"{menus} {{ background-color: {gtk.rgba(light, mode['menus'], found['skin'])}; background-gradient-direction: none; }}")
     if mode["bar"] is not None:
         out.append(f"{bar} {{ background-color: {gtk.rgba(light, mode['bar'], found['skin'])}; background-gradient-direction: none; border-image: none; box-shadow: none; }}")
-    out.append(gtk.around(menus, found["skin"], found["hem"], mode["hem_w"]))
+    out.append(gtk.around(menus, found["skin"], gtk.faint(found["hem"], mode["hem_o"]), mode["hem_w"]))
     if found["skin"]:
         names = ", ".join(f"{one} {what}" for one in bar.split(", ") for what in (".panel-button", ".applet-label", ".applet-icon"))
         out += [f"{bar}, {names} {{ color: {gtk.ink(found['skin'])}; }}", ", ".join(f"{one} {what}" for one in menus.split(", ") for what in (".popup-menu-item", ".menu-application-button-label", ".menu-category-button-label")) + f" {{ color: {gtk.ink(found['skin'])}; }}"]
     if found["strip"]:
-        out.append(f"{bar} {{ border: {'none' if found['strip'] == 'none' else '1px solid ' + found['strip']}; }}")
+        out.append(f"{bar} {{ border: {'none' if found['strip'] == 'none' else '1px solid ' + gtk.faint(found['strip'], mode['strip_o'])}; }}")
     return "\n".join(filter(None, out)) + "\n"
 
 
@@ -526,7 +653,7 @@ class Settings(Gtk):
         self.name = name
         self._settings, self._keys = self._open(schema)
         self._zoom, _keys = self._open(self.files)
-        self.can = ("icons", *(("accent", "curve", "menus", "skin", "hem", "hem_w", *self.own) if "icon-theme" in self._keys else ()), *(("scheme",) if self._keys & {"color-scheme", "gtk-theme"} else ()), *(("size",) if self._zoom else ())) if "icon-theme" in self._keys else ()
+        self.can = ("icons", *(("accent", "curve", "menus", "skin", "hem", "hem_w", "hem_o", *self.own) if "icon-theme" in self._keys else ()), *(("scheme",) if self._keys & {"color-scheme", "gtk-theme"} else ()), *(("font", "font_s", "font_b", "font_i", *WORDS) if "font-name" in self._keys else ()), *(("size",) if self._zoom else ())) if "icon-theme" in self._keys else ()
 
     @staticmethod
     def _open(schema, path=None, folder=None):
@@ -540,7 +667,7 @@ class Settings(Gtk):
         return (Gio.Settings.new_full(found, None, path), set(found.list_keys())) if found else (None, set())
 
     def read(self):
-        return {**{key: _value(self._settings, key) for key in ("icon-theme", "gtk-theme", "accent-color", "color-scheme") if key in self._keys}, **({"zoom": _value(self._zoom, "default-zoom-level")} if self._zoom else {})}
+        return {**{key: _value(self._settings, key) for key in ("icon-theme", "gtk-theme", "accent-color", "color-scheme", "font-name") if key in self._keys}, **({"zoom": _value(self._zoom, "default-zoom-level")} if self._zoom else {})}
 
     def _put(self, key, value):
         worked = key in self._keys and self._settings.set_string(key, value)
@@ -561,6 +688,16 @@ class Settings(Gtk):
 
     def accent(self, colour): self._put("accent-color", nearest(colour))
 
+    def font(self, mode):
+        """GTK writes a font as "Family Bold Italic 11"."""
+        found = re.match(r"(.*?)((?: (?:Bold|Italic|Regular))*) (\d+(?:\.\d+)?)$", self._settings.get_string("font-name")) if "font-name" in self._keys else None
+        if not found:
+            return
+        name, style, size = found.groups()
+        bold = " Bold" if mode["font_b"] == "on" or not mode["font_b"] and "Bold" in style else ""
+        italic = " Italic" if mode["font_i"] == "on" or not mode["font_i"] and "Italic" in style else ""
+        self._put("font-name", f"{mode['font'] or name}{bold}{italic} {mode['font_s'] or float(size):g}")
+
     def arrange(self, mode):
         if mode["size"] and self._zoom:
             self._zoom.set_string("default-zoom-level", layout.step(mode["size"], *self.sizes))
@@ -568,7 +705,7 @@ class Settings(Gtk):
 
     def restore(self, before):
         super().restore(before)
-        for key in ("icon-theme", "gtk-theme", "accent-color", "color-scheme"):
+        for key in ("icon-theme", "gtk-theme", "accent-color", "color-scheme", "font-name"):
             if key in before and key in self._keys:
                 _choose(self._settings, key, before[key])
         if self._zoom and "zoom" in before:
@@ -587,7 +724,7 @@ class Gnome(Settings):
         self._theme, keys = self._open("org.gnome.shell.extensions.user-theme", folder=own if own and os.path.exists(os.path.join(own, "gschemas.compiled")) else None) if place else (None, set())
         self._shell, _keys = self._open("org.gnome.shell")
         if self._theme and self._shell and "name" in keys:
-            self.can += ("bar", "strip")
+            self.can += ("bar", "strip", "strip_o")
         self._dock = self._find_dock()
         if self._dock:
             self.can += ("edge", "thick", "align", "start")

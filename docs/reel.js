@@ -110,7 +110,7 @@ const Reel = (() => {
       shadow(x, { ...r, x: r.x + (plain && !still ? pull(s) : 0) }, still ? 1 : here ? 1 : soft(1 - step * 2.2), l.mode.curve * r.w / 620);
       if (still) player.raw.draw(player.settled({ ...D.effects.plain, kind: "fade" }, l.main), { where: P.flat(r), size: [r.w, r.h] });
       else if (here) P.draw(player.settled({ ...D.effects.plain, kind: "jelly" }, l.main), { where: jelly, size: [r.w, r.h] });
-      else if (D.effects.glsl[one.kind]) P.draw(one, { g: mixed(step, step * step * (3 - 2 * step), .5), time: (b > 0 ? b : a) * 1.05, where: P.flat(r), size: [r.w, r.h], seed: [.31, .74], from: [.5, .45] });
+      else if (D.effects.glsl[one.kind]) P.draw(one, { back: b > 0, g: mixed(step, step * step * (3 - 2 * step), .5), time: (b > 0 ? b : a) * 1.05, where: P.flat(r), size: [r.w, r.h], seed: [.31, .74], from: [.5, .45] });
       else { const e = 1 - (1 - step) ** 3, z = 1 - .5 * step * step; void e; P.draw(one, { where: P.flat({ x: r.x + r.w * (1 - z) / 2, y: r.y + r.h * (1 - z) / 2, w: r.w * z, h: r.h * z }), size: [r.w, r.h], level: 1 - step }); }
       x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(P.board(), 0, 0);
       return i;
@@ -133,18 +133,18 @@ const Reel = (() => {
   }
 
   // ---- the effects, one beside the other, each one over the window of a look
-  const EFFECTS = ["fire", "portal", "shatter", "hexagons", "burn", "hologram", "glitch", "rain", "pixels", "dust", "melt", "tv"], WEAR = { fire: 3, portal: 1, shatter: 0, hexagons: 4, burn: 2, hologram: 4, glitch: 1, rain: 6, pixels: 5, dust: 5, melt: 2, tv: 0, wave: 4, wipe: 3 };
+  const EFFECTS = ["fire", "portal", "shatter", "hexagons", "burn", "hologram", "glitch", "rain", "pixels", "dust", "melt", "tv", "ice", "lightning", "blackhole", "ink", "confetti", "bubbles", "smoke", "ripple", "flip", "blinds", "heart", "warp"], WEAR = { ice: 4, lightning: 1, blackhole: 6, ink: 5, confetti: 0, bubbles: 0, smoke: 8, ripple: 4, flip: 2, blinds: 7, heart: 5, warp: 1, fire: 3, portal: 1, shatter: 0, hexagons: 4, burn: 2, hologram: 4, glitch: 1, rain: 6, pixels: 5, dust: 5, melt: 2, tv: 0, wave: 4, wipe: 3 };
   function effects() {
     const player = motion(), P = player.raw, plates = {}, W = 300, H = 210, r = { x: 42, y: 30, w: 216, h: 151 }; let k = 1;
     player.start(D.effects);
     return { W, H, scale(n) { k = n; for (const one in plates) delete plates[one]; },
       /* paints one on x, at the place that x already has, W by H */
-      draw(x, kind, t) {
+      draw(x, kind, t, more) {
         const look = WEAR[kind] ?? 0, l = LOOKS[look], p = plates[kind] ||= { wall: wall(look, W, H, k), win: pane(look, r.w * 2, r.h * 2, k, "") };
-        const s = ((t % 3.2) + 3.2) % 3.2, g = s < .5 ? 0 : s < 1.6 ? (s - .5) / 1.1 : s < 1.9 ? 1 : s < 3 ? 1 - (s - 1.9) / 1.1 : 0, how = player.settled({ ...D.effects.plain, kind, color: ["fire", "burn", "portal", "glitch", "hologram"].includes(kind) ? "" : "auto" }, l.mode.frame || l.main);
+        const s = ((t % 3.2) + 3.2) % 3.2, g = s < .5 ? 0 : s < 1.6 ? (s - .5) / 1.1 : s < 1.9 ? 1 : s < 3 ? 1 - (s - 1.9) / 1.1 : 0, how = player.settled({ ...D.effects.plain, kind, color: ["dust", "shatter", "pixels", "hexagons", "rain", "tv", "melt", "wave", "wipe", "blinds"].includes(kind) ? "auto" : "", ...more }, l.mode.frame || l.main);
         x.drawImage(p.wall, 0, 0, W, H); shadow(x, r, soft(1 - g * 2.2), 6);
         if (g >= 1) return;
-        P.room(W, H, k); P.picture(p.win); P.draw(how, { g: mixed(g, g * g * (3 - 2 * g), .5), time: (s < 1.8 ? g : 1 - g) * 1.1, where: P.flat(r), size: [r.w * 1.35, r.h * 1.35], seed: [.42, .63], from: [.5, .5] });
+        P.room(W, H, k); P.picture(p.win); P.draw(how, { back: s >= 1.8, g: mixed(g, g * g * (3 - 2 * g), .5), time: (s < 1.8 ? g : 1 - g) * 1.1, where: P.flat(r), size: [r.w * 1.35, r.h * 1.35], seed: [.42, .63], from: [.5, .5] });
         x.drawImage(P.board(), 0, 0, W, H);
       } };
   }

@@ -5,6 +5,7 @@ import os
 import shutil
 
 KEYS = ("edge", "align", "start", "thick", "size")
+MENU = ("menu_w", "menu_h")
 SIZES = ("tray", "launch", "clock")  # only where the desktop has a size of its own for them
 DESK = (22, 32, 48, 64, 96, 128, 256)  # the sizes the KDE desktop knows
 HELP = """
@@ -22,7 +23,7 @@ print(JSON.stringify({
   bar: bar ? { id: bar.id, edge: bar.location, thick: bar.height, order: inOrder(bar).map(w => [w.id, wide(w)]), fill: bar.widgets().filter(isTasks).map(w => [w.id, get(w, "fill")]) } : null,
   launch: bar ? bar.widgets().filter(isStart).map(w => [w.id, get(w, "compactMode")]) : [], tray: bar ? trays(bar).map(t => [t.id, get(t, "scaleIconsToFit")]) : [],
   clock: bar ? bar.widgets().filter(isClock).map(w => [w.id, get(w, "autoFontAndSize", "Appearance"), get(w, "fontSize", "Appearance")]) : [],
-  desks: desktops().map(d => [d.id, get(d, "iconSize")]) }));
+  apart: panels().map(p => [p.id, p.floatingApplets]), desks: desktops().map(d => [d.id, get(d, "iconSize")]) }));
 """
 CHANGE = HELP + """
 if (bar && (M.edge || M.thick !== null)) {
@@ -53,6 +54,7 @@ if (tasks && (M.align || M.start)) {
 if (bar && M.launch) bar.widgets().filter(isStart).forEach(w => put(w, "compactMode", M.launch === "small"));
 if (bar && M.tray) trays(bar).forEach(t => put(t, "scaleIconsToFit", M.tray === "large"));
 if (bar && M.clock !== null) bar.widgets().filter(isClock).forEach(w => { put(w, "fontSize", M.clock, "Appearance"); put(w, "autoFontAndSize", false, "Appearance"); });
+if (M.apart) panels().forEach(p => { if (p.floatingApplets === false) p.floatingApplets = true; });  // what opens from a bar leaves it a little: only so its four corners are round
 if (M.desk !== null) desktops().forEach(d => put(d, "iconSize", M.desk));
 print(bar ? bar.location : "");
 """
@@ -79,22 +81,26 @@ const each = (list, act) => (list || []).forEach(([id, ...values]) => { let one 
 each(M.launch, (w, value) => put(w, "compactMode", value === "true"));
 (M.tray || []).forEach(([id, value]) => { let one = null; panels().forEach(p => { one = one || trays(p).find(t => t.id === id); }); if (one) put(one, "scaleIconsToFit", value === "true"); });
 each(M.clock, (w, auto, size) => { if (!none(size)) put(w, "fontSize", Number(size), "Appearance"); put(w, "autoFontAndSize", auto !== "false", "Appearance"); });
+(M.apart || []).forEach(([id, value]) => { const p = panels().find(one => one.id === id); if (p && typeof value === "boolean" && p.floatingApplets !== value) p.floatingApplets = value; });
 M.desks.forEach(([id, value]) => { const one = desktops().find(d => d.id === id); if (one) put(one, "iconSize", value === "" || value === "undefined" ? 3 : value); });
 print("done");
 """
 # Every popup of Plasma has the same name: the start menu is the wide one that opens on the left side or in the middle.
-MIDDLE = """// Made by TuxStyle: the start menu opens in the middle of the screen
-function centre(w) {
+MIDDLE = """// Made by TuxStyle: where the start menu opens and how large it is
+var HOW = [/*HOW*/], CENTRE = HOW[0], WIDE = HOW[1], HIGH = HOW[2];
+function put(w, first) {
     if (!w || !w.appletPopup) return;
     var area = workspace.clientArea(KWin.MaximizeArea, w), g = w.frameGeometry;
-    if (g.width < 350 || g.width > area.width * 0.9 || g.x + g.width / 2 > area.x + area.width * 0.65) return;
-    var x = Math.round(area.x + (area.width - g.width) / 2);
-    if (Math.abs(g.x - x) > 1) w.frameGeometry = { x: x, y: g.y, width: g.width, height: g.height };
+    if (g.width < 350 || g.width > area.width * 0.9 && !WIDE || g.x + g.width / 2 > area.x + area.width * 0.65) return;
+    var wide = first && WIDE ? Math.min(WIDE, area.width - 16) : g.width, high = first && HIGH ? Math.min(HIGH, area.height - 16) : g.height;
+    var x = CENTRE ? Math.round(area.x + (area.width - wide) / 2) : Math.max(area.x, Math.min(g.x, area.x + area.width - wide));
+    var low = area.y + area.height - g.y - g.height < g.y - area.y, y = low ? g.y + g.height - high : g.y;
+    if (Math.abs(g.x - x) > 1 || Math.abs(g.y - y) > 1 || Math.abs(g.width - wide) > 1 || Math.abs(g.height - high) > 1) w.frameGeometry = { x: x, y: y, width: wide, height: high };
 }
 function watch(w) {
     if (!w || !w.appletPopup) return;
-    centre(w);
-    w.frameGeometryChanged.connect(function () { centre(w); });
+    put(w, true);
+    w.frameGeometryChanged.connect(function () { if (CENTRE) put(w, false); });
 }
 workspace.windowList().forEach(watch);
 workspace.windowAdded.connect(watch);

@@ -3,7 +3,7 @@
 function motion() {
   const COLS = 24, ROWS = 16, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mixed = (a, b, k) => a + (b - a) * k, out = k => 1 - (1 - k) ** 3, into = k => k ** 3;
   let gl = null, board = null, programs = {}, texture, places, D = null, playing = 0;
-  const HEAD = "precision highp float;\nvarying vec2 v;\nuniform sampler2D s;\nuniform vec2 SIZE, SEED, START, DIR;\nuniform vec3 A, B;\nuniform float POWER, TINT, LEVEL, T, G;\nvec4 look(vec2 p) { return p.x < 0. || p.y < 0. || p.x > 1. || p.y > 1. ? vec4(0.) : texture2D(s, p); }\n";
+  const HEAD = "precision highp float;\nvarying vec2 v;\nuniform sampler2D s;\nuniform vec2 SIZE, SEED, START, DIR;\nuniform vec3 A, B;\nuniform float POWER, TINT, LEVEL, T, G, GRAIN, MANY, GLOW, TAIL, BACK;\nvec4 look(vec2 p) { return p.x < 0. || p.y < 0. || p.x > 1. || p.y > 1. ? vec4(0.) : texture2D(s, p); }\n";
   function start(data) {
     D = data; programs = {};
     board = document.createElement("canvas");
@@ -33,13 +33,13 @@ function motion() {
   function picture(canvas) { gl.bindTexture(gl.TEXTURE_2D, texture); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
   const flat = r => (u, w) => [r.x + r.w * u, r.y + r.h * w];
   /* one frame: how, a settled moment; g, how much of it is done; where, the place of each point of the window */
-  function draw(how, { g = 0, time = 0, level = 1, where, size, seed = [.3, .7], from = [.5, .5] }) {
+  function draw(how, { g = 0, time = 0, level = 1, back = 0, where, size, seed = [.3, .7], from = [.5, .5] }) {
     const drawn = D.glsl[how.kind] ? how.kind : "plain", { p, at } = program(drawn), points = new Float32Array((COLS + 1) * (ROWS + 1) * 4);
     for (let y = 0, i = 0; y <= ROWS; y++) for (let x = 0; x <= COLS; x++) { const u = x / COLS, w = y / ROWS, [px, py] = where(u, w); points.set([px, py, u, w], i); i += 4; }
     gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, places); gl.bufferData(gl.ARRAY_BUFFER, points, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
     gl.uniform2f(at("room"), room.w, room.h); gl.uniform2f(at("SIZE"), size[0] * 1.6, size[1] * 1.6); gl.uniform2f(at("SEED"), ...seed); gl.uniform2f(at("START"), ...from); gl.uniform2f(at("DIR"), Math.sin(how.angle), -Math.cos(how.angle));
     gl.uniform3f(at("A"), ...three(how.a)); gl.uniform3f(at("B"), ...three(how.b));
-    for (const [name, value] of [["POWER", how.power / 100], ["TINT", how.tint ? 1 : 0], ["LEVEL", drawn === "plain" ? level : how.opacity / 100], ["T", time], ["G", g]]) gl.uniform1f(at(name), value);
+    for (const [name, value] of [["POWER", how.power / 100], ["TINT", how.tint ? 1 : 0], ["GRAIN", 4 ** (how.grain / 50 - 1)], ["MANY", how.many / 50], ["GLOW", how.glow / 50], ["TAIL", 4 ** (how.tail / 50 - 1)], ["LEVEL", drawn === "plain" ? level : how.opacity / 100], ["T", time], ["G", g], ["BACK", back ? 1 : 0]]) gl.uniform1f(at(name), value);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawElements(gl.TRIANGLES, COLS * ROWS * 6, gl.UNSIGNED_SHORT, 0);
   }
@@ -64,8 +64,8 @@ function motion() {
     const signs = await Promise.all([...win.querySelectorAll(".buttons svg")].map(async one => { const e = new Image(); e.src = "data:image/svg+xml," + encodeURIComponent(one.outerHTML.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" ')); await e.decode().catch(() => 0); return [e, box(one, base)]; }));
     x.beginPath(); x.roundRect(0, 0, w, h, Math.min(parseFloat(style.borderTopLeftRadius) || 0, h / 2)); x.save(); x.clip();
     x.globalAlpha = parseFloat(style.getPropertyValue("--glass")) / 100 || 1;
-    x.fillStyle = style.backgroundColor; x.fillRect(0, 0, w, h); x.fillStyle = getComputedStyle(bar).backgroundColor; x.fillRect(0, 0, w, bar.offsetHeight + rim);
-    x.fillStyle = getComputedStyle(bar).color; x.font = `600 15px ${style.fontFamily}`; x.textBaseline = "middle"; const words = bar.querySelector("span"), at = box(words, base); x.fillText(words.textContent, at.x, at.y + at.h / 2);
+    x.fillStyle = `color-mix(in srgb, ${style.getPropertyValue("--paper")} ${style.getPropertyValue("--air") || "100%"}, transparent)`; x.fillRect(0, bar.offsetHeight + rim, w, h); x.fillStyle = getComputedStyle(bar).backgroundColor; x.fillRect(0, 0, w, bar.offsetHeight + rim);
+    x.fillStyle = getComputedStyle(bar).color; const face = getComputedStyle(bar.querySelector("span")); x.font = `${face.fontStyle} ${face.fontWeight} ${face.fontSize} ${face.fontFamily}`; x.textBaseline = "middle"; const words = bar.querySelector("span"), at = box(words, base); x.fillText(words.textContent, at.x, at.y + at.h / 2);
     const all = [...win.querySelectorAll("img")].map(one => [one, box(one, base)]).filter(([one, r]) => one.complete && one.naturalWidth && r.y < h && r.y + r.h > 0), top = bar.offsetHeight + rim;
     for (const [one, r] of [...all, ...signs]) { x.save(); if (one.closest?.(".grid")) { x.beginPath(); x.rect(0, top, w, h); x.clip(); } const pad = one.closest?.(".grid") ? 4 : 0; try { x.drawImage(one, r.x + pad, r.y + pad, r.w - pad * 2, r.h - pad * 2); } catch { /* a drawing that did not load */ } x.restore(); }
     x.restore();
@@ -88,7 +88,7 @@ function motion() {
     const r = inside(win, desk), icon = iconOf(desk), canvas = await shot(win);
     if (mine !== playing) return false;
     stage(desk); picture(canvas); win.style.visibility = "hidden";
-    const done = await frames(how.ms, (k, s) => { const one = gone(how, r, back ? 1 - k : k, back, icon); draw(how, { ...one, time: k * how.ms / 1000, size: [r.w, r.h], seed }); }, mine);
+    const done = await frames(how.ms, (k, s) => { const one = gone(how, r, back ? 1 - k : k, back, icon); draw(how, { ...one, back, time: k * how.ms / 1000, size: [r.w, r.h], seed }); }, mine);
     if (!done) return false;
     if (!back) { set?.(); win.offsetWidth; }
     clear(win);
@@ -138,7 +138,7 @@ function motion() {
     c.width = w * 2; c.height = h * 2;
     room(w, h, 2); picture(canvas);
     const size = [canvas.width / 2.4, canvas.height / 2.4], hold = how.kind.startsWith("hold_");
-    let one = hold ? { g: 1, where: flat(r) } : { ...gone(how, r, { fade: .7, grow: .75, slide: .72, icon: .8, lamp: .55, wave: .5, tv: .4, glitch: .42, hologram: .5, melt: .62, wipe: .5, dust: .5 }[how.kind] || .5, false, icon) };
+    let one = hold ? { g: 1, where: flat(r) } : { ...gone(how, r, { fade: .7, grow: .75, slide: .72, icon: .8, lamp: .55, wave: .5, tv: .4, glitch: .42, hologram: .5, melt: .62, wipe: .5, dust: .5, ice: .55, lightning: .55, blackhole: .45, ink: .42, confetti: .42, bubbles: .45, smoke: .5, flip: .5, blinds: .5, heart: .6, warp: .5, ripple: .5 }[how.kind] || .5, false, icon) };
     if (how.kind === "jelly") one = { where: (u, v) => [r.x + r.w * u + Math.sin(v * 2.6) * 13 - 6, r.y + r.h * v + Math.sin(u * 3.1 + 2) * 8] };
     if (how.kind === "lift") one = { where: flat(centred(r, 1.14)) };
     if (how.kind === "ghost") one = { where: flat(r), level: .45 };

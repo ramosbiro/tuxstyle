@@ -50,10 +50,12 @@ def frame(r, opacity, edge=("Text", .18), margin=4, thick=1, skin=""):
     return _svg(nine("", 0, r, (skin or "Background", opacity), edge, thick) + nine("mask-", step, r, ("Background", 1), None) + (_margins(2 * step, margin) if margin else ""), 2 * step + 50, 2 * r + M)
 
 
-def _edge(chosen, plain): return None if chosen == "none" else (chosen, 1) if chosen else plain
+def _edge(chosen, plain, part=None):
+    line = None if chosen == "none" else (chosen, 1) if chosen else plain
+    return (line[0], part / 100) if line and part is not None else line
 
 
-def write(folder, name, base, curve, menus, bar, skin="", hem="", thick=None, strip="", colours=""):
+def write(folder, name, base, curve, menus, bar, skin="", hem="", thick=None, strip="", colours="", hem_o=None, strip_o=None):
     """base: the folder of the style in use when it is one of the user, so that what is there stays; else None.
     curve, menus and bar (opacities from 0 to 100) may be None: that part stays.
     skin: the colour of menus and bar. hem and strip: the border of the menus and the one of the bar, a colour, "none" or "".
@@ -66,19 +68,19 @@ def write(folder, name, base, curve, menus, bar, skin="", hem="", thick=None, st
     if base and os.path.exists(os.path.join(base, "widgets/panel-background.svg")):
         with open(os.path.join(base, "widgets/panel-background.svg"), encoding="utf-8", errors="replace") as file:
             inside = 4 if "hint-" in file.read() else 0  # a bar without margins of its own keeps the size of its icons
-    if curve is not None or menus is not None or hem or thick:
+    if curve is not None or menus is not None or hem or thick or hem_o is not None:
         r, opacity = 8 if curve is None else curve, .8 if menus is None else menus / 100
         for file in ("dialogs/background.svg", "widgets/tooltip.svg", "translucent/dialogs/background.svg", "translucent/widgets/tooltip.svg", "solid/dialogs/background.svg", "solid/widgets/tooltip.svg"):
-            files[file] = frame(r, 1 if file.startswith("solid") else opacity, _edge(hem, ("Text", .18)), thick=thick or 1, skin=skin)
+            files[file] = frame(r, 1 if file.startswith("solid") else opacity, _edge(hem, ("Text", .18), hem_o), thick=thick or 1, skin=skin)
         inner = round(r * .7)
         step = 2 * max(inner, 1) + M + 8
         item = "".join(nine(p + "-", step * n, inner, fill, edge) for n, (p, fill, edge) in enumerate((
             ("normal", None, None), ("hover", ("Highlight", .25), ("Highlight", 1)), ("selected", ("Highlight", .25), ("Highlight", 1)), ("selected+hover", ("Highlight", .35), ("Highlight", 1)))))
         files["widgets/viewitem.svg"] = _svg(item + _margins(4 * step, 4), 4 * step + 50, 2 * max(inner, 1) + M)
-    if bar is not None or strip:
+    if bar is not None or strip or strip_o is not None:
         bar = 85 if bar is None else bar
         for file in ("widgets/panel-background.svg", "translucent/widgets/panel-background.svg", "solid/widgets/panel-background.svg"):
-            files[file] = frame(1 if curve is None else curve if inside else min(curve, 16), bar / 100, _edge(strip, ("Text", .12) if bar else None), inside, skin=skin)
+            files[file] = frame(1 if curve is None else curve if inside else min(curve, 16), bar / 100, _edge(strip, ("Text", .12) if bar else None, strip_o), inside, skin=skin)
     if colours:
         files["colors"] = colours
     for file, text in files.items():

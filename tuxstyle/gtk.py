@@ -18,6 +18,11 @@ def rgba(light, opacity, skin=""):
     return f"rgba({colour},{opacity / 100:g})"
 
 
+def faint(colour, part):
+    """The same colour, seen through when there is a part from 0 to 100."""
+    return colour if part is None or not colour.startswith("#") else rgba(False, part, colour)
+
+
 def around(place, skin="", hem="", thick=None):
     """The border of a menu and the colour of what is written in it."""
     line = f"border: {thick or 1}px solid {hem};" if hem not in ("", "none") else "border: none;" if hem else f"border-width: {thick}px;" if thick else ""

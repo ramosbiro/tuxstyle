@@ -7,8 +7,15 @@ COLOR = re.compile(r"#[0-9a-f]{6}")
 BASES = ("colorful", "light", "dark")
 PLAIN = {"name": "", "base": "colorful", "tint": "", "border": "", "width": 1.7, "folder": "#3daee9", "lines": "", "accent": "auto", "scheme": "", "curve": None, "bar": None, "menus": None,
          "edge": "", "align": "", "start": "", "thick": None, "size": None,
-         "paper": "", "title": "", "frame": "", "rim": None, "rest": "", "skin": "", "hem": "", "hem_w": None, "strip": "", "tray": "", "launch": "", "clock": None, "glass": None, "buttons": "", "programs": "", "moves": {}}
-PLACES = {"edge": ("bottom", "top", "left", "right"), "align": ("start", "center"), "start": ("start", "center"), "buttons": ("dots", "lines", "tiles"), "programs": ("frame",), "tray": ("small", "large"), "launch": ("small", "large")}
+         "paper": "", "title": "", "frame": "", "rim": None, "rest": "", "skin": "", "hem": "", "hem_w": None, "strip": "", "tray": "", "launch": "", "clock": None, "glass": None, "buttons": "", "programs": "",
+         "air": None, "title_o": None, "frame_o": None, "rest_o": None, "hem_o": None, "strip_o": None, "icons_o": None, "touch": "",
+         "tx": "", "tx_o": None, "ts": "", "ts_p": None, "ts_d": None, "ts_s": None, "tg": "", "tg_p": None, "tg_r": None, "te": "", "te_o": None, "te_w": None, "font": "", "font_s": None, "font_b": "", "font_i": "",
+         "plate": "", "plate_o": None, "plate_e": "", "plate_w": None, "plate_r": None, "plate_s": None,
+         "b_min": "", "b_max": "", "b_close": "", "b_sign": "", "b_size": None, "b_side": "", "menu_w": None, "menu_h": None,
+         "moves": {}, "tuned": {}, "cast": {}}
+PLACES = {"edge": ("bottom", "top", "left", "right"), "align": ("start", "center"), "start": ("start", "center"), "buttons": ("dots", "rings", "lines", "tiles", "solid"), "b_side": ("left", "right"), "touch": ("on",), "font_b": ("on", "off"), "font_i": ("on", "off"), "programs": ("frame",), "tray": ("small", "large"), "launch": ("small", "large")}
+OWN = ("plate", "plate_e", "b_min", "b_max", "b_close", "b_sign", "tx", "ts", "tg", "te")  # the colours of the frame of the programs and of each button of the windows
+NUMBERS = (*((key, 0, 100) for key in ("air", "title_o", "frame_o", "rest_o", "hem_o", "strip_o", "icons_o")), ("plate_o", 0, 100), ("tx_o", 0, 100), ("ts_p", 0, 100), ("ts_d", 0, 8), ("ts_s", 0, 8), ("tg_p", 0, 100), ("tg_r", 1, 14), ("te_o", 0, 100), ("te_w", .5, 4), ("font_s", 6, 24), ("plate_w", 1, 8), ("plate_r", 0, 28), ("plate_s", 40, 100), ("b_size", 16, 40), ("menu_w", 360, 1200), ("menu_h", 320, 1000))
 READY = {"colorful": {}, "dark": {"base": "dark", "border": "auto", "scheme": "dark"}, "light": {"base": "light", "border": "auto", "scheme": "light"}}
 
 
@@ -19,14 +26,17 @@ def _between(value, low, high):
 def clean(given, name=""):
     """Only what makes sense gets in: it may come from a file of somebody else."""
     given = given if isinstance(given, dict) else {}
-    mode = {**PLAIN, "moves": effects.clean(given.get("moves"))}
+    mode = {**PLAIN, "moves": effects.clean(given.get("moves")), "tuned": effects.tuned(given.get("tuned"))}
+    if isinstance(given.get("font"), str):  # only a name: it goes to files of settings and of CSS
+        mode["font"] = re.sub(r"[^\w \-.&+]", "", given["font"]).strip()[:60]
+    mode["cast"] = effects.cast(given.get("cast"), mode["moves"])
     text = given.get("name")
     mode["name"] = " ".join("".join(c if c.isprintable() else " " for c in (text if isinstance(text, str) else name)).split())[:40] or name
     if given.get("base") in BASES:
         mode["base"] = given["base"]
-    for key in ("tint", "border", "folder", "lines", "accent", "paper", "title", "frame", "rest", "skin", "hem", "strip"):
+    for key in ("tint", "border", "folder", "lines", "accent", "paper", "title", "frame", "rest", "skin", "hem", "strip", *OWN):
         value = given.get(key)
-        if isinstance(value, str) and (COLOR.fullmatch(value.lower()) or key in ("border", "accent", "title", "frame", "paper", "skin", "hem", "strip") and value == "auto" or key in ("frame", "rest", "hem", "strip") and value == "none" or value == "" and key != "folder"):
+        if isinstance(value, str) and (COLOR.fullmatch(value.lower()) or key in ("border", "accent", "title", "frame", "paper", "skin", "hem", "strip", *OWN) and value == "auto" or key in ("frame", "rest", "hem", "strip", "plate", "plate_e") and value == "none" or value == "" and key != "folder"):
             mode[key] = value.lower()
     if given.get("scheme") in ("light", "dark"):
         mode["scheme"] = given["scheme"]
@@ -34,7 +44,7 @@ def clean(given, name=""):
         if given.get(key) in allowed:
             mode[key] = given[key]
     mode["width"] = _between(given.get("width"), .6, 3.0) or PLAIN["width"]
-    for key, low, high in (("curve", 0, 28), ("bar", 0, 100), ("menus", 20, 100), ("thick", 24, 96), ("size", 32, 128), ("glass", 40, 100), ("rim", 1, 8), ("hem_w", 1, 6), ("clock", 6, 28)):
+    for key, low, high in (("curve", 0, 28), ("bar", 0, 100), ("menus", 0, 100), ("thick", 24, 96), ("size", 32, 128), ("glass", 0, 100), ("rim", 1, 8), ("hem_w", 1, 6), ("clock", 6, 28), *NUMBERS):
         mode[key] = _between(given.get(key), low, high)
     return mode
 
@@ -47,6 +57,20 @@ def main(mode):
 def highlight(mode):
     """The one for the system, or "" to leave it as it is."""
     return main(mode) if mode["accent"] == "auto" else mode["accent"]
+
+
+def words(mode):
+    """How the writing looks: its colour, and what overlays.shader() takes."""
+    own, value = main(mode), lambda key, plain: plain if mode[key] is None else mode[key]
+    colour = {key: own if mode[key] == "auto" else mode[key] for key in ("tx", "ts", "tg", "te")}
+    look = {**({"text": mode["tx_o"]} if value("tx_o", 100) < 100 else {}), **({"shadow": (colour["ts"], value("ts_p", 70), value("ts_d", 1.5), value("ts_s", 2))} if colour["ts"] else {}),
+            **({"glow": (colour["tg"], value("tg_p", 70), value("tg_r", 5))} if colour["tg"] else {}), **({"edge": (colour["te"], value("te_o", 100), value("te_w", 1))} if colour["te"] else {})}
+    return colour["tx"], look
+
+
+def own_buttons(mode):
+    """The colours chosen for each button of the windows and for the signs on them, only the ones that were chosen."""
+    return {kind: main(mode) if mode[key] == "auto" else mode[key] for kind, key in (("minimize", "b_min"), ("maximize", "b_max"), ("restore", "b_max"), ("close", "b_close"), ("sign", "b_sign")) if mode[key]}
 
 
 def windows(mode):

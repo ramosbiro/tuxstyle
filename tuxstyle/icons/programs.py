@@ -67,7 +67,7 @@ def logos(known):
     return found
 
 
-def framed(frame, picture):
+def framed(frame, picture, side=36):
     """frame: the dressed frame, an SVG of 64."""
-    image = f'<image x="14" y="14" width="36" height="36" preserveAspectRatio="xMidYMid meet" xlink:href="data:image/png;base64,{picture}"/>'
+    image = f'<image x="{32 - side / 2:g}" y="{32 - side / 2:g}" width="{side:g}" height="{side:g}" preserveAspectRatio="xMidYMid meet" xlink:href="data:image/png;base64,{picture}"/>'
     return frame.replace("<svg ", '<svg xmlns:xlink="http://www.w3.org/1999/xlink" ', 1).replace("</svg>", image + "</svg>")

@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import urllib.parse
 
 HOME = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 p = argparse.ArgumentParser()
@@ -17,7 +18,8 @@ p.add_argument("--at", default="")
 p.add_argument("--fps", type=int, default=16)
 p.add_argument("--scale", type=float, default=1)
 p.add_argument("--quality", type=int, default=62)
-p.add_argument("--names", default="Fire,Portal,Shatter,Hexagons,Burn,Hologram,Glitch,Code rain,Pixels,Dust,Melt,Old TV")
+p.add_argument("--more", default="{}")
+p.add_argument("--names", default="Fire,Portal,Shatter,Hexagons,Burn,Hologram,Glitch,Code rain,Pixels,Dust,Melt,Old TV,Ice,Lightning,Black hole,Ink,Confetti,Bubbles,Smoke,Ripple,Flipping tiles,Blinds,Heart,Warp speed")
 a = p.parse_args()
 folder, done, wrong = tempfile.mkdtemp(), threading.Event(), []
 
@@ -47,8 +49,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 profile = tempfile.mkdtemp(dir=os.path.expanduser("~/.cache"))
-chrome = subprocess.Popen(["google-chrome", "--headless=new", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", f"--user-data-dir={profile}", "--remote-debugging-port=0",
-                           f"http://127.0.0.1:{server.server_port}/promo.html?what={a.what}&fps={a.fps}&at={a.at}&k={a.scale}&names={a.names.replace(' ', '%20')}"], stderr=subprocess.DEVNULL)
+chrome = subprocess.Popen(["google-chrome", "--headless=new", "--enable-logging=stderr", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", f"--user-data-dir={profile}", "--remote-debugging-port=0",
+                           f"http://127.0.0.1:{server.server_port}/promo.html?what={a.what}&fps={a.fps}&at={a.at}&k={a.scale}&names={urllib.parse.quote(a.names)}&more={urllib.parse.quote(a.more)}"], stderr=subprocess.DEVNULL)
 ok = done.wait(1500)
 chrome.terminate()
 shutil.rmtree(profile, ignore_errors=True)

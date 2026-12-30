@@ -8,16 +8,21 @@ window.tuxstyleDemo = (() => {
     if (!given || typeof given !== "object") return mode;
     mode.name = String(given.name ?? "").replace(/[\p{C}\s]+/gu, " ").trim().slice(0, 40);
     if (["colorful", "light", "dark"].includes(given.base)) mode.base = given.base;
-    for (const k of ["tint", "border", "folder", "lines", "accent", "paper", "title", "frame", "rest", "skin", "hem", "strip"]) { const v = given[k]; if (typeof v === "string" && (COLOUR.test(v) || (v === "auto" && !["tint", "folder", "lines", "rest"].includes(k)) || (v === "none" && ["frame", "rest", "hem", "strip"].includes(k)) || (v === "" && k !== "folder"))) mode[k] = v; }
+    for (const k of ["tint", "border", "folder", "lines", "accent", "paper", "title", "frame", "rest", "skin", "hem", "strip", ...D.own]) { const v = given[k]; if (typeof v === "string" && (COLOUR.test(v) || (v === "auto" && !["tint", "folder", "lines", "rest"].includes(k)) || (v === "none" && ["frame", "rest", "hem", "strip", "plate", "plate_e"].includes(k)) || (v === "" && k !== "folder"))) mode[k] = v; }
     if (["light", "dark"].includes(given.scheme)) mode.scheme = given.scheme;
     for (const [k, all] of Object.entries(D.places)) if (all.includes(given[k])) mode[k] = given[k];
     mode.width = between(given.width, .6, 3) ?? 1.7;
-    for (const [k, low, high] of [["curve", 0, 28], ["bar", 0, 100], ["menus", 20, 100], ["thick", 24, 96], ["size", 32, 128], ["glass", 40, 100], ["rim", 1, 8], ["hem_w", 1, 6], ["clock", 6, 28]]) mode[k] = between(given[k], low, high);
+    for (const [k, low, high] of [["curve", 0, 28], ["bar", 0, 100], ["menus", 0, 100], ["thick", 24, 96], ["size", 32, 128], ["glass", 0, 100], ["rim", 1, 8], ["hem_w", 1, 6], ["clock", 6, 28], ...D.numbers]) mode[k] = between(given[k], low, high);
+    const plain = D.effects.plain, colour = v => COLOUR.test(v) || v === "auto" ? v : "", known = (one, kind) => ({ ...plain, kind, ...Object.fromEntries(D.effects.ranges.map(([k, low, high]) => [k, between(one[k], low, high) ?? plain[k]])), color: colour(one.color), color2: colour(one.color2) });
+    mode.tuned = Object.fromEntries(Object.keys(D.effects.kinds).filter(k => given.tuned?.[k] && Object.hasOwn(given.tuned, k)).map(k => [k, known(given.tuned[k], k)]));
     mode.moves = {};
     for (const when of D.effects.moments) {
-      const one = given.moves?.[when], plain = D.effects.plain, colour = v => COLOUR.test(v) || v === "auto" ? v : "";
-      if (one && (one.kind === "none" || Object.hasOwn(D.effects.kinds, one.kind) && D.effects.kinds[one.kind].moments.includes(when))) mode.moves[when] = { kind: one.kind, speed: between(one.speed, 25, 300) ?? plain.speed, power: between(one.power, 0, 100) ?? plain.power, opacity: between(one.opacity, 10, 100) ?? plain.opacity, angle: between(one.angle, 0, 359), color: colour(one.color), color2: colour(one.color2) };
+      const one = given.moves?.[when];
+      if (one && (one.kind === "none" || Object.hasOwn(D.effects.kinds, one.kind) && D.effects.kinds[one.kind].moments.includes(when))) mode.moves[when] = known(one, one.kind);
     }
+    mode.cast = {};
+    for (const when of D.effects.moments) { const one = given.cast?.[when], list = Array.isArray(one?.list) ? one.list.filter((c, i, all) => c && Object.hasOwn(D.effects.kinds, c.kind) && D.effects.kinds[c.kind].moments.includes(when) && all.findIndex(o => o?.kind === c.kind) === i).slice(0, D.effects.most).map(c => known(c, c.kind)) : []; if (list.length) mode.cast[when] = { list, order: ["next", "random"].includes(one.order) ? one.order : "one" }; }
+    if (typeof given.font === "string") mode.font = given.font.replace(/[^\p{L}\p{N} \-.&+_]/gu, "").trim().slice(0, 60);
     return mode;
   }
   let kept = {}; try { kept = JSON.parse(localStorage[KEY] || "{}"); } catch { /* private window */ }
@@ -30,7 +35,7 @@ window.tuxstyleDemo = (() => {
   const asked = new URLSearchParams(location.search).get("lang") || kept.language || "";
   const choose = tag => { for (const one of tag ? [tag] : navigator.languages || ["en"]) { const name = one.replace("-", "_"), found = [name, name.split("_")[0]].find(n => D.all[n]) || (name.startsWith("zh") ? "zh_CN" : ""); if (found) return found; } return "en"; };
   const does = {
-    hello: () => tell({ hello: { version: D.version, texts: D.all[choose(asked)], language: choose(asked), languages: D.languages, chosen: asked && D.all[asked] ? asked : "", updates: true, ready: D.ready, modes: kept.modes, mode: clean(kept.mode || mine[0]), desktop: "KDE Plasma", can: D.can, changed: false, light: false, effects: D.effects, drawings: D.drawings, glyphs: D.glyphs, live: false, colors: kept.colors || [] } }),
+    hello: () => tell({ hello: { version: D.version, texts: D.all[choose(asked)], language: choose(asked), languages: D.languages, chosen: asked && D.all[asked] ? asked : "", updates: true, ready: D.ready, modes: kept.modes, mode: clean(kept.mode || mine[0]), desktop: "KDE Plasma", can: D.can, changed: false, light: false, effects: D.effects, drawings: D.drawings, glyphs: D.glyphs, fonts: ["Arial", "Courier New", "Georgia", "Noto Sans", "Times New Roman", "Trebuchet MS", "Verdana"], live: false, colors: kept.colors || [] } }),
     keep: ({ mode }) => { kept.mode = mode; save(); },
     save: ({ mode, old }) => { kept.modes = [...kept.modes.filter(m => m.name !== mode.name && m.name !== old), clean(mode)]; kept.mode = mode; save(); tell({ modes: kept.modes }); },
     delete: ({ name }) => { kept.modes = kept.modes.filter(m => m.name !== name); save(); tell({ modes: kept.modes }); },

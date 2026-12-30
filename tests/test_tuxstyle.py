@@ -127,7 +127,7 @@ class Windows(unittest.TestCase):
 class Effects(unittest.TestCase):
     def test_nothing_strange_gets_in(self):
         bad = effects.clean({"open": {"kind": "fire", "speed": 9999, "power": True, "opacity": -4, "angle": "1); x", "color": "red); }", "color2": "AUTO"}, "move": {"kind": "fire"}, "close": {"kind": ["none"]}, "resize": "jelly", "other": {"kind": "fade"}})
-        self.assertEqual(bad, {"open": {"kind": "fire", "speed": 300, "power": 50, "opacity": 10, "angle": None, "color": "", "color2": ""}})
+        self.assertEqual(bad, {"open": {"kind": "fire", "speed": 300, "power": 50, "grain": 50, "many": 50, "glow": 50, "tail": 50, "opacity": 0, "angle": None, "color": "", "color2": ""}})
         self.assertEqual(effects.clean(None), {})
 
     def test_every_effect_is_whole(self):
@@ -135,10 +135,10 @@ class Effects(unittest.TestCase):
         for kind, (_ms, uses, moments, *_rest) in effects.KINDS.items():
             for moment in moments:
                 with self.subTest(kind=kind, moment=moment), tempfile.TemporaryDirectory() as folder:
-                    effects.write(folder, effects.clean({moment: {"kind": kind, "color": "auto"}}), "#22c55e")
+                    effects.write(folder, effects.ours(effects.played({"moves": effects.clean({moment: {"kind": kind, "color": "auto"}}), "cast": {}})), "#22c55e")
                     with open(os.path.join(folder, "contents", "code", "main.js"), encoding="utf-8") as file:
                         self.assertNotIn("/*", file.read())
-                    path = os.path.join(folder, "contents", "shaders", moment + "_core.frag")
+                    path = os.path.join(folder, "contents", "shaders", moment + "0_core.frag")
                     self.assertEqual(os.path.exists(path), kind in drawn)
                     if kind in drawn:
                         with open(path, encoding="utf-8") as file:
@@ -147,7 +147,9 @@ class Effects(unittest.TestCase):
                         self.assertIn("hold(vec2" if kind.startswith("hold_") else "go(vec2", text)
                         self.assertEqual("color" in uses, bool(re.search(r"\bA\b", drawn[kind])))
                         self.assertEqual("color2" in uses, bool(re.search(r"\bB\b", drawn[kind])))
-                        self.assertEqual("angle" in uses, bool(re.search(r"along|across|DIR", drawn[kind])))
+                        for key in ("power", "grain", "many", "glow", "tail"):
+                            self.assertEqual(key in uses.split(), key.upper() in drawn[kind] or key == "glow" and "shine(" in drawn[kind], key)
+                        self.assertEqual("angle" in uses, bool(re.search(r"along|across|front\(|DIR", drawn[kind])))
 
     def test_every_effect_has_a_name(self):
         with open(os.path.join(os.path.dirname(effects.__file__), "web", "app.js"), encoding="utf-8") as file:
@@ -311,6 +313,26 @@ class Update(unittest.TestCase):
             update.replace_home(data.getvalue(), place)
             self.assertEqual(sorted(os.listdir(place)), ["app.py", "web"])
             self.assertEqual(os.listdir(folder), ["tuxstyle"])
+
+
+class Writing(unittest.TestCase):
+    def test_the_look_of_the_writing(self):
+        from tuxstyle import overlays
+        colour, look = modes.words(modes.clean({"name": "x", "tx": "#ffffff", "ts": "#000000", "ts_p": 0, "te": "#ff0000", "te_w": 2}))
+        self.assertEqual((colour, set(look), look["shadow"][1]), ("#ffffff", {"shadow", "edge"}, 0))
+        self.assertEqual(modes.words(modes.clean({"name": "x"})), ("", {}))
+        for core in (True, False):
+            made = overlays.shader(40, [("#000000", "#ffffff")], core, "", look)
+            self.assertIn("LEVEL = 0.400", made)
+            self.assertNotIn("%(", made)
+            self.assertEqual(made.count("{"), made.count("}"))
+
+    def test_the_font_is_only_a_name(self):
+        self.assertEqual(modes.clean({"name": "x", "font": 'Noto Sans"; } * {'})["font"].strip(), "Noto Sans")
+
+    def test_a_window_with_the_shader_is_kept_up_to_date(self):
+        from tuxstyle import overlays
+        self.assertIn("windowDamaged.connect", overlays.DRESS)
 
 
 if __name__ == "__main__":

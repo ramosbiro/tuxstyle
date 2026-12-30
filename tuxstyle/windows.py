@@ -7,10 +7,10 @@ from .gtk import ink
 from .icons.pieces import shade
 from .plasma import M, nine
 
-BUTTONS = ("dots", "lines", "tiles")
+BUTTONS = ("dots", "rings", "lines", "tiles", "solid")
 GLASS = """// Made by TuxStyle: how much is seen through the windows
 var LEVEL = %s;
-function dress(w) { if (w && w.normalWindow && !w.fullScreen) w.opacity = LEVEL; }
+function dress(w) { if (w && w.normalWindow && !w.fullScreen && !/tuxstyle/i.test(w.resourceClass)) w.opacity = LEVEL; }
 function watch(w) {
     if (!w || !w.normalWindow) return;
     dress(w);
@@ -30,36 +30,43 @@ def mix(a, b, part):
     return "#%02x%02x%02x" % tuple(round(x + (y - x) * part) for x, y in zip(rgb(a), rgb(b)))
 
 
-def outline(frame, rest, rim):
+def outline(frame, rest, rim, frame_o=None, rest_o=None):
     """The border of the window in use and the one of the others: ((colour or None, opacity, thickness), the same), None: leave it.
     frame and rest: a colour, "none" or ""; without a choice for the others, they get a weaker one."""
-    def one(colour, alpha):
-        return (None, 0, 0) if colour == "none" else (colour or None, alpha, rim or 1) if colour or rim else None
-    return one(frame, 255), one(rest, 255) if rest else one(frame, 90)
+    def one(colour, alpha, part):
+        alpha = alpha if part is None else round(part * 2.55)
+        return (None, 0, 0) if colour == "none" else (colour or None, alpha, rim or 1) if colour or rim or part is not None else None
+    return one(frame, 255, frame_o), one(rest, 255, rest_o) if rest else one(frame, 90, rest_o)
 
 
 def dark(colour): return ink(colour) == "#ffffff"
 
 
-def scheme(parts, paper, title):
+def scheme(parts, paper, title, words=""):
     """The colours of KDE with another background and another title bar. parts: [(header, text)], as in kdeglobals."""
     if paper:
         text, deep = ink(paper), mix(paper, "#000000", .28) if dark(paper) else mix(paper, "#ffffff", .55)
         areas = {"Window": paper, "View": deep, "Button": mix(paper, text, .09), "Tooltip": paper, "Complementary": paper, "Header": title or paper}
     else:
         areas = {"Header": title}
-    out = []
+    out, every = [], ("Window", "View", "Button", "Tooltip", "Complementary", "Header", "WM")
     for header, part in parts:
         group = re.match(r"\[Colors:(\w+)\]", header)
         colour = areas.get(group[1]) if group else (title or paper) if header == "[WM]" else None
         if colour:
-            text = ink(colour)
+            text = words or ink(colour)
             if header == "[WM]":
                 given = {"activeBackground": colour, "inactiveBackground": mix(colour, text, .04), "activeForeground": text, "inactiveForeground": mix(text, colour, .4)}
             else:
                 given = {"BackgroundNormal": colour, "BackgroundAlternate": mix(colour, text, .05), "ForegroundNormal": text, "ForegroundInactive": mix(text, colour, .35)}
             kept = "".join(line for line in part.split("\n", 1)[1].splitlines(True) if line.split("=")[0] not in given and line.strip())
             part = header + "\n" + "".join(f"{key}={','.join(map(str, rgb(value)))}\n" for key, value in given.items()) + kept + "\n"
+        elif words and (group[1] if group else header.strip("[]")) in every:
+            ground = re.search(r"(?m)^(?:BackgroundNormal|activeBackground)=(\d+),(\d+),(\d+)", part)
+            soft = mix(words, "#%02x%02x%02x" % tuple(min(255, int(n)) for n in ground.groups()), .35) if ground else words
+            names = ("activeForeground", "inactiveForeground") if header == "[WM]" else ("ForegroundNormal", "ForegroundInactive")
+            kept = "".join(line for line in part.split("\n", 1)[1].splitlines(True) if line.split("=")[0] not in names and line.strip())
+            part = header + "\n" + "".join(f"{key}={','.join(map(str, rgb(value)))}\n" for key, value in zip(names, (words, soft))) + kept + "\n"
         out.append(part)
     return "".join(out)
 
@@ -69,16 +76,26 @@ SIGNS = {"close": "M23 23L41 41M41 23L23 41", "minimize": "M22 36H42", "maximize
 DOTS = {"close": "#ff5f57", "minimize": "#febc2e", "maximize": "#28c840", "restore": "#28c840"}
 
 
-def button(kind, style, colour, text, state="active", tinted=False):
-    """One button in a square of 64: kind of SIGNS, style of BUTTONS."""
+def button(kind, style, colour, text, state="active", tinted=False, own=None):
+    """One button in a square of 64: kind of SIGNS, style of BUTTONS. own: the colours chosen one by one, by kind, and "sign"."""
+    own = own or {}
+    mine, mark = own.get(kind), own.get("sign")
     rest, near = state == "inactive", state in ("hover", "pressed")
     if style == "dots":
         base = {"close": colour, "minimize": shade(colour, .78), "maximize": shade(colour, 1.22), "restore": shade(colour, 1.22)}[kind] if tinted else DOTS[kind]
+        base = mine or base
         fill = mix(base, "#808080", .75) if rest else base
-        sign = f'<path d="{SIGNS[kind]}" fill="none" stroke="#000000" stroke-opacity=".62" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' if near else ""
+        sign = f'<path d="{SIGNS[kind]}" fill="none" stroke="{mark or "#000000"}" stroke-opacity="{1 if mark else .62}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' if near or mark else ""
         return f'<circle cx="32" cy="32" r="{22 if state != "pressed" else 20}" fill="{fill}"/>{sign}'
-    danger = "#ff5f57" if kind == "close" else colour
-    line = mix(text, "#808080", .6) if rest else "#ffffff" if near and style == "lines" and kind == "close" else text if near or style == "lines" else colour
+    colour = mine or colour
+    danger = "#ff5f57" if kind == "close" and not mine else colour
+    if style in ("rings", "solid"):
+        back = mix(colour, "#808080", .7) if rest else danger if near else colour
+        sign = mark or (ink(back) if style == "solid" or near else back)
+        shape = 'x="8" y="8" width="48" height="48" ' + (f'rx="24" fill="{back}" fill-opacity="{1 if near else 0}" stroke="{back}" stroke-width="3.6"' if style == "rings" else f'rx="15" fill="{shade(back, 1.12) if near else back}"')
+        return f'<rect {shape}/><path d="{SIGNS[kind]}" fill="none" stroke="{sign}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(4.800 4.800) scale(.85)"/>'
+    line = mix(text, "#808080", .6) if rest else "#ffffff" if near and style == "lines" and kind == "close" else text if near or style == "lines" and not mine else colour
+    line = mark if mark and not rest else line
     if style == "tiles":
         frame = (f'<rect x="8" y="8" width="48" height="48" rx="15" fill="{danger if near else colour}" fill-opacity="{.34 if near else .13}"/>'
                  f'<rect x="8" y="8" width="48" height="48" rx="15" fill="none" stroke="{line if rest else danger if near else colour}" stroke-opacity="{.45 if rest else 1}" stroke-width="3.4"/>')
@@ -90,10 +107,10 @@ def button(kind, style, colour, text, state="active", tinted=False):
 def _svg(inside, width, height): return f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">\n{inside}</svg>\n'
 
 
-def decoration(folder, name, style, title, frame, colour, tinted, curve, line, rest="", rim=None):
+def decoration(folder, name, style, title, frame, colour, tinted, curve, line, rest="", rim=None, own=None, size=24, title_o=None, frame_o=None, rest_o=None, words=""):
     """A window decoration of KDE (Aurorae). line: draws the border too, where nothing else can."""
     os.makedirs(folder, exist_ok=True)
-    text, r = ink(title), max(4, min(curve, 20))
+    text, r = words or ink(title), max(4, min(curve, 20))
     plain, thick = mix(title, text, .16), rim or 1
     edge = plain if frame in ("", "none") else frame
     idle = mix(edge, title, .5) if rest in ("", "none") else rest
@@ -101,19 +118,19 @@ def decoration(folder, name, style, title, frame, colour, tinted, curve, line, r
     shown = (line and frame != "none", line and rest != "none")
     pieces, step = "", 2 * r + M + 8
     for n, (prefix, fill, border) in enumerate((("decoration-", title, edge), ("decoration-inactive-", mix(title, text, .03), idle))):
-        pieces += nine(prefix, n * step, r, (fill, 1), (border, 1) if shown[n] else None, thick)
+        pieces += nine(prefix, n * step, r, (fill, (100 if title_o is None else title_o) / 100), (border, (100 if (frame_o, rest_o)[n] is None else (frame_o, rest_o)[n]) / 100) if shown[n] else None, thick)
     for n, (prefix, fill) in enumerate((("decoration-maximized", title), ("decoration-maximized-inactive", mix(title, text, .03)))):
-        pieces += f'<rect id="{prefix}-center" x="{n * 40}" y="{step + 60}" width="32" height="32" fill="{fill}"/>\n'
+        pieces += f'<rect id="{prefix}-center" x="{n * 40}" y="{step + 60}" width="32" height="32" fill="{fill}" fill-opacity="{(100 if title_o is None else title_o) / 100:g}"/>\n'
     files = {"decoration.svg": _svg(pieces, 2 * step, step + 100)}
     for kind in SIGNS:
-        row = "".join(f'<g id="{state}-center" transform="translate({n * 70},0)"><rect width="64" height="64" fill="#000" fill-opacity="0"/>{button(kind, style, colour, text, state, tinted)}</g>\n'
+        row = "".join(f'<g id="{state}-center" transform="translate({n * 70},0)"><rect width="64" height="64" fill="#000" fill-opacity="0"/>{button(kind, style, colour, text, state, tinted, own)}</g>\n'
                       for n, state in enumerate(("active", "inactive", "hover", "pressed")))
         files[kind + ".svg"] = _svg(row, 280, 64)
     side = thick if line else 0
     colours = ",".join(map(str, rgb(text)))
     files[os.path.basename(folder) + "rc"] = (f"[General]\nActiveTextColor={colours},255\nInactiveTextColor={colours},150\nTitleAlignment=Center\nTitleVerticalAlignment=Center\nAnimation=120\n\n"
         f"[Layout]\nBorderLeft={side}\nBorderRight={side}\nBorderBottom={side}\nTitleEdgeTop=4\nTitleEdgeBottom=4\nTitleEdgeLeft=9\nTitleEdgeRight=9\nTitleEdgeTopMaximized=3\nTitleEdgeBottomMaximized=3\nTitleEdgeLeftMaximized=9\nTitleEdgeRightMaximized=9\n"
-        "TitleBorderLeft=8\nTitleBorderRight=8\nTitleHeight=24\nButtonWidth=24\nButtonHeight=24\nButtonSpacing=7\nButtonMarginTop=0\nExplicitButtonSpacer=10\nPaddingTop=0\nPaddingBottom=0\nPaddingLeft=0\nPaddingRight=0\n")
+        f"TitleBorderLeft=8\nTitleBorderRight=8\nTitleHeight={max(24, size)}\nButtonWidth={size}\nButtonHeight={size}\nButtonSpacing={max(4, round(size * .29))}\nButtonMarginTop=0\nExplicitButtonSpacer=10\nPaddingTop=0\nPaddingBottom=0\nPaddingLeft=0\nPaddingRight=0\n")
     files["metadata.desktop"] = f"[Desktop Entry]\nName=TuxStyle: {name}\nType=Service\nX-KDE-PluginInfo-Name={os.path.basename(folder)}\nX-KDE-PluginInfo-License=GPL-3.0-or-later\n"
     files["metadata.json"] = json.dumps({"KPlugin": {"Id": os.path.basename(folder), "Name": "TuxStyle: " + name, "License": "GPL-3.0-or-later"}})
     for file, content in files.items():
@@ -121,11 +138,26 @@ def decoration(folder, name, style, title, frame, colour, tinted, curve, line, r
             out.write(content)
 
 
-def sheet(paper, title, frame, buttons, colour, tinted, light, rest="", rim=None):
+def sheet(paper, title, frame, buttons, colour, tinted, light, rest="", rim=None, own=None, frame_o=None, rest_o=None, words="", look=None):
     """The same for the programs of GTK that draw their own title bar."""
-    out = []
+    out, look = [], look or {}
+    lines = []
+    if "edge" in look:
+        colour_, part, wide = look["edge"]
+        lines += [f"{x * wide:g}px {y * wide:g}px 0 alpha({colour_}, {part / 100:g})" for x, y in ((1, 0), (-1, 0), (0, 1), (0, -1), (.7, .7), (-.7, .7), (.7, -.7), (-.7, -.7))]
+    if "glow" in look:
+        colour_, part, wide = look["glow"]
+        lines += [f"0 0 {wide:g}px alpha({colour_}, {part / 100:g})"] * 2
+    if "shadow" in look:
+        colour_, part, far, soft = look["shadow"]
+        lines.append(f"{far:g}px {far:g}px {soft:g}px alpha({colour_}, {part / 100:g})")
+    if lines:
+        out.append(f"window, popover, menu, headerbar, headerbar .title {{ text-shadow: {', '.join(lines)}; }}")
+    if words or "text" in look:
+        faded = f"alpha({words or '@theme_fg_color'}, {look.get('text', 100) / 100:g})"
+        out.append(f"window label:not(:disabled), textview text, headerbar .title {{ color: {faded}; }}")
     if paper:
-        text = ink(paper)
+        text = words or ink(paper)
         out.append(f"window.background, dialog.background, popover > contents {{ background-color: {paper}; color: {text}; }}\n"
                    f".view, iconview, textview text, list, treeview.view {{ background-color: {mix(paper, '#000000', .2) if dark(paper) else mix(paper, '#ffffff', .5)}; color: {text}; }}\n"
                    f".sidebar, .navigation-sidebar, toolbar, statusbar {{ background-color: {mix(paper, text, .04)}; color: {text}; }}\n"
@@ -134,24 +166,28 @@ def sheet(paper, title, frame, buttons, colour, tinted, light, rest="", rim=None
     if title or paper:
         bar = title or paper
         out.append(f"@define-color headerbar_bg_color {bar};\n@define-color headerbar_fg_color {ink(bar)};\nheaderbar, .titlebar {{ background-color: {bar}; background-image: none; color: {ink(bar)}; }}")
-    for state, found in zip(("", ":backdrop"), outline(frame, rest, rim)):
+    for state, found in zip(("", ":backdrop"), outline(frame, rest, rim, frame_o, rest_o)):
         if found:
             line = f"0 0 0 {found[2]}px alpha({found[0] or ('#000000' if light else '#ffffff')}, {found[1] / 255 if found[0] else .2:.2g}), " if found[2] else ""
             out.append(f"decoration{state}, window.csd{state} {{ box-shadow: {line}0 6px 22px rgba(0,0,0,.4); outline: 0; }}")
     if buttons:
-        text = ink(title or paper or ("#ffffff" if light else "#101010"))
+        text, chosen, plain, own = ink(title or paper or ("#ffffff" if light else "#101010")), buttons, colour, own or {}
         for name in ("close", "minimize", "maximize"):
             old, new = f"headerbar button.titlebutton.{name}", f"windowcontrols > button.{name}"
             bare = "background: none; box-shadow: none; border: none; outline: none; -gtk-icon-shadow: none;"
+            colour, buttons, mark = own.get(name, plain), {"rings": "tiles", "solid": "tiles"}.get(chosen, chosen), own.get("sign")
             if buttons == "dots":  # painted, not sized: whoever is taller than it is wide would stretch it
                 base = {"close": colour, "minimize": shade(colour, .78), "maximize": shade(colour, 1.22)}[name] if tinted else DOTS[name]
-                for sign, over in (("transparent", ""), ("rgba(0,0,0,.65)", ":hover")):
+                base = own.get(name, base)
+                for sign, over in ((mark or "transparent", ""), (mark or "rgba(0,0,0,.65)", ":hover")):
                     out.append(f"{old}{over}, {new}{over} {{ {bare} background-image: radial-gradient(circle, {base} 7px, transparent 8px); color: {sign}; min-width: 24px; padding: 0; margin: 0; }}\n"
                                f"{new}{over} > image {{ {bare} color: {sign}; -gtk-icon-size: 12px; }}")
                 continue
-            hover = "#ff5f57" if name == "close" else colour
+            hover = "#ff5f57" if name == "close" and name not in own else colour
             line, ground = (f"border: 1px solid {colour};", f"alpha({colour}, .13)") if buttons == "tiles" else ("border: none;", "transparent")
-            shape = f"background-image: none; background-color: {ground}; color: {colour if buttons == 'tiles' else text}; {line} border-radius: 9px; min-width: 22px; min-height: 22px; padding: 0; box-shadow: none;"
+            ground = {"solid": colour, "rings": "transparent"}.get(chosen, ground)
+            sign = mark or (ink(colour) if chosen == "solid" else colour if buttons == "tiles" or name in own else text)
+            shape = f"background-image: none; background-color: {ground}; color: {sign}; {line} border-radius: {99 if chosen == 'rings' else 9}px; min-width: 22px; min-height: 22px; padding: 0; box-shadow: none;"
             lit = f"background-color: {hover}; color: {ink(hover)};"
             out.append(f"{old} {{ {shape} margin: 0 3px; }}\n{old}:hover {{ {lit} }}\n{new}, {new}:hover {{ {bare} padding: 5px 0; margin: 0 3px; }}\n{new} > image {{ {shape} margin: 0; -gtk-icon-size: 14px; }}\n{new}:hover > image {{ {lit} }}")
     return "\n".join(out)

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.0 (2026-12-30)
+
+- Text, a new tab: font, size, bold, italic, color, opacity, shadow, glow and outline of what is written in the system.
+- 43 window effects, 15 of them new: ice, lightning, black hole, ink, confetti, bubbles, smoke, heart, warp and more. Each one shows only the settings it has, such as the size of the letters of the code rain, that now always falls.
+- Several effects for the same moment: only the chosen one, one after the other, or by chance.
+- Opacity from 0 to 100, each on its own: whole window, only its background, title bar, borders, icons, menus and bar.
+- Window buttons in five shapes, with the color of each one, the sign, the size and the side.
+- The frame of the programs: background or none, opacity, border, thickness, curve and size.
+- A border that is easy to hold with the finger to resize a window, on KDE Plasma.
+- The start menu of KDE with its four corners round, and its width and height.
+- Colorful, Dark and Light change only the style: borders, windows, menus and bar stay as they were. Undo and redo.
+- The preview is closer to the real thing: the search types, the icons of the desktop open, the start menu has its sidebar, settings and power.
+- Each tab is divided into parts, to scroll less.
+- Fixed: after applying, icons of open programs and of the desktop kept the color of before.
+- Fixed: a maximized window in use had no border, and only the ones behind showed one.
+
 ## 0.4.0 (2026-12-30)
 
 - Window effects, on KDE Plasma: what a window does when it opens, closes, is minimized, maximized, dragged and resized. 28 of them, among them fire, burn, dust, shatter, portal, hologram, code rain, jelly and the magic lamp.

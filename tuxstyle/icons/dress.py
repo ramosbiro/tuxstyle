@@ -33,6 +33,11 @@ def contorno(corpo, borda, largura):
     return re.sub(r'<(?:rect|circle|path|ellipse)\b[^>]*/>', f, corpo)
 
 
+def faint(svg, part):
+    """The whole drawing seen through. part: from 0 to 100, or None."""
+    return svg if part is None or part >= 100 else re.sub(r'^(<svg[^>]*>)(.*)</svg>$', rf'\1<g opacity="{part / 100:g}">\2</g></svg>', svg, flags=re.S)
+
+
 def dress(svg, modo='colorful', escolhida=None, borda=None, largura=1.7):
     """escolhida: tints everything with this colour. borda: the outline; "auto" takes the colour of the drawing; None is without."""
     base = escolhida or dominante(svg)
