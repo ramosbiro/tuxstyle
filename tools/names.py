@@ -142,7 +142,7 @@ for n, piece in N.DISCOS.items(): put('files', n, ['piece', piece], also)
 for n, c, s in (('drive-harddisk', GREY, None), ('drive-harddisk-root', BLUE, None), ('drive-harddisk-encrypted', GREY, 'lock'), ('drive-partition', GREY, None), ('drive-multidisk', GREY, 'stack-2'), ('drive-multipartition', GREY, 'layout-columns')):
     put('files', n, ['disk', c, s], also)
 also = aliases('apps')
-for n in ('folder', 'inode-directory', 'system-file-manager', 'org.kde.dolphin'): put('apps', n, ['folder', BLUE, None])
+for n in ('folder', 'inode-directory', 'system-file-manager', 'org.kde.dolphin', 'io.github.ramosbiro.TuxFiles'): put('apps', n, ['folder', BLUE, None])
 for table in (N.PROGRAMAS, MORE_APPS):
     for n, piece in table.items(): put('apps', n, ['folder', BLUE, None] if piece == 'folder' else ['piece', piece], also)
 names['files'].pop('folder', None); names['files'].pop('inode-directory', None)
