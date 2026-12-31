@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.4 (2026-12-31)
+
+- On LXQt the bar can hide only when a window covers it, as on the others; before, that choice hid it always.
+- Hiding the bar was tried on Xfce, MATE, Cinnamon, LXQt and Budgie. On Budgie the bar itself only hides when there is a window over it.
+
 ## 0.9.3 (2026-12-31)
 
 - The clock and the temperature follow the size of the icons of the bar, also on screens with many pixels, on KDE Plasma.

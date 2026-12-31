@@ -1509,7 +1509,7 @@ class Files(Gtk):
             self._panels(lambda text: self._bar(text, **{"opacity": mode["bar"], "background-color": self.ground(mode) or ("#fafbfc" if self.light() else "#0a0a0a")}))
 
     def arrange(self, mode):
-        lines = {**({"position": mode["edge"].capitalize()} if mode["edge"] else {}), **({"panelSize": mode["thick"], "iconSize": max(16, round(mode["thick"] * .7))} if mode["thick"] else {}), **({"hidable": str(mode["hide"] != "no").lower(), "visible-margin": "true"} if mode["hide"] else {})}
+        lines = {**({"position": mode["edge"].capitalize()} if mode["edge"] else {}), **({"panelSize": mode["thick"], "iconSize": max(16, round(mode["thick"] * .7))} if mode["thick"] else {}), **({"hidable": str(mode["hide"] != "no").lower(), "hide-on-overlap": str(mode["hide"] == "windows").lower(), "visible-margin": "true"} if mode["hide"] else {})}
         if lines:
             self._panels(lambda text: self._bar(text, **lines))
         if mode["size"]:
