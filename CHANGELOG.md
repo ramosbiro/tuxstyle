@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.6 (2026-12-31)
+
+- TuxVolt has its own mark back, the bolt inside the ring, in the line of the theme. Since 0.9.5 it was showing a battery.
+- **Start menu, on KDE Plasma.** The four corners stay round also when a window fills the screen and the bar goes back to the edge.
+- In "All applications" each letter is as high as its own programs, and the space follows the size of the icons. Before, each one could take the whole page.
+- With a size chosen, the icons keep it when the menu is small: the grid scrolls.
+- The search field, and the others where something is written, follow the curve.
+
 ## 0.9.5 (2026-12-31)
 
 - **System icons, all with the same line.** "Line icons" are now called **System icons**, and their thickness goes from 0.1 to 5, in steps of 0.1. Before, 1.8 was the thinnest.

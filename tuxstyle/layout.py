@@ -70,10 +70,10 @@ if (bar && M.weather) {
   const at = { start: 0, side: all.findIndex(isTasks) + 1, end: all.length - all.slice().reverse().findIndex(w => isClock(w)) - 1 }[M.weather];
   if (sky.length) { all.splice(at >= 0 && at <= all.length ? at : all.length, 0, ...sky); place(all); }
 }
-if (bar && (M.launch !== null || M.apps !== null || M.gap !== null || M.peek || M.cols !== null || M.rows !== null || M.align === "center")) {  // the sizes that Plasma has no setting for
+if (bar && (M.launch !== null || M.apps !== null || M.gap !== null || M.peek || M.cols !== null || M.rows !== null || M.align === "center" || M.apart)) {  // the sizes that Plasma has no setting for
   const helper = bar.widgets().find(isHelper) || bar.addWidget("io.github.ramosbiro.tuxstyle.sizes");
   if (helper) { for (const key of ["launch", "apps", "cols", "rows"]) put(helper, key, M[key] || 0); put(helper, "gap", M.gap === null ? -1 : M.gap); put(helper, "peek", M.peek || ""); }
-  if (helper) put(helper, "ground", M.ground || "");
+  if (helper) { put(helper, "ground", M.ground || ""); put(helper, "round", !!M.apart); }
   if (helper) for (const [key, value] of [["wide", M.cols && M.wide], ["high", M.rows && M.high]]) put(helper, key, value || 0);
   if (M.cols !== null || M.rows !== null) bar.widgets().filter(isStart).forEach(w => { put(w, "applicationsDisplay", 0); put(w, "favoritesDisplay", 0); });  // a grid, not a list
   if (M.launch !== null) bar.widgets().filter(isStart).forEach(w => put(w, "compactMode", false));
@@ -95,7 +95,7 @@ panels().forEach(p => p.widgets().filter(isHelper).forEach(w => put(w, "ground",
 """
 BACK = HELP + """
 const mine = panels().some(p => p.widgets().some(isHelper));
-if (mine && !M.last) { panels().forEach(p => p.widgets().filter(isHelper).forEach(w => ["launch", "apps", "cols", "rows", "wide", "high", "gap", "peek"].forEach(key => put(w, key, key === "gap" ? -1 : key === "peek" ? "" : 0)))); print("again"); }  // first the sizes go back, then who changed them goes
+if (mine && !M.last) { panels().forEach(p => p.widgets().filter(isHelper).forEach(w => ["launch", "apps", "cols", "rows", "wide", "high", "gap", "peek", "round"].forEach(key => put(w, key, key === "gap" ? -1 : key === "peek" ? "" : key === "round" ? false : 0)))); print("again"); }  // first the sizes go back, then who changed them goes
 else {
 if (mine) panels().forEach(p => p.widgets().filter(isHelper).forEach(w => w.remove()));
 const was = M.bar && panels().find(p => p.id === M.bar.id);

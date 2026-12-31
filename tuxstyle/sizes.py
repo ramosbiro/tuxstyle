@@ -60,22 +60,36 @@ PlasmoidItem {
     // So many columns, or rows, fill what the menu shows.
     function across(grid) { const box = grid.parent; return box && box.width > 0 ? Math.max(32, Math.floor((box.width - grid.leftMargin - grid.rightMargin - (menu.mayHaveGridWithScrollBar ? 24 : 0)) / cols)) : 0; }
     function page(grid) { for (let one = grid.parent; one; one = one.parent) if (one.replace !== undefined && one.currentItem !== undefined && one.depth !== undefined) return one; return grid.parent; }
+    // "All applications" has one small grid for each letter: each one is as high as its own programs, and never as the whole page.
+    function part(grid) { for (let one = grid.parent, i = 0; one && i < 6; one = one.parent, i++) if (one.gridIndex !== undefined && one.parentView !== undefined) return true; return false; }
     function along(grid) { const box = page(grid); return box && box.height > 0 ? Math.max(40, Math.floor((box.height - grid.topMargin - grid.bottomMargin) / rows)) : 0; }
     function sizeMenu() {
         const whole = menu?.fullRepresentationItem;
         if (!whole) return;
+        // The size that was chosen is held on the menu itself, so it does not grow for a moment when another page comes; only a wider column of names asks for more.
+        keep(whole, "Layout.minimumHeight", rows && high ? high : null);
+        let beside = -1;  // what is not the grid, from side to side
         let room = 0;  // the icon that still fits in a cell
         each(whole, one => {
             if (one.cellWidth !== undefined && one.columns !== undefined && one.movedWithKeyboard !== undefined) {
                 const plain = was.get(one)?.cellWidth ?? one.cellWidth, cell = launch ? Math.max(plain - 48 + launch, launch + 24) : 0, letters = plain < 60;  // the letters, to jump to one of them, are a grid too
-                const over = letters ? 0 : cols ? across(one) : cell, down = letters ? 0 : rows ? along(one) : cell;
+                const piece = !letters && part(one), over = letters ? 0 : cols ? across(one) : cell;
+                const need = Math.min(launch || 48, Math.max(16, (over || plain) - 16)) + 50;  // the icon that was asked for, and two lines of name
+                const down = letters ? 0 : piece ? (launch || cols ? need : 0) : rows ? Math.max(along(one), launch ? need : 0) : cell;
                 if (over) put(one, "cellWidth", over); else back(one, "cellWidth");
                 if (down) put(one, "cellHeight", down); else back(one, "cellHeight");
                 // The menu is never smaller than what the grid asks for: a fixed number, or each one would follow the other.
                 const step = Math.max(100, (launch || 48) + 52);
                 if (!letters && cols) put(one, "implicitWidth", wide ? Math.max(120, wide - whole.width + one.parent.width) : cols * step + one.leftMargin + one.rightMargin + 26); else back(one, "implicitWidth");
-                if (!letters && rows) put(one, "implicitHeight", high ? Math.max(120, high - whole.height + page(one).height) : rows * step + one.topMargin + one.bottomMargin); else back(one, "implicitHeight");
-                if (!letters && (cols || rows)) room = Math.max(16, Math.min(one.cellWidth - 16, one.cellHeight - 52));
+                if (!letters && !piece && rows) put(one, "implicitHeight", high ? Math.max(120, high - whole.height + page(one).height) : rows * step + one.topMargin + one.bottomMargin); else back(one, "implicitHeight");
+                if (!letters && !piece && one.parent.width > 0) beside = whole.width - one.parent.width;
+                if (!letters && (cols || rows)) room = Math.max(16, Math.min(one.cellWidth - 16, one.cellHeight - 50));
+            }
+            // The list of the letters, and the one of what was searched, ask for the same room as the grids: the menu keeps its size from one page to the other.
+            if (one.cellWidth === undefined && one.movedWithKeyboard !== undefined && one.parent?.mainContentView) {
+                if (one.parent.width > 0) beside = whole.width - one.parent.width;
+                if (cols && wide) put(one, "implicitWidth", Math.max(120, wide - whole.width + one.parent.width)); else back(one, "implicitWidth");
+                if (rows && high) put(one, "implicitHeight", Math.max(120, high - whole.height + one.height)); else back(one, "implicitHeight");
             }
             if (one.iconAndLabelsShouldlookSelected !== undefined && one.icon !== undefined && !one.isCategoryListItem) {
                 const grid = one.compact === undefined, size = !grid ? Math.min(launch, 64) : room ? Math.min(launch || 48, room) : launch;
@@ -84,6 +98,22 @@ PlasmoidItem {
                 return false;
             }
         });
+        if (!(cols && wide)) keep(whole, "Layout.minimumWidth", null);
+        else if (beside >= 0) keep(whole, "Layout.minimumWidth", Math.max(wide, Math.round(beside + cols * Math.max(74, Math.min(launch || 48, 48) + 36))));
+    }
+    // What opens from a bar loses the corners on its side when it touches it, as with a window that fills the screen: here it keeps the four, a little away from the bar.
+    readonly property bool round: Plasmoid.configuration.round
+    property bool rounded: false
+    function loose(whole) {
+        const own = whole?.Window?.window;
+        if (!own || own.removeBorderStrategy === undefined || own.margin === undefined) return;
+        keep(own, "removeBorderStrategy", round ? PlasmaCore.AppletPopup.Never : null); keep(own, "margin", round ? Kirigami.Units.largeSpacing : null);
+    }
+    function roundAll() {
+        if (!round && !rounded) return;
+        rounded = round;
+        loose(menu?.fullRepresentationItem);
+        for (const box of boxOf(menu || tasks || root)?.parent?.children || []) loose(box.applet?.fullRepresentationItem);
     }
     function sizeTray() {
         const grid = corner?.visibleLayout;
@@ -131,7 +161,7 @@ PlasmoidItem {
         }
         else all[key] = hold.createObject(root, { target: item, property: key, value, when: true });
     }
-    function letGo() { for (const [item, all] of held) for (const key of Object.keys(all)) keep(item, key, null); }
+    function letGo(whole = false) { for (const [item, all] of held) if (whole || item.removeBorderStrategy === undefined) for (const key of Object.keys(all)) keep(item, key, null); }
     // Some drawings have room around them inside their own picture: what is made equal is what is seen, not the picture.
     property var shares: new Map()  // of each icon: how much of its picture the drawing takes
     property var queue: []
@@ -277,11 +307,12 @@ PlasmoidItem {
         asked = want;
     }
     Binding { target: root.tasks; property: "Layout.minimumWidth"; value: root.asked; when: root.tasks !== null && root.asked > 0; restoreMode: Binding.RestoreBindingOrValue }
-    Component.onDestruction: { asked = 0; sign?.destroy(); letGo(); }
+    Component.onDestruction: { asked = 0; sign?.destroy(); letGo(true); }
     Timer { interval: 1500; running: true; repeat: true; onTriggered: root.widen() }
     function smallest(list) { let least = 0; each(list, one => { if (one.inPopup === false && one.smartLauncherItem !== undefined) { if (one.visible && one.width > 0) least = least ? Math.min(least, one.width) : one.width; return false; } }); return least; }
     Timer { interval: 5000; running: root.looked < 4; repeat: true; onTriggered: { root.looked++; if (!root.tasks) root.find(); root.mend(); } }
-    function all() { if (!menu || !corner || !tasks) find(); if (launch || cols || rows || was.size) sizeMenu(); sizeBar(); sizePeek(); if (tray || was.size) sizeTray(); if (even || was.size) sizeApps(); if (queue.length && !asking) measure(); }
+    function all() { if (!menu || !corner || !tasks) find(); if (launch || cols || rows || was.size) sizeMenu(); roundAll(); sizeBar(); sizePeek(); if (tray || was.size) sizeTray(); if (even || was.size) sizeApps(); if (queue.length && !asking) measure(); }
+    onRoundChanged: all()
     onAppsChanged: all()
     onGapChanged: all()
     onPeekChanged: all()
@@ -292,11 +323,11 @@ PlasmoidItem {
     onRowsChanged: all()
     Connections { target: root.menu; ignoreUnknownSignals: true; function onExpandedChanged() { root.all(); } }
     // The menu makes its icons as they come into sight; the rest of the time it is only looked at now and then.
-    Timer { interval: root.menu?.expanded ? 60 : 1500; running: root.launch > 0 || root.cols > 0 || root.rows > 0 || root.even || root.peek !== ""; repeat: true; triggeredOnStart: true; onTriggered: root.all() }
+    Timer { interval: root.menu?.expanded ? 60 : 1500; running: root.launch > 0 || root.cols > 0 || root.rows > 0 || root.even || root.round || root.peek !== ""; repeat: true; triggeredOnStart: true; onTriggered: root.all() }
 }
 """
 CONFIG = """<?xml version="1.0" encoding="UTF-8"?>
-<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"><kcfgfile name=""/><group name="General"><entry name="launch" type="Int"><default>0</default></entry><entry name="apps" type="Int"><default>0</default></entry><entry name="wide" type="Int"><default>0</default></entry><entry name="high" type="Int"><default>0</default></entry><entry name="cols" type="Int"><default>0</default></entry><entry name="rows" type="Int"><default>0</default></entry><entry name="ground" type="String"><default></default></entry><entry name="peek" type="String"><default></default></entry><entry name="gap" type="Int"><default>-1</default></entry></group></kcfg>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"><kcfgfile name=""/><group name="General"><entry name="launch" type="Int"><default>0</default></entry><entry name="apps" type="Int"><default>0</default></entry><entry name="wide" type="Int"><default>0</default></entry><entry name="high" type="Int"><default>0</default></entry><entry name="cols" type="Int"><default>0</default></entry><entry name="rows" type="Int"><default>0</default></entry><entry name="ground" type="String"><default></default></entry><entry name="peek" type="String"><default></default></entry><entry name="round" type="Bool"><default>false</default></entry><entry name="gap" type="Int"><default>-1</default></entry></group></kcfg>
 """
 
 

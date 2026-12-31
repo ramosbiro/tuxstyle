@@ -58,7 +58,8 @@ relogio org.xfce.panel.clock
 MORE_LINES = N.le("""
 device-gamepad-2 io.github.ramosbiro.TuxKeys.Gamepad io.github.ramosbiro.TuxGrip io.github.ramosbiro.TuxJoy
 keyboard io.github.ramosbiro.TuxKeys
-battery-3 io.github.ramosbiro.TuxVolt battery-ups battery-profile-balanced battery-profile-performance battery-profile-powersave input-mouse-battery phone-battery
+tuxvolt io.github.ramosbiro.TuxVolt
+battery-3 battery-ups battery-profile-balanced battery-profile-performance battery-profile-powersave input-mouse-battery phone-battery
 battery battery-missing
 battery-charging battery-empty-charging battery-000-charging
 wifi network-wireless-hotspot network-wireless-connected-75
@@ -169,7 +170,9 @@ for n in list(names['lines']):
     if n in names['apps'] or n.endswith(('-symbolic-symbolic', '-rtl')): del names['lines'][n]
 
 
+OWN = {'tuxvolt': ['M5.64 18.36a9 9 0 1 1 14.89 -3.5', 'M13.1 6.8l-4.8 6.1h3.1l-.8 4.4l4.9 -6.1h-3.1z']}  # the mark of a program of the family, in the same line
 def strokes(glyph):
+    if glyph in OWN: return OWN[glyph]
     if glyph in N.PROPRIOS: return N.PROPRIOS[glyph]
     return re.findall(r'<path d="([^"]+)"', (OLD / 'base/tabler' / f'{glyph}.svg').read_text())
 

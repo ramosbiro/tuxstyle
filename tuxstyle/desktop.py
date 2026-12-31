@@ -772,12 +772,13 @@ class Plasma(Desktop):
 
     def arrange(self, mode):
         size = mode["size"]
-        if any(mode[key] is not None for key in ("launch", "apps", "gap", "cols", "rows")) or mode["peek"] or mode["align"] == "center":
+        apart = any(mode[key] not in ("", None) for key in ("curve", "menus", "hem", "hem_w"))
+        if apart or any(mode[key] is not None for key in ("launch", "apps", "gap", "cols", "rows")) or mode["peek"] or mode["align"] == "center":
             there = os.path.isdir(self._helper())
             if sizes.write(self._helper()) and there:
                 self._reload()
         was = self._come_out(mode["edge"])
-        edge = self._plasma(layout.ask(layout.CHANGE, {**{key: mode[key] for key in (*layout.KEYS, *layout.SIZES)}, "ground": around(mode)["skin"] or "", "ours": forecast.NAME if os.path.isdir(self._forecast()) else "", "float": mode["float"], "wide": mode["menu_w"], "high": mode["menu_h"], "apart": any(mode[key] not in ("", None) for key in ("curve", "menus", "hem", "hem_w")), "desk": layout.desk_size(size) if size else None}))
+        edge = self._plasma(layout.ask(layout.CHANGE, {**{key: mode[key] for key in (*layout.KEYS, *layout.SIZES)}, "ground": around(mode)["skin"] or "", "ours": forecast.NAME if os.path.isdir(self._forecast()) else "", "float": mode["float"], "wide": mode["menu_w"], "high": mode["menu_h"], "apart": apart, "desk": layout.desk_size(size) if size else None}))
         self._hide(layout.HIDING.get(mode["hide"], was), was)
         self._trace(main(mode) if mode["hide"] in ("on", "windows") else "", mode["edge"] or edge.strip())
         mode = {**mode, **layout.menu(mode)}

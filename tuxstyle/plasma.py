@@ -76,6 +76,11 @@ def write(folder, name, base, curve, menus, bar, skin="", hem="", thick=None, st
         step = 2 * max(inner, 1) + M + 8
         item = "".join(nine(p + "-", step * n, inner, fill, edge) for n, (p, fill, edge) in enumerate((
             ("normal", None, None), ("hover", ("Highlight", .25), ("Highlight", 1)), ("selected", ("Highlight", .25), ("Highlight", 1)), ("selected+hover", ("Highlight", .35), ("Highlight", 1)))))
+        # The search field, and every other one where something is written, follows the same curve; more than half of its height would not fit.
+        round_, wide = min(inner, 13), 2 * min(max(inner, 1), 13) + M + 14
+        files["widgets/lineedit.svg"] = _svg("".join(nine(p + "-", wide * n, round_, fill, edge, line) + _margins(4 * wide + 50 * n, m, p + "-") for n, (p, fill, edge, line, m) in enumerate((
+            ("base", ("ViewBackground", 1), ("Text", .25), 1, 6), ("hover", None, ("Highlight", .7), 1, .001), ("focus", None, ("Highlight", 1), 1, .001), ("focusframe", None, ("Highlight", 1), 2, .001))))
+            + '<rect id="hint-focus-over-base" x="0" y="0" width="2" height="2" fill="none"/>', 4 * wide + 200, 2 * max(round_, 1) + M)
         files["widgets/viewitem.svg"] = _svg(item + _margins(4 * step, 4), 4 * step + 50, 2 * max(inner, 1) + M)
     if bar is not None or strip or strip_o is not None:
         bar = 85 if bar is None else bar
