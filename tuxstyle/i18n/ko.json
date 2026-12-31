@@ -54,7 +54,7 @@
  "copy": "복사",
  "paste": "붙여넣기",
  "trash": "휴지통",
- "lines": "선 아이콘",
+ "lines": "시스템 아이콘",
  "t_colors": "색상",
  "t_windows": "창",
  "t_menus": "메뉴",
@@ -258,5 +258,10 @@
  "rows": "시작 메뉴 행 수",
  "haze": "유리",
  "context": "컨텍스트 메뉴",
- "haze_missing": "이 KWin 버전용으로 빌드된 TuxGlass 효과가 필요합니다."
+ "haze_missing": "이 KWin 버전용으로 빌드된 TuxGlass 효과가 필요합니다.",
+ "sup": "이 프로젝트 후원하기",
+ "sup_d": "무료이며 광고가 없습니다. 한 사람이 여가 시간에 만듭니다.",
+ "sup_ask": "도움이 되었나요?",
+ "sup_yes": "후원하기",
+ "sup_no": "괜찮습니다"
 }

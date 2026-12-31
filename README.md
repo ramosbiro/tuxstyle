@@ -88,4 +88,4 @@ This project is made by one person, in free time, and it is free, with no ads an
 
 ## License
 
-GPL-3.0-or-later. The symbols on the folders and the line icons come from [Tabler Icons](https://tabler.io/icons) (MIT).
+GPL-3.0-or-later. The symbols on the folders and the system icons come from [Tabler Icons](https://tabler.io/icons) (MIT).

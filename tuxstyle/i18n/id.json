@@ -54,7 +54,7 @@
  "copy": "Salin",
  "paste": "Tempel",
  "trash": "Sampah",
- "lines": "Ikon garis",
+ "lines": "Ikon sistem",
  "t_colors": "Warna",
  "t_windows": "Jendela",
  "t_menus": "Menu",
@@ -258,5 +258,10 @@
  "rows": "Baris menu mulai",
  "haze": "Kaca",
  "context": "Menu konteks",
- "haze_missing": "Memerlukan efek TuxGlass yang dibuat untuk versi KWin ini."
+ "haze_missing": "Memerlukan efek TuxGlass yang dibuat untuk versi KWin ini.",
+ "sup": "Dukung proyek ini",
+ "sup_d": "Gratis dan tanpa iklan, dibuat oleh satu orang di waktu luangnya.",
+ "sup_ask": "Apakah ini bermanfaat bagi Anda?",
+ "sup_yes": "Dukung",
+ "sup_no": "Tidak, terima kasih"
 }

@@ -54,7 +54,7 @@
  "copy": "Copier",
  "paste": "Coller",
  "trash": "Corbeille",
- "lines": "Icônes en trait",
+ "lines": "Icônes du système",
  "t_colors": "Couleurs",
  "t_windows": "Fenêtres",
  "t_menus": "Menus",
@@ -258,5 +258,10 @@
  "rows": "Lignes du menu Démarrer",
  "haze": "Verre",
  "context": "Menu contextuel",
- "haze_missing": "Nécessite l’effet TuxGlass, compilé pour cette version de KWin."
+ "haze_missing": "Nécessite l’effet TuxGlass, compilé pour cette version de KWin.",
+ "sup": "Soutenir ce projet",
+ "sup_d": "Gratuit et sans publicité, réalisé par une seule personne sur son temps libre.",
+ "sup_ask": "Vous a-t-il été utile ?",
+ "sup_yes": "Soutenir",
+ "sup_no": "Non, merci"
 }

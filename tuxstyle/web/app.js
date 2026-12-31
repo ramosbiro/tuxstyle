@@ -9,7 +9,7 @@ const make = (tag, set = {}, ...inside) => { const e = Object.assign(document.cr
 /* Seven colours in sight; the others stay behind the arrow, after the ones the person made. */
 const SWATCHES = ["#3daee9", "#a855f7", "#ec4899", "#ef4444", "#f97316", "#eab308", "#22c55e"], OTHERS = ["#ffffff", "#111827", "#14b8a6", "#3b82f6", "#6366f1", "#84cc16", "#f59e0b", "#94a3b8"];
 /* the line icons of the theme itself: filled shapes, the second one is the detail in the colour of the mode */
-const glyph = name => { const s = make("span", { className: "glyph" }); const [body, detail] = S.glyphs[name] || [""]; s.innerHTML = `<svg viewBox="0 0 24 24"><path fill="currentColor" d="${body}"/>${detail ? `<path class="detail" d="${detail}"/>` : ""}</svg>`; return s; };
+const glyph = name => { const s = make("span", { className: "glyph" }); const [body, detail, full] = S.glyphs[name] || [""]; s.innerHTML = `<svg viewBox="0 0 24 24"${full ? ' class="full"' : ""}><path d="${body}"/>${detail ? `<path class="detail" d="${detail}"/>` : ""}</svg>`; return s; };
 
 // ---- colours -------------------------------------------------------------
 const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
@@ -436,7 +436,7 @@ const TABS = {
     folder: ["folder", () => pick2(S.mode.tint ? colours("tint", t("color"), [["", t("original")]]) : colours("folder", t("folder"), []), slider("size", t("size"), 16, 256, 1, 64, " px"), slider("icons_o", t("icons_o"), 0, 100, 1, 100, "%", "opaque"))],
     curve: ["curve", () => [slider("icons_r", t("icons_r"), 0, 200, 1, 100, "%", "reset")]],
     border: ["border", () => pick2(colours("border", t("border"), [["", t("none")], ["auto", t("own")]]), S.mode.border && slider("width", t("width"), .2, 5, .05, 1.7, ""))],
-    lines: ["lines", () => [colours("lines_c", t("lines_c"), [["", t("sys")], ["auto", t("same")]]), colours("lines", t("lines_d"), [["", t("same")]]), slider("lines_w", t("width"), 1.8, 5, .05, 1.8, "", "reset")]],
+    lines: ["lines", () => [colours("lines_c", t("lines_c"), [["", t("sys")], ["auto", t("same")]]), colours("lines", t("lines_d"), [["", t("same")]]), slider("lines_w", t("width"), .1, 5, .1, 1.8, "", "reset")]],
     programs: ["programs", () => pick2(choices("programs", t("programs"), [["", t("p_own"), S.logos[0] ? `<img alt="" src="${S.logos[0]}">` : ""], ["frame", t("p_frame"), S.logos[0] ? `<img alt="" src="${img(Dress.framed(S.mode, S.logos[0]))}">` : ""]]),
       ...(S.mode.programs ? [colours("plate", t("ground"), [["", t("m_" + S.mode.base)], ["auto", t("same")], ["none", t("clear")]]), S.mode.plate !== "none" && slider("plate_o", t("opacity"), 0, 100, 1, 100, "%", "opaque"),
         colours("plate_e", t("s_edge"), [["", t("same_icons")], ["auto", t("same")], ["none", t("none")]]), S.mode.plate_e !== "none" && slider("plate_w", t("width"), .5, 10, .1, 2, "", "same_icons"), slider("plate_r", t("curve"), 0, 28, 1, 17, "", "reset"), slider("plate_s", t("plate_s"), 20, 100, 1, 64, "%", "reset")] : []))] }],
@@ -619,7 +619,7 @@ function desk() {
   place();
   const p = panes(m), c = mainColour(m), accent = m.accent === "auto" ? c : m.accent || "#3daee9", written = m.tx === "auto" ? c : m.tx, ink = one => `color-mix(in srgb, ${written || (bright(one) ? "#14181d" : "#f3f6f9")} ${m.tx_o ?? 100}%, transparent)`, words = writing(m),
     skin = m.skin === "auto" ? panes({ ...m, paper: "auto" }).paper : m.skin || (lightNow(m) ? "#fafbfc" : "#0a0a0a"), line = v => v === "none" ? "transparent" : v === "auto" ? c : v || `color-mix(in srgb, ${ink(skin)} 20%, transparent)`;
-  for (const [k, v] of [["--curve", m.curve ?? 12], ["--menus", (m.menus ?? 90) + "%"], ["--barry", (m.bar ?? 85) + "%"], ["--ctx", (m.ctx_o ?? m.menus ?? 90) + "%"], ...["folder", "win", "start", "menu", "bar"].map(one => ["--gl-" + one, m["gl_" + one] ? `blur(${(m["gl_" + one] * .2 + .6).toFixed(1)}px)` : "none"]), ["--thick", (m.thick ?? 44) + "px"], ["--size", (m.size ?? 64) + "px"], ["--glass", (m.glass ?? 100) + "%"], ["--words", words.shadow], ["--stroke", words.stroke], ["--font", m.font ? `"${m.font}"` : "inherit"], ["--fs", (m.font_s ?? 10) / 10], ["--fw", m.font_b === "on" ? 700 : 400], ["--fi", m.font_i === "on" ? "italic" : "normal"], ["--air", (m.air ?? 100) + "%"], ["--title-o", (m.title_o ?? m.air ?? 100) + "%"], ["--accent", accent], ["--mine", c], ["--detail", m.lines || c], ["--apps", m.apps ? `min(${m.apps}px, calc(var(--gap) - 6px))` : "calc(var(--gap) * .66)"], ["--lines", m.lines_c === "auto" ? c : m.lines_c || "currentColor"], ["--lines-w", ((m.lines_w ?? 1.8) - 1.8) + "px"], ["--apps-s", m.apps || 0], ["--between", m.gap != null || m.apps ? `${m.gap ?? Math.max(4, Math.round((m.apps || 28) * .3))}px` : "calc(var(--gap) * .16)"],
+  for (const [k, v] of [["--curve", m.curve ?? 12], ["--menus", (m.menus ?? 90) + "%"], ["--barry", (m.bar ?? 85) + "%"], ["--ctx", (m.ctx_o ?? m.menus ?? 90) + "%"], ...["folder", "win", "start", "menu", "bar"].map(one => ["--gl-" + one, m["gl_" + one] ? `blur(${(m["gl_" + one] * .2 + .6).toFixed(1)}px)` : "none"]), ["--thick", (m.thick ?? 44) + "px"], ["--size", (m.size ?? 64) + "px"], ["--glass", (m.glass ?? 100) + "%"], ["--words", words.shadow], ["--stroke", words.stroke], ["--font", m.font ? `"${m.font}"` : "inherit"], ["--fs", (m.font_s ?? 10) / 10], ["--fw", m.font_b === "on" ? 700 : 400], ["--fi", m.font_i === "on" ? "italic" : "normal"], ["--air", (m.air ?? 100) + "%"], ["--title-o", (m.title_o ?? m.air ?? 100) + "%"], ["--accent", accent], ["--mine", c], ["--detail", m.lines || c], ["--apps", m.apps ? `min(${m.apps}px, calc(var(--gap) - 6px))` : "calc(var(--gap) * .66)"], ["--lines", m.lines_c === "auto" ? c : m.lines_c || "currentColor"], ["--lines-w", (m.lines_w ?? 1.8) + "px"], ["--apps-s", m.apps || 0], ["--between", m.gap != null || m.apps ? `${m.gap ?? Math.max(4, Math.round((m.apps || 28) * .3))}px` : "calc(var(--gap) * .16)"],
     ["--paper", p.paper], ["--title", p.title], ["--frame", S.away ? p.rest : p.frame], ["--rest", S.away ? p.frame : p.rest], ["--rim", (m.rim ?? 1.5) + "px"], ["--ink", ink(p.paper)], ["--title-ink", ink(p.title)], ["--menu", skin], ["--menu-ink", ink(skin)], ["--tray", m.apps ? "var(--apps)" : "17px"], ["--clock", m.apps ? "calc(var(--apps) * .56)" : "13px"], ["--launch", m.launch ? Math.round(m.launch * .8) + "px" : "84%"], ["--hem", m.hem_o == null ? line(m.hem) : `color-mix(in srgb, ${line(m.hem)} ${m.hem_o}%, transparent)`], ["--hem-w", (m.hem_w ?? 1) + "px"], ["--strip", m.strip ? `color-mix(in srgb, ${line(m.strip)} ${m.strip_o ?? 100}%, transparent)` : "transparent"], ["--b", (m.b_size || 24) * 1.08 + "px"], ["--cell", m.launch ? Math.round(m.launch * .8) + 8 + "px" : "0px"], ["--mw", (m.menu_w || m.cols) ? Math.round((m.menu_w || Math.min(1200, Math.max(360, 230 + m.cols * Math.max(100, (m.launch || 48) + 52)))) * .6) + "px" : "360px"], ["--mh", (m.menu_h || m.rows) ? Math.round((m.menu_h || Math.min(1000, Math.max(320, 150 + m.rows * Math.max(100, (m.launch || 48) + 52)))) * .6) + "px" : "320px"]]) d.style.setProperty(k, v);
   const byName = name => { const one = S.drawings.find(([id]) => id === name || id.startsWith(name + "-")) || S.drawings[0]; return img(Dress.icon(one[1], one[2], m)); };
   const icons = d.querySelectorAll(".grid img");
@@ -707,6 +707,14 @@ function naming(then) {
   if (!d.open) d.showModal(); name.focus();
 }
 
+/* Asked once, after some weeks of use. */
+function invite() {
+  const d = $("naming");
+  d.replaceChildren(make("div", { className: "asking" }, make("img", { alt: "", src: $("logo").src }), make("div", {}, make("h2", { textContent: t("sup_ask") }), make("p", { textContent: t("sup_d") }))),
+    make("div", { className: "line answers" }, make("button", { textContent: t("sup_no"), onclick: () => d.close() }), make("button", { className: "main", textContent: t("sup_yes"), onclick: () => { ask({ do: "link", to: "support" }); d.close(); } })));
+  if (!d.open) d.showModal();
+}
+
 // ---- around it -----------------------------------------------------------------
 function foot() {
   $("said").textContent = S.said ? t(S.said, { name: named(S.mode) }) : "";
@@ -735,6 +743,7 @@ function settings() {
   const fact = (text, value) => make("p", { className: "key" }, make("span", { textContent: t(text) }), make("b", { textContent: value }));
   $("settings").replaceChildren(make("div", { className: "top" }, glyph("settings"), make("h2", { textContent: t("settings") }), make("button", { className: "round small", title: t("close"), ariaLabel: t("close"), onclick: () => $("settings").close() }, glyph("x"))),
     make("div", { className: "tiles" },
+      make("section", { className: "tile love" }, glyph("heart"), make("div", {}, make("h3", { textContent: t("sup") }), make("small", { textContent: t("sup_d") })), make("button", { textContent: t("sup_yes"), onclick: () => ask({ do: "link", to: "support" }) })),
       tile("language", "language", select),
       tile("activity", "behavior", toggle(S.live, "live", "live_d", on => { S.live = on; ask({ do: "live", on }); if (on) apply(); })),
       tile("refresh", "upd_title", make("div", { className: "version" }, make("strong", { textContent: S.version }), make("small", { className: u.state === "ready" ? "good" : "", textContent: u.state ? t("upd_" + u.state, { v: u.version }) : "" }), u.state === "ready" ? make("button", { className: "main", textContent: t("upd_install"), onclick: () => ask({ do: "install" }) }) : make("button", { className: "word", textContent: t("upd_look"), onclick: () => ask({ do: "look" }) })),
@@ -746,6 +755,7 @@ function news() {
   $("news").replaceChildren(...(S.update.state === "ready" ? [make("button", { textContent: t("upd_ready", { v: S.update.version }), onclick: () => ask({ do: "install" }) })] : []));
   if ($("settings").open) settings();
 }
+$("love").onclick = () => ask({ do: "link", to: "support" });
 $("gear").onclick = () => { settings(); $("settings").showModal(); };
 $("undo").onclick = () => travel(past, next); $("redo").onclick = () => travel(next, past);
 addEventListener("keydown", e => { if (!(e.ctrlKey || e.metaKey) || /^(text|number)$/.test(e.target.type)) return; const k = e.key.toLowerCase(); if (k === "s") { e.preventDefault(); if (!$("naming").open) { const kept = savedNow(); if (kept) saveAs(kept.name, kept.name); else naming(); } } if (k === "z" || k === "y") { e.preventDefault(); if (k === "y" || e.shiftKey) travel(next, past); else travel(past, next); } });
@@ -757,8 +767,9 @@ window.tuxstyle = { receive(what) {
   if (what.hello) {
     Object.assign(S, what.hello);
     Motion.start(S.effects);
-    S.mode.cast = cards(S.mode); S.came = canon(S.mode); $("gear").replaceChildren(glyph("settings")); $("undo").replaceChildren(glyph("arrow-back-up")); $("redo").replaceChildren(glyph("arrow-forward-up"));
+    S.mode.cast = cards(S.mode); S.came = canon(S.mode); $("gear").replaceChildren(glyph("settings")); $("love").replaceChildren(glyph("heart")); $("undo").replaceChildren(glyph("arrow-back-up")); $("redo").replaceChildren(glyph("arrow-forward-up"));
     words(); controls(); list(); look(); foot();
+    if (what.hello.invite) invite();
   }
   if (what.logos) { S.logos = what.logos.map(one => one.startsWith("data:") ? one : "data:image/png;base64," + one); $("desk").replaceChildren(); seen = new Set(); look(); if (S.tab === "icons") controls(); }
   if (what.texts) { S.texts = what.texts; S.language = what.language; S.languages = what.languages; words(); controls(); list(); $("desk").replaceChildren(); seen = new Set(); look(); foot(); if ($("settings").open) { S.chosen = $("settings").querySelector("select").value; settings(); } }

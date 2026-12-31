@@ -54,7 +54,7 @@
  "copy": "Kopieren",
  "paste": "Einfügen",
  "trash": "Papierkorb",
- "lines": "Liniensymbole",
+ "lines": "Systemsymbole",
  "t_colors": "Farben",
  "t_windows": "Fenster",
  "t_menus": "Menüs",
@@ -258,5 +258,10 @@
  "rows": "Zeilen im Startmenü",
  "haze": "Glas",
  "context": "Kontextmenü",
- "haze_missing": "Benötigt den Effekt TuxGlass, erstellt für diese KWin-Version."
+ "haze_missing": "Benötigt den Effekt TuxGlass, erstellt für diese KWin-Version.",
+ "sup": "Dieses Projekt unterstützen",
+ "sup_d": "Kostenlos und ohne Werbung, von einer Person in ihrer Freizeit gemacht.",
+ "sup_ask": "War es nützlich für dich?",
+ "sup_yes": "Unterstützen",
+ "sup_no": "Nein, danke"
 }

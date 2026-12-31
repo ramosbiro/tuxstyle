@@ -50,7 +50,7 @@ The page and the program exchange small JSON messages. The page never touches th
 
 ## Numbers
 
-Counted in this repository, version 0.9.4.
+Counted in this repository, version 0.9.5.
 
 | What | Count |
 |---|---|
@@ -91,6 +91,6 @@ Counted in this repository, version 0.9.4.
 ## License and credits
 
 - TuxStyle: [GPL-3.0-or-later](LICENSE).
-- Line icons and the symbols on the folders: [Tabler Icons](https://tabler.io/icons), MIT, © Paweł Kuna ([license](tuxstyle/icons/LICENSE-tabler)).
+- System icons and the symbols on the folders: [Tabler Icons](https://tabler.io/icons), MIT, © Paweł Kuna ([license](tuxstyle/icons/LICENSE-tabler)).
 - Used from the system, not distributed here: Python, PyGObject, GTK, WebKitGTK, KDE Plasma and KWin. The *Rounded Corners* effect is a separate project.
 - Forecast: Open-Meteo. Font of the website: Overpass, [SIL Open Font License 1.1](docs/fontes).

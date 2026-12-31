@@ -9,6 +9,7 @@ from ..modes import main
 from .dress import dress, faint
 from .pieces import shade
 from .corners import rounded
+from .stroke import outline
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 HEAD = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
@@ -24,7 +25,7 @@ SHOWN = ("folder", "folder-documents", "folder-pictures", "user-trash", "x-offic
 
 LINES = ("palette", "folder", "device-desktop", "menu-2", "layout-dashboard", "folder-open", "copy", "clipboard", "trash", "cut", "edit", "settings", "plus", "file-import", "external-link", "info-circle", "search", "power", "check", "wifi",
          "volume", "battery-3", "device-floppy", "x", "refresh", "chevron-down", "chevron-up", "chevron-left", "adjustments-horizontal", "arrow-back-up", "arrow-forward-up", "player-play", "arrows-exchange", "repeat", "arrows-shuffle",
-         "bookmark", "layout-grid", "terminal-2", "activity", "typography", "language", "keyboard", "history", "code", "bug", "world")
+         "bookmark", "layout-grid", "terminal-2", "activity", "typography", "language", "keyboard", "history", "code", "bug", "world", "heart")
 
 
 @functools.lru_cache(maxsize=1)
@@ -78,12 +79,10 @@ def draw(what, main=FOLDER):
 
 def line(glyph, text="#fcfcfc", detail=FOLDER, colour="", width=None, size=None):
     """Two colours: the one of the text, that the desktop changes with its scheme, or another one, and the one of the mode.
-    width: of the lines, that are 1.8 as they are drawn. size: a part of 100."""
-    parts = tables()[1]["lines"][glyph]
-    more = (width or 1.8) - 1.8
-    fat = lambda ink: f' stroke="{ink}" stroke-width="{more:g}" stroke-linejoin="round"' if more > .01 else ""  # noqa: E731
-    first = f'fill="{colour}"{fat(colour)}' if colour else f'class="ColorScheme-Text" fill="currentColor"{fat("currentColor")}'
-    inside = f'<path {first} d="{parts[0]}"/>' + (f'<path fill="{detail}"{fat(detail)} d="{parts[1]}"/>' if len(parts) > 1 else "")
+    width: of the lines, 1.8 when nobody chose. size: a part of 100."""
+    parts = [outline([part], width or 1.8) for part in tables()[1]["lines"][glyph]]
+    first = f'fill="{colour}"' if colour else 'class="ColorScheme-Text" fill="currentColor"'
+    inside = f'<path {first} d="{parts[0]}"/>' + (f'<path fill="{detail}" d="{parts[1]}"/>' if len(parts) > 1 else "")
     if size and size != 100:
         inside = f'<g transform="translate({12 - 12 * size / 100:g} {12 - 12 * size / 100:g}) scale({size / 100:g})">{inside}</g>'
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><defs><style type="text/css" id="current-color-scheme">'
@@ -126,9 +125,9 @@ def drawings():
 
 
 def glyphs():
-    """The line icons that the preview and the window use."""
+    """The line icons that the preview and the window use: strokes, but for the one that is filled."""
     lines = tables()[1]["lines"]
-    return {**{name: lines[name] for name in LINES}, "sparkles": ["M9 4.5Q9.9 12.1 17.500 13Q9.900 13.900 9 21.50Q8.100 13.900 .500 13Q8.100 12.100 9 4.500Z", "M18 1.50Q18.500 5.500 22.500 6Q18.500 6.500 18 10.50Q17.500 6.500 13.500 6Q17.500 5.500 18 1.500Z"]}
+    return {**{name: lines[name] for name in LINES}, "sparkles": ["M9 4.5Q9.9 12.1 17.500 13Q9.900 13.900 9 21.50Q8.100 13.900 .500 13Q8.100 12.100 9 4.500Z", "M18 1.50Q18.500 5.500 22.500 6Q18.500 6.500 18 10.50Q17.500 6.500 13.500 6Q17.500 5.500 18 1.500Z", 1]}
 
 
 def write(folder_path, mode, light=False):

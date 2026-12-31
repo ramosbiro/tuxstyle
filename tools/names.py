@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Writes tuxstyle/icons/names.json and glyphs.json. Only for who develops: needs skia-pathops, the Breeze icons installed
+"""Writes tuxstyle/icons/names.json and glyphs.json. Only for who develops: needs the Breeze icons installed
 (for the names, not the drawings) and ../tema-redondo with nomes.py and the Tabler outlines. The program itself needs none of it."""
 import json, pathlib, re, sys
-import pathops
 HERE = pathlib.Path(__file__).resolve().parent.parent
 OLD = HERE.parent / 'tema-redondo'
 sys.path.insert(0, str(OLD))
@@ -57,6 +56,21 @@ pessoa org.xfce.settings.accessibility
 relogio org.xfce.panel.clock
 """)
 MORE_LINES = N.le("""
+device-gamepad-2 io.github.ramosbiro.TuxKeys.Gamepad io.github.ramosbiro.TuxGrip
+keyboard io.github.ramosbiro.TuxKeys
+battery-3 io.github.ramosbiro.TuxVolt battery-ups battery-profile-balanced battery-profile-performance battery-profile-powersave input-mouse-battery phone-battery
+battery battery-missing
+battery-charging battery-empty-charging battery-000-charging
+wifi network-wireless-hotspot network-wireless-connected-75
+wifi-2 network-wireless-connected-50
+wifi-1 network-wireless-connected-25
+bluetooth network-wireless-bluetooth
+volume audio-ready
+phone call-incoming call-outgoing
+phone-off call-missed
+clock appointment-soon appointment-missed
+device-mobile tablet
+bell-off notifications-disabled
 menu-2 open-menu
 dots-vertical view-more
 dots view-more-horizontal
@@ -160,26 +174,21 @@ def strokes(glyph):
     return re.findall(r'<path d="([^"]+)"', (OLD / 'base/tabler' / f'{glyph}.svg').read_text())
 
 
-def filled(paths, width=1.8):
-    """GTK only knows how to colour filled shapes: the strokes, already with their round ends, as an outline."""
-    from fontTools.svgLib.path import parse_path
-    whole = pathops.Path()
-    for d in paths:
-        one = pathops.Path(); parse_path(d, one.getPen()); one.stroke(width, pathops.LineCap.ROUND_CAP, pathops.LineJoin.ROUND_JOIN, 4)
-        one.convertConicsToQuads(.02); one.simplify(fix_winding=True); whole.addPath(one)
-    whole.simplify(fix_winding=True)
-    out = ''; n = lambda v: f'{v:.2f}'.rstrip('0').rstrip('.')
-    letters = {pathops.PathVerb.MOVE: 'M', pathops.PathVerb.LINE: 'L', pathops.PathVerb.QUAD: 'Q', pathops.PathVerb.CUBIC: 'C', pathops.PathVerb.CLOSE: 'Z'}
-    for verb, points in whole:
-        out += letters[verb] + ' '.join(n(v) for q in points for v in q)
-    return out
+# the same thing said in more words: the battery with its energy profile, the volume above 100%
+for f in sorted(BREEZE.glob('*/*/*.svg')):
+    if f.parent.parent.name in ('status', 'devices', 'applets') or f.parent.name in ('status', 'devices', 'applets'):
+        plain = re.sub(r'-(profile-(balanced|performance|powersave)|danger|warning|rtl)(?=-|$)', '', f.stem)
+        if plain != f.stem and plain in names['lines'] and f.stem not in names['apps']: names['lines'].setdefault(f.stem, names['lines'][plain])
+for n, glyph in json.loads((HERE / 'tuxstyle/icons/names.json').read_text())['lines'].items():  # the ones put by hand stay
+    names['lines'].setdefault(n, glyph)
+for n in [n for n in names['lines'] if n.startswith('battery-')]: names['lines'].setdefault(n.removesuffix('-symbolic') + '-symbolic', names['lines'][n])
 
 
 used = set(names['lines'].values()); marks = {w[2] for k in ('files', 'apps') for w in names[k].values() if w[0] in ('folder', 'disk') and w[2]}
 glyphs = {'marks': {g: strokes(g) for g in sorted(marks)}, 'lines': {}}
 for g in sorted(used):
     parts = strokes(g); cut = max(1, (len(parts) + 1) // 2)
-    glyphs['lines'][g] = [filled(parts[:cut])] + ([filled(parts[cut:])] if parts[cut:] else [])
+    glyphs['lines'][g] = [' '.join(parts[:cut])] + ([' '.join(parts[cut:])] if parts[cut:] else [])
 for n, what in (('names', names), ('glyphs', glyphs)):
     (HERE / 'tuxstyle/icons' / f'{n}.json').write_text(json.dumps(what, separators=(',', ':'), ensure_ascii=False, sort_keys=True))
 print({k: len(v) for k, v in names.items()}, len(glyphs['lines']), 'line drawings,', len(marks), 'marks')

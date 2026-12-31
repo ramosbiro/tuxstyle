@@ -50,7 +50,7 @@ A página e o programa trocam pequenas mensagens em JSON. A página nunca mexe n
 
 ## Números
 
-Contados neste repositório, versão 0.9.4.
+Contados neste repositório, versão 0.9.5.
 
 | O quê | Quantidade |
 |---|---|
@@ -91,6 +91,6 @@ Contados neste repositório, versão 0.9.4.
 ## Licença e créditos
 
 - TuxStyle: [GPL-3.0-or-later](LICENSE).
-- Ícones de linha e símbolos das pastas: [Tabler Icons](https://tabler.io/icons), MIT, © Paweł Kuna ([licença](tuxstyle/icons/LICENSE-tabler)).
+- Ícones do sistema e símbolos das pastas: [Tabler Icons](https://tabler.io/icons), MIT, © Paweł Kuna ([licença](tuxstyle/icons/LICENSE-tabler)).
 - Usados do sistema, não distribuídos aqui: Python, PyGObject, GTK, WebKitGTK, KDE Plasma e KWin. O efeito *Rounded Corners* é um projeto separado.
 - Previsão do tempo: Open-Meteo. Fonte do site: Overpass, [SIL Open Font License 1.1](docs/fontes).

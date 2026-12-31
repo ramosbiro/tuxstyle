@@ -54,7 +54,7 @@
  "copy": "Kopiuj",
  "paste": "Wklej",
  "trash": "Kosz",
- "lines": "Ikony liniowe",
+ "lines": "Ikony systemowe",
  "t_colors": "Kolory",
  "t_windows": "Okna",
  "t_menus": "Menu",
@@ -258,5 +258,10 @@
  "rows": "Wiersze w menu Start",
  "haze": "Szkło",
  "context": "Menu kontekstowe",
- "haze_missing": "Wymaga efektu TuxGlass zbudowanego dla tej wersji KWin."
+ "haze_missing": "Wymaga efektu TuxGlass zbudowanego dla tej wersji KWin.",
+ "sup": "Wesprzyj ten projekt",
+ "sup_d": "Bezpłatny i bez reklam, tworzony przez jedną osobę w wolnym czasie.",
+ "sup_ask": "Czy był przydatny?",
+ "sup_yes": "Wesprzyj",
+ "sup_no": "Nie, dziękuję"
 }

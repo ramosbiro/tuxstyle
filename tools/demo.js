@@ -47,7 +47,7 @@ window.tuxstyleDemo = (() => {
     colors: ({ colors }) => { kept.colors = colors; save(); },
     language: ({ language }) => { kept.language = language; save(); tell({ texts: D.all[choose(language)], language: choose(language), languages: D.languages }); },
     look: () => tell({ update: { state: "latest" } }, 300),
-    link: ({ to }) => window.open({ website: "https://ramosbiro.github.io/tuxstyle/", code: "https://github.com/ramosbiro/tuxstyle", report: "https://github.com/ramosbiro/tuxstyle/issues/new/choose", whats_new: "https://github.com/ramosbiro/tuxstyle/releases" }[to], "_blank", "noopener"),
+    link: ({ to }) => window.open({ support: "https://ramosbiro.github.io/apoio/", website: "https://ramosbiro.github.io/tuxstyle/", code: "https://github.com/ramosbiro/tuxstyle", report: "https://github.com/ramosbiro/tuxstyle/issues/new/choose", whats_new: "https://github.com/ramosbiro/tuxstyle/releases" }[to], "_blank", "noopener"),
   };
   window.tuxstyleData = D;
   return what => does[what.do]?.(what);

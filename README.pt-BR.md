@@ -71,4 +71,4 @@ Este projeto é feito por uma pessoa só, nas horas livres, e é gratuito, sem a
 
 ## Licença
 
-GPL-3.0-or-later. Os símbolos das pastas e os ícones de linha vêm do [Tabler Icons](https://tabler.io/icons) (MIT).
+GPL-3.0-or-later. Os símbolos das pastas e os ícones do sistema vêm do [Tabler Icons](https://tabler.io/icons) (MIT).

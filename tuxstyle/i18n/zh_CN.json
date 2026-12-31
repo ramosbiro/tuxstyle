@@ -54,7 +54,7 @@
  "copy": "复制",
  "paste": "粘贴",
  "trash": "回收站",
- "lines": "线条图标",
+ "lines": "系统图标",
  "t_colors": "颜色",
  "t_windows": "窗口",
  "t_menus": "菜单",
@@ -258,5 +258,10 @@
  "rows": "开始菜单行数",
  "haze": "玻璃",
  "context": "上下文菜单",
- "haze_missing": "需要为此 KWin 版本构建的 TuxGlass 效果。"
+ "haze_missing": "需要为此 KWin 版本构建的 TuxGlass 效果。",
+ "sup": "支持这个项目",
+ "sup_d": "免费、无广告，由一个人利用业余时间制作。",
+ "sup_ask": "它对您有帮助吗？",
+ "sup_yes": "支持",
+ "sup_no": "不用了，谢谢"
 }

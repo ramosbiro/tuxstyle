@@ -54,7 +54,7 @@
  "copy": "Sao chép",
  "paste": "Dán",
  "trash": "Thùng rác",
- "lines": "Biểu tượng nét",
+ "lines": "Biểu tượng hệ thống",
  "t_colors": "Màu sắc",
  "t_windows": "Cửa sổ",
  "t_menus": "Trình đơn",
@@ -258,5 +258,10 @@
  "rows": "Số hàng của menu bắt đầu",
  "haze": "Kính",
  "context": "Menu ngữ cảnh",
- "haze_missing": "Cần hiệu ứng TuxGlass được dựng cho phiên bản KWin này."
+ "haze_missing": "Cần hiệu ứng TuxGlass được dựng cho phiên bản KWin này.",
+ "sup": "Ủng hộ dự án này",
+ "sup_d": "Miễn phí, không quảng cáo, do một người làm trong thời gian rảnh.",
+ "sup_ask": "Ứng dụng có hữu ích với bạn không?",
+ "sup_yes": "Ủng hộ",
+ "sup_no": "Không, cảm ơn"
 }

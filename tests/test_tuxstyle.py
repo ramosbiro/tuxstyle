@@ -431,6 +431,12 @@ class Writing(unittest.TestCase):
         glyph = next(iter(icons.glyphs()))
         drawn = icons.line(glyph, detail="#ff0000", colour="#00ff00", width=3, size=80)
         self.assertIn("#00ff00", drawn)
+        self.assertNotEqual(drawn, icons.line(glyph, detail="#ff0000", colour="#00ff00", width=.1, size=80))
+        from tuxstyle.icons.stroke import outline
+        self.assertEqual(outline(["M4 6h8"], 2), "M4 5L12 5A1 1 0 0 1 12 7L4 7A1 1 0 0 1 4 5Z")
+        for name in icons.tables()[1]["lines"]:
+            for width in (.1, 1.8, 5):
+                self.assertNotRegex(icons.line(name, width=width), "nan|inf")
         xml.dom.minidom.parseString(drawn)
 
     def test_a_window_with_the_shader_is_kept_up_to_date(self):

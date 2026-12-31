@@ -6,6 +6,7 @@ import os
 import re
 import sys
 import threading
+import time
 
 import gi
 
@@ -27,7 +28,7 @@ from .update import Updater, lasting, timer  # noqa: E402
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 WEB = os.path.join(HERE, "web")
-LINKS = {"whats_new": "https://github.com/ramosbiro/tuxstyle/releases", "website": "https://ramosbiro.github.io/tuxstyle/", "code": "https://github.com/ramosbiro/tuxstyle", "report": "https://github.com/ramosbiro/tuxstyle/issues/new/choose"}
+LINKS = {"support": "https://ramosbiro.github.io/apoio/", "whats_new": "https://github.com/ramosbiro/tuxstyle/releases", "website": "https://ramosbiro.github.io/tuxstyle/", "code": "https://github.com/ramosbiro/tuxstyle", "report": "https://github.com/ramosbiro/tuxstyle/issues/new/choose"}
 POLICY = "default-src tuxstyle:; style-src tuxstyle: 'unsafe-inline'; img-src tuxstyle: data:; object-src 'none'; base-uri 'none'; form-action 'none'"
 
 
@@ -158,7 +159,7 @@ class App(Gtk.Application):
         self._ready = True
         self.tell(hello={"version": __version__, "texts": i18n.texts(), "language": i18n.language(), "languages": i18n.names(), "chosen": self.config["language"], "updates": self.config["updates"],
                          "ready": {key: modes.clean(what) for key, what in modes.READY.items()}, "modes": self.config["modes"], "mode": self.config["mode"],
-                         "desktop": self.desktop.name, "can": self.desktop.can, "changed": bool(self.config["before"]), "light": self.desktop.light(), "fonts": self._fonts(), "drawings": icons.drawings(), "glyphs": icons.glyphs(), "weather": self.desktop.weather(), "live": self.config["live"], "effects": effects.for_page(), "colors": self.config["colors"]})
+                         "desktop": self.desktop.name, "can": self.desktop.can, "changed": bool(self.config["before"]), "light": self.desktop.light(), "fonts": self._fonts(), "drawings": icons.drawings(), "glyphs": icons.glyphs(), "weather": self.desktop.weather(), "live": self.config["live"], "effects": effects.for_page(), "colors": self.config["colors"], "invite": self._invite()})
         threading.Thread(target=self._logos, daemon=True).start()
         self._in_back(lambda: self.desktop.renew(self.config), lambda _found: None)
         self._updating()
@@ -273,6 +274,16 @@ class App(Gtk.Application):
     def _do_updates(self, what):
         self.config.change(updates=what.get("on") is True)
         threading.Thread(target=timer, args=(self.config["updates"], os.path.realpath(sys.argv[0])), daemon=True).start()
+
+    def _invite(self):
+        """Once, after two weeks of use, and never again."""
+        now = int(time.time())
+        if not self.config["since"]:
+            self.config.change(since=now)
+        if self.config["invited"] or now - self.config["since"] < 15 * 86400:
+            return False
+        self.config.change(invited=True)
+        return True
 
     def _do_look(self, _what): self.updater.look(True)
     def _do_install(self, _what): self.updater.install()

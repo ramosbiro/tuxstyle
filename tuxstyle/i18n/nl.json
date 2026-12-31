@@ -54,7 +54,7 @@
  "copy": "Kopiëren",
  "paste": "Plakken",
  "trash": "Prullenbak",
- "lines": "Lijnpictogrammen",
+ "lines": "Systeempictogrammen",
  "t_colors": "Kleuren",
  "t_windows": "Vensters",
  "t_menus": "Menu’s",
@@ -258,5 +258,10 @@
  "rows": "Rijen in het startmenu",
  "haze": "Glas",
  "context": "Contextmenu",
- "haze_missing": "Vereist het effect TuxGlass, gemaakt voor deze versie van KWin."
+ "haze_missing": "Vereist het effect TuxGlass, gemaakt voor deze versie van KWin.",
+ "sup": "Steun dit project",
+ "sup_d": "Gratis en zonder advertenties, door één persoon in de vrije tijd gemaakt.",
+ "sup_ask": "Had je er iets aan?",
+ "sup_yes": "Steunen",
+ "sup_no": "Nee, bedankt"
 }

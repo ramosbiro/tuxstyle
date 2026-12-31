@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.5 (2026-12-31)
+
+- **System icons, all with the same line.** "Line icons" are now called **System icons**, and their thickness goes from 0.1 to 5, in steps of 0.1. Before, 1.8 was the thinnest.
+- About 160 more icons follow the theme, and its thickness: the battery with its energy profile, the loud volume, and the icons of TuxKeys, TuxGrip and TuxVolt on the bar.
+- A heart at the top opens the page to support the project, for whoever wishes to.
+
 ## 0.9.4 (2026-12-31)
 
 - On LXQt the bar can hide only when a window covers it, as on the others; before, that choice hid it always.

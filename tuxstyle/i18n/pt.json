@@ -54,7 +54,7 @@
  "copy": "Copiar",
  "paste": "Colar",
  "trash": "Lixeira",
- "lines": "Ícones de linha",
+ "lines": "Ícones do sistema",
  "t_colors": "Cores",
  "t_windows": "Janelas",
  "t_menus": "Menus",
@@ -258,5 +258,10 @@
  "rows": "Linhas do menu iniciar",
  "haze": "Vidro",
  "context": "Menu de contexto",
- "haze_missing": "Precisa do efeito TuxGlass, feito para esta versão do KWin."
+ "haze_missing": "Precisa do efeito TuxGlass, feito para esta versão do KWin.",
+ "sup": "Apoie este projeto",
+ "sup_d": "Gratuito e sem anúncios, feito por uma pessoa nas horas livres.",
+ "sup_ask": "Foi útil para você?",
+ "sup_yes": "Apoiar",
+ "sup_no": "Não, obrigado"
 }

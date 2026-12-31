@@ -54,7 +54,7 @@
  "copy": "Kopyala",
  "paste": "Yapıştır",
  "trash": "Çöp",
- "lines": "Çizgi simgeler",
+ "lines": "Sistem simgeleri",
  "t_colors": "Renkler",
  "t_windows": "Pencereler",
  "t_menus": "Menüler",
@@ -258,5 +258,10 @@
  "rows": "Başlat menüsü satırları",
  "haze": "Cam",
  "context": "Bağlam menüsü",
- "haze_missing": "Bu KWin sürümü için derlenmiş TuxGlass efektini gerektirir."
+ "haze_missing": "Bu KWin sürümü için derlenmiş TuxGlass efektini gerektirir.",
+ "sup": "Bu projeyi destekle",
+ "sup_d": "Ücretsiz ve reklamsız, tek bir kişi tarafından boş zamanında yapıldı.",
+ "sup_ask": "İşine yaradı mı?",
+ "sup_yes": "Destekle",
+ "sup_no": "Hayır, teşekkürler"
 }

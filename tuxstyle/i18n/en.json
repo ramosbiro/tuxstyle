@@ -54,7 +54,7 @@
  "copy": "Copy",
  "paste": "Paste",
  "trash": "Trash",
- "lines": "Line icons",
+ "lines": "System icons",
  "t_colors": "Colors",
  "t_windows": "Windows",
  "t_menus": "Menus",
@@ -258,5 +258,10 @@
  "rows": "Rows in the start menu",
  "haze": "Glass",
  "context": "Context menu",
- "haze_missing": "Needs the TuxGlass effect, built for this version of KWin."
+ "haze_missing": "Needs the TuxGlass effect, built for this version of KWin.",
+ "sup": "Support this project",
+ "sup_d": "Free and with no ads, made by one person in their free time.",
+ "sup_ask": "Has it been useful to you?",
+ "sup_yes": "Support",
+ "sup_no": "No, thanks"
 }
