@@ -3,7 +3,7 @@ const $ = s => document.querySelector(s), all = s => [...document.querySelectorA
 // ---- language: the one of the address, the one chosen before, or the one of the browser
 let kept; try { kept = localStorage.lang; } catch { /* private window */ }
 const asked = new URLSearchParams(location.search).get("lang") || kept || (navigator.language || "en").slice(0, 2);
-let pt = asked.startsWith("pt");
+let pt = asked.startsWith("pt"), tongue = asked;
 all("[data-pt]").forEach(e => { e.dataset.en = e.innerHTML; });
 all("[data-pt-title]").forEach(e => { e.dataset.enTitle = e.title; });
 all("[data-pt-label]").forEach(e => { e.dataset.enLabel = e.getAttribute("aria-label"); });
@@ -12,11 +12,11 @@ function speak(first) {
   all("[data-pt]").forEach(e => { e.innerHTML = pt ? e.dataset.pt : e.dataset.en; });
   all("[data-pt-title]").forEach(e => { e.title = pt ? e.dataset.ptTitle : e.dataset.enTitle; });
   all("[data-pt-label]").forEach(e => e.setAttribute("aria-label", pt ? e.dataset.ptLabel : e.dataset.enLabel));
-  $(".lang").textContent = pt ? "EN" : "PT"; $(".lang").setAttribute("aria-label", pt ? "English" : "Português");
-  const want = pt ? "pt" : asked.startsWith("pt") ? "en" : asked;  // the demonstration speaks 18
-  if (first) $("#app").src = "app/index.html?lang=" + want; else if ($("#app").contentWindow.tuxstyleDemo) $("#app").contentWindow.tuxstyleDemo?.({ do: "language", language: pt ? "pt" : "en" });
+  if ($(".lang")) { $(".lang").textContent = pt ? "EN" : "PT"; $(".lang").setAttribute("aria-label", pt ? "English" : "Português"); }
+  if (first) $("#app").src = "app/index.html?lang=" + tongue;  // the demonstration speaks 18
+  else if ($("#app").contentWindow.tuxstyleDemo) $("#app").contentWindow.tuxstyleDemo({ do: "language", language: { zh: "zh_CN" }[tongue] || tongue });
 }
-$(".lang").onclick = () => { pt = !pt; try { localStorage.lang = pt ? "pt" : "en"; } catch { /* the same */ } speak(); };
+$(".lang").onclick = () => { pt = !pt; tongue = pt ? "pt" : "en"; try { localStorage.lang = pt ? "pt" : "en"; } catch { /* the same */ } speak(); };
 // ---- the page wears a mode
 const mix = Reel.mix, bright = Reel.bright, D = window.tuxstyleData, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function wear(mode) {
@@ -92,3 +92,5 @@ $(".tabs").append(...DESKTOPS.map(([value, textContent]) => Object.assign(docume
 $(".compare input").oninput = e => $(".compare").style.setProperty("--at", e.target.value + "%");
 show("gnome");
 speak(true);
+// the other languages, with the flags; without them the button above goes on
+import("/idiomas/pagina.js?v=1").then(m => m.page($(".lang"), new URL("textos.js?v=1", document.baseURI).href, k => { const before = tongue; pt = k === "pt"; tongue = k; if (before.slice(0, 2) !== k) speak(); })).catch(() => {});
