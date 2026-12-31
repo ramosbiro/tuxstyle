@@ -218,3 +218,5 @@ dialog::backdrop { background: #000a; }
 /* a bar that floats: a little away from the edge, on any side */
 #desk.floats { --gap: calc(var(--thick) + 16px); } .floats .task { height: var(--thick); inset: auto 8px 8px; border-radius: min(calc(var(--curve) * 1px), calc(var(--thick) / 2)); } .floats.e-top .task { inset: 8px 8px auto; }
 .floats.upright .task { width: var(--thick); height: auto; } .floats.e-left .task { inset: 8px auto 8px 8px; } .floats.e-right .task { inset: 8px 8px 8px auto; }
+/* the forecast, where there is none yet */
+.field button.wide { width: 100%; margin-top: 10px; }

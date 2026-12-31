@@ -13,7 +13,7 @@ import time
 
 from gi.repository import Gio, GLib
 
-from . import __version__, effects, gtk, icons, layout, overlays, plasma, sizes, windows
+from . import __version__, effects, forecast, gtk, icons, layout, overlays, plasma, sizes, windows
 from .modes import HAZE, clean, highlight, main, own_buttons
 from .modes import menus as around
 from .modes import windows as wanted
@@ -81,8 +81,26 @@ class Desktop:
     def haze(self, mode): pass
     def restore(self, before): pass
     def settled(self, exact=False): pass
-    def drawn(self): return ""
-    def renew(self, config): pass
+    def drawn(self): return __version__
+
+    def renew(self, config):
+        """After an update, what is in use is drawn again as the new version draws it, without anybody asking. Where things are stays as it is now."""
+        before = config["before"]
+        if not before or before.get("desktop") != self.name or before.get("drawn") == self.drawn():
+            return
+        mode = clean(before.get("mode") or config["mode"])  # until 0.5.0 the mode in use was not noted
+        if not (self.read().get("icons") or "").startswith(PREFIX):  # somebody chose other icons after us: that stays
+            config.change(before={**before, "mode": mode, "drawn": self.drawn()})
+            return
+        self._still = True
+        try:
+            config.change(before=self.apply(mode, before)[1])
+        finally:
+            self._still = False
+
+    _still = False
+    def _stay(self, mode): pass  # what arrange() put on the disk is written again, and nothing moves
+    def forecast(self): pass  # puts our own forecast where there is none
     def weather(self): return "on"  # "ours": put on the bar by us; "off": it can be put there; "missing": it is not installed
 
     coming = None  # the mode that takes the place of the one being taken away
@@ -120,7 +138,7 @@ class Desktop:
         if any(mode[key] not in ("", None) for key in ("curve", "bar", "menus", "skin", "hem", "hem_w", "strip", "hem_o", "strip_o")) or mode["tx"] and "bar" in self.can:
             self.shape(mode, code)
         if any(mode[key] and key in self.can for key in (*layout.KEYS, *layout.SIZES, *layout.MENU)) or "launch" in self.can and any(mode[key] not in ("", None) for key in ("curve", "menus", "hem", "hem_w")):
-            self.arrange(mode)
+            (self._stay if self._still else self.arrange)(mode)
         if any(mode[key] not in ("", None) for key in ("frame", "rim", "rest", "buttons", "glass", "title", "b_side", "title_o", "frame_o", "rest_o", "air", "touch", "tx", "tx_o", "ts", "tg", "te")):
             self.frames(mode, code)
         if any(mode[key] is not None for key in (*HAZE, "ctx_o")):
@@ -328,7 +346,14 @@ class Plasma(Desktop):
         return self._bus("org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell", "evaluateScript", GLib.Variant("(s)", (script,))) or ""
 
     def weather(self):
-        return self._plasma(layout.WEATHER).strip() or "missing"
+        found = self._plasma(layout.WEATHER).strip() or "missing"
+        return "off" if found == "missing" and os.path.isdir(self._forecast()) else found
+
+    def _forecast(self): return os.path.join(self.data, "plasma", "plasmoids", forecast.NAME)
+
+    def forecast(self):
+        forecast.write(self._forecast())
+        return self.weather() != "missing"
 
     def _middle(self, how):
         """The start menu in the middle of the screen, and its size, by a small script of the window manager. how: (centred, width, height)."""
@@ -595,16 +620,16 @@ class Plasma(Desktop):
 
     def renew(self, config):
         """After an update, of TuxStyle or of the round corners, the windows are drawn again as they were asked for."""
+        if os.path.isdir(self._forecast()) and forecast.write(self._forecast()) and not os.path.isdir(self._helper()):
+            self._reload()
         before = config["before"]
-        if not before or before.get("desktop") != self.name or before.get("drawn") == self.drawn():
-            return
-        if os.path.isdir(self._helper()):
-            if sizes.write(self._helper()):
-                self._reload()
-        mode = clean(before.get("mode") or config["mode"])  # until 0.5.0 the mode in use was not noted
-        if self.get("kwinrc", "Plugins", overlays.AIR + "Enabled") or self._ours() or mode["frame"] and "frame" in before.get("applied", ()):
-            self.frames(mode, hashlib.sha256((__version__ + json.dumps(mode, sort_keys=True) + str(self.light())).encode()).hexdigest()[:8])
-        config.change(before={**before, "mode": mode, "drawn": self.drawn()})
+        if before and before.get("desktop") == self.name and before.get("drawn") != self.drawn() and os.path.isdir(self._helper()) and sizes.write(self._helper()):
+            self._reload()
+        super().renew(config)
+
+    def _stay(self, mode):
+        edge = self._plasma(layout.ask(layout.CHANGE, {**dict.fromkeys(layout.KEYS, ""), **dict.fromkeys(layout.SIZES), "thick": None, "size": None, "desk": None, "ours": "", "wide": None, "high": None, "apart": False})).strip()
+        self._trace(main(mode) if mode["hide"] in ("on", "windows") else "", edge)
 
     def _shaders(self): return os.path.join(self.data, "kwin", "shaders")
 
@@ -732,7 +757,7 @@ class Plasma(Desktop):
             if sizes.write(self._helper()) and there:
                 self._reload()
         was = self._come_out(mode["edge"])
-        edge = self._plasma(layout.ask(layout.CHANGE, {**{key: mode[key] for key in (*layout.KEYS, *layout.SIZES)}, "float": mode["float"], "wide": mode["menu_w"], "high": mode["menu_h"], "apart": any(mode[key] not in ("", None) for key in ("curve", "menus", "hem", "hem_w")), "desk": layout.desk_size(size) if size else None}))
+        edge = self._plasma(layout.ask(layout.CHANGE, {**{key: mode[key] for key in (*layout.KEYS, *layout.SIZES)}, "ours": forecast.NAME if os.path.isdir(self._forecast()) else "", "float": mode["float"], "wide": mode["menu_w"], "high": mode["menu_h"], "apart": any(mode[key] not in ("", None) for key in ("curve", "menus", "hem", "hem_w")), "desk": layout.desk_size(size) if size else None}))
         self._hide(layout.HIDING.get(mode["hide"], was), was)
         self._trace(main(mode) if mode["hide"] in ("on", "windows") else "", mode["edge"] or edge.strip())
         mode = {**mode, **layout.menu(mode)}

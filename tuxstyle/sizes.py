@@ -98,7 +98,7 @@ PlasmoidItem {
             }
             if (one.roundToIconSize !== undefined) if (on) put(one, "roundToIconSize", false); else back(one, "roundToIconSize");
         });
-        each(corner, one => { if (one.arrowAnimationDuration !== undefined && one.iconSize !== undefined) { keep(one, "iconSize", on ? size : null); return false; } });
+        each(corner, one => { if (one.arrowAnimationDuration !== undefined && one.iconSize !== undefined) { keep(one, "iconSize", on ? size * 1.4 : null); return false; } });
     }
     function sizeApps() {
         if (!tasks) return;
@@ -111,7 +111,10 @@ PlasmoidItem {
             for (const key of ["width", "height"]) keep(box, key, apps ? size : null);
             keep(box, "anchors.topMargin", apps ? Math.round((one.height - size) / 2) : null);
             if (tasks.vertical) keep(box, "anchors.leftMargin", apps ? Math.round((one.width - size) / 2) : null);
-            each(box, inside => { if (inside.roundToIconSize !== undefined) { if (apps) put(inside, "roundToIconSize", false); else back(inside, "roundToIconSize"); } });
+            each(box, inside => { if (inside.roundToIconSize !== undefined) {
+                if (apps) put(inside, "roundToIconSize", false); else back(inside, "roundToIconSize");
+                if (inside.anchors.fill === box) for (const key of ["leftMargin", "rightMargin", "topMargin", "bottomMargin"]) keep(inside, "anchors." + key, apps ? size * (1 - much(inside)) / 2 : null);
+            } });
             return false;
         });
     }
@@ -126,8 +129,57 @@ PlasmoidItem {
         else all[key] = hold.createObject(root, { target: item, property: key, value, when: true });
     }
     function letGo() { for (const [item, all] of held) for (const key of Object.keys(all)) keep(item, key, null); }
+    // Some drawings have room around them inside their own picture: what is made equal is what is seen, not the picture.
+    property var shares: new Map()  // of each icon: how much of its picture the drawing takes
+    property var queue: []
+    property var asking: null
+    function seen(icon) {
+        const known = shares.get(icon), name = String(icon.source);
+        if (known && known.name === name) return known.part;
+        if (!known) icon.Component?.destruction.connect(() => { try { shares.delete(icon); } catch (gone) {} });
+        shares.set(icon, { name, part: known?.part || 0, tries: 0 }); queue.push(icon);
+        return known?.part || 0;
+    }
+    function much(icon) { const part = seen(icon); return part ? Math.max(.85, Math.min(1.5, .86 / part)) : 1; }
+    function measure() {
+        while (!asking && queue.length) {
+            const icon = queue.shift(), known = shares.get(icon);
+            try {
+                if (!known || !icon.visible || !(icon.width > 4 && icon.height > 4)) { if (known) shares.delete(icon); continue; }
+                const least = Math.min(icon.width, icon.height), wide = Math.round(64 * icon.width / least), high = Math.round(64 * icon.height / least);
+                if (wide > 256 || high > 256) continue;
+                asking = { icon, wide, high, x: Math.round((wide - 64) / 2), y: Math.round((high - 64) / 2), picture: null };
+                if (!icon.grabToImage(got => { if (!asking || asking.icon !== icon) return; asking.picture = got; sheet.loadImage(got.url); sheet.ready(); }, Qt.size(wide, high))) asking = null;
+            } catch (gone) { asking = null; }
+        }
+        late.restart();
+    }
+    Timer { id: late; interval: 3000; onTriggered: { root.asking = null; if (root.queue.length) root.measure(); } }  // one that never answers does not hold the others
+    Canvas {
+        id: sheet
+        width: 64; height: 64; opacity: 0; z: -1
+        renderTarget: Canvas.Image; renderStrategy: Canvas.Immediate
+        onImageLoaded: ready()
+        function ready() {
+            const now = root.asking;
+            if (!now?.picture || !available || !isImageLoaded(now.picture.url)) return;
+            const pen = getContext("2d");
+            pen.clearRect(0, 0, 64, 64); pen.drawImage(now.picture.url, -now.x, -now.y, now.wide, now.high);
+            const data = pen.getImageData(0, 0, 64, 64).data;
+            let left = 64, top = 64, right = -1, bottom = -1;
+            for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) if (data[(y * 64 + x) * 4 + 3] > 60) { left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y); }
+            unloadImage(now.picture.url);
+            const known = root.shares.get(now.icon);
+            if (known) { if (right >= left) known.part = Math.max(right - left + 1, bottom - top + 1) / 64; else if (known.tries++ < 3) root.queue.push(now.icon); }  // not drawn yet: later
+            root.asking = null;
+            if (root.queue.length) Qt.callLater(root.measure); else root.all();
+        }
+    }
+    readonly property string inks: "" + Kirigami.Theme.textColor + Kirigami.Theme.highlightColor + Kirigami.Theme.backgroundColor  // they change with the mode, and the icons with them
+    onInksChanged: again.restart()
+    Timer { id: again; interval: 1200; onTriggered: { root.queue = []; root.asking = null; for (const known of root.shares.values()) known.name = ""; root.all(); } }
     function inLayout(item) { const up = item.parent; return up?.layoutDirection !== undefined && up.padding === undefined; }
-    function laid(item) { for (const key of ["minimum", "preferred", "maximum"]) { keep(item, "Layout." + key + "Width", size); keep(item, "Layout." + key + "Height", size); } keep(item, "Layout.alignment", Qt.AlignCenter); }
+    function laid(item, size = root.size) { for (const key of ["minimum", "preferred", "maximum"]) { keep(item, "Layout." + key + "Width", size); keep(item, "Layout." + key + "Height", size); } keep(item, "Layout.alignment", Qt.AlignCenter); }
     function boxOf(item) { let box = item; while (box && box.applet === undefined) box = box.parent; return box; }
     function iconsIn(item) { const found = []; each(item, one => { if (!one.visible || one.opacity === 0) return false; if (one.roundToIconSize !== undefined && one.source !== undefined) { found.push(one); return false; } }); return found; }
     // All that is on the bar: what has one icon alone, what has more than that (the weather, with its words) and what only takes room.
@@ -169,9 +221,9 @@ PlasmoidItem {
         for (const [box, icon] of single) {
             for (const key of ["minimum", "preferred", "maximum"]) keep(box, "Layout." + key + (up ? "Height" : "Width"), cell);
             put(icon, "roundToIconSize", false);
-            const wide = icon.width - icon.anchors.leftMargin - icon.anchors.rightMargin;
+            const size = root.size * much(icon);
             if (icon.anchors.fill) { keep(icon, "anchors.leftMargin", (icon.anchors.fill.width - size) / 2); keep(icon, "anchors.rightMargin", (icon.anchors.fill.width - size) / 2); keep(icon, "anchors.topMargin", (icon.anchors.fill.height - size) / 2); keep(icon, "anchors.bottomMargin", (icon.anchors.fill.height - size) / 2); }
-            else if (inLayout(icon)) laid(icon);
+            else if (inLayout(icon)) laid(icon, size);
             else { keep(icon, "width", size); keep(icon, "height", size); }
         }
         for (const [box, icons] of others) for (const icon of icons) { put(icon, "roundToIconSize", false); if (inLayout(icon)) laid(icon); }
@@ -205,7 +257,7 @@ PlasmoidItem {
     Timer { interval: 1500; running: true; repeat: true; onTriggered: root.widen() }
     function smallest(list) { let least = 0; each(list, one => { if (one.inPopup === false && one.smartLauncherItem !== undefined) { if (one.visible && one.width > 0) least = least ? Math.min(least, one.width) : one.width; return false; } }); return least; }
     Timer { interval: 5000; running: root.looked < 4; repeat: true; onTriggered: { root.looked++; if (!root.tasks) root.find(); root.mend(); } }
-    function all() { if (!menu || !corner || !tasks) find(); if (launch || cols || rows || was.size) sizeMenu(); sizeBar(); sizePeek(); if (tray || was.size) sizeTray(); if (even || was.size) sizeApps(); }
+    function all() { if (!menu || !corner || !tasks) find(); if (launch || cols || rows || was.size) sizeMenu(); sizeBar(); sizePeek(); if (tray || was.size) sizeTray(); if (even || was.size) sizeApps(); if (queue.length && !asking) measure(); }
     onAppsChanged: all()
     onGapChanged: all()
     onPeekChanged: all()
@@ -228,6 +280,11 @@ def write(folder):
     """True when it was not there, or was another one."""
     files = {"contents/ui/main.qml": QML, "contents/config/main.xml": CONFIG,
              "metadata.json": json.dumps({"KPackageStructure": "Plasma/Applet", "KPlugin": {"Id": NAME, "Name": "TuxStyle: sizes", "Icon": "preferences-desktop-theme", "License": "GPL-3.0-or-later", "EnabledByDefault": True}, "X-Plasma-API-Minimum-Version": "6.0", "NoDisplay": True})}
+    return put(folder, files)
+
+
+def put(folder, files):
+    """The files of a widget; True when one of them changed."""
     changed = False
     for name, text in files.items():
         path = os.path.join(folder, name)

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0 (2026-12-31)
+
+- A weather forecast of our own, for KDE Plasma systems that come without one: one press installs it, without a password. It begins with the city of the clock of the system, another one can be searched in it, and it shows now and the next five days. The forecast is from Open-Meteo, without an account.
+- What is seen of each icon on the bar has the same size now, also when its picture has room around it, on KDE Plasma.
+- Updates do everything by themselves, in one go: what is in use is drawn again by the new version, and nothing changes its place. An open window that nobody is using opens again with the new version, and keeps what was being changed.
+- The signs of the window buttons in the style "lines" are larger.
+- New line icons for the weather: storm, snow, fog, sun or moon with clouds.
+
 ## 0.8.0 (2026-12-31)
 
 - One slider for the size of everything on the bar, on KDE Plasma: programs, start menu, icons next to the clock, weather, clock and widgets grow and shrink together. Another one for the space between them. Both are with the thickness, in Bar, Position.

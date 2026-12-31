@@ -198,7 +198,7 @@ function winButton(kind, style, m) {
     : style === "glass" ? `<circle cx="32" cy="32" r="25" fill="${c}" fill-opacity=".3" stroke="${mix(c, "#ffffff", .5)}" stroke-opacity=".7" stroke-width="2"/><path d="M13.500 25A20 20 0 0 1 50.500 25" fill="none" stroke="#ffffff" stroke-opacity=".5" stroke-width="2.600" stroke-linecap="round"/>` + sign(text, 4.6, near(.8))
     : style === "neon" ? [[14, .12], [9, .2], [6, .3]].map(([wide, part]) => `<rect x="10" y="10" width="44" height="44" rx="14" fill="none" stroke="${c}" stroke-opacity="${part}" stroke-width="${wide}"/>`).join("") + `<rect x="10" y="10" width="44" height="44" rx="14" fill="${c}" fill-opacity=".06" stroke="${mix(c, text, bright(text) ? .55 : .12)}" stroke-width="2.600"/>` + sign(c, 9, near(.8) + ' stroke-opacity=".35"') + sign(mix(c, text, bright(text) ? .55 : .12), 4.4, near(.8))
     : style === "solid" ? `<rect x="8" y="8" width="48" height="48" rx="15" fill="${c}"/>` + sign(on, 4.6, less)
-    : sign(style ? mine || text : mix(text, panes(m).title, .3), style ? 4.6 : 3.2);
+    : style ? sign(mine || text, 3.6, near(1.6)) : sign(mix(text, panes(m).title, .3), 3.2);
   return `<svg viewBox="0 0 64 64"${style && (m.b_o ?? 100) < 100 ? ` opacity="${m.b_o / 100}"` : ""}>${inside}</svg>`;
 }
 const three = style => ["minimize", "maximize", "close"].map(kind => winButton(kind, style, { ...S.mode, title: "", paper: "", scheme: "dark" })).join("");
@@ -411,9 +411,14 @@ function drag(win, bar, d) {
 const pick2 = (...list) => list.filter(Boolean), menuSide = [["", "sys"], ["left", "e_left"], ["right", "e_right"]];
 /* Left, centre and right, only the ones this desktop can do. */
 const sides = kind => [["", t("sys"), SMALL[""]], ["start", t("e_left"), SMALL[kind + "start"]], ["center", t("a_center"), SMALL[kind + "center"]], ...(S.can.includes("align_end") ? [["end", t("e_right"), SMALL[kind + "end"]]] : [])];
-/* The weather may not be on the bar: then it is said that it will be put there. Where it is not installed there is nothing to show. */
+/* The weather may not be on the bar: then it is said that it will be put there. Where there is none, ours is installed with one press. */
 function sky() {
-  if (S.weather === "missing" && S.can.includes("weather")) return null;
+  if (S.weather === "missing" && S.can.includes("weather")) {
+    const box = make("div", { className: "field" }), go = make("button", { type: "button", className: "wide", textContent: t(S.sky === "wait" ? "w_wait" : "w_install"), disabled: S.sky === "wait" });
+    go.onclick = () => { S.sky = "wait"; go.disabled = true; go.textContent = t("w_wait"); ask({ do: "forecast" }); };
+    box.append(make("small", { textContent: t(S.sky === "failed" ? "w_failed" : "w_get") }), go);
+    return card(t("weather"), box);
+  }
   const off = S.weather === "off", box = choices("weather", t("weather"), [["", t(off || S.weather === "ours" ? "w_off" : "sys"), SMALL[""]], ["start", t("e_left"), SMALL.w_start], ["side", t("w_side"), SMALL.w_side], ["end", t("w_end"), SMALL.w_end]]);
   if (off) box.append(make("small", { textContent: t("w_add") }));
   return box;
@@ -762,6 +767,7 @@ window.tuxstyle = { receive(what) {
   if (what.closing) { ask({ do: "asking" }); leaving(() => ask({ do: "quit" })); }
   if ("changed" in what) S.changed = what.changed;
   if (what.state) { S.said = what.state; }
+  if (what.forecast) { S.sky = what.forecast; if (what.forecast === "ready" && !S.mode.weather) change({ weather: "end" }); if (S.tab === "bar") controls(); }
   if (what.weather && what.weather !== S.weather) { S.weather = what.weather; if (S.tab === "bar") controls(); }
   if (what.update) { S.update = what.update; news(); }
   foot();

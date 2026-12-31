@@ -56,7 +56,8 @@ class App(Gtk.Application):
         self.config = Config()
         i18n.chosen = self.config["language"]
         self.desktop = desktop.find()
-        self.updater = Updater(self.config, lambda: False, lambda _v: None, self._restart)  # with the window open it waits for the button, or for the end
+        self.updater = Updater(self.config, self._unseen, lambda _v: None, self._restart)  # with the window in use it waits for the button, or for the end
+        GLib.timeout_add_seconds(30, self._newer)
         self.updater.watch = self._updating
         self.updater.start()
         command = os.path.realpath(sys.argv[0])
@@ -214,6 +215,11 @@ class App(Gtk.Application):
             self.tell(state="applied" if found and found[0] else "failed", changed=bool(self.config["before"]), weather=self.desktop.weather())
         self._in_back(lambda: self.desktop.apply(mode, self.config["before"]), done)
 
+    def _do_forecast(self, _what):
+        def done(found):
+            self.tell(weather=self.desktop.weather(), forecast="ready" if found else "failed")
+        self._in_back(self.desktop.forecast, done)
+
     def _do_back(self, _what):
         if not self.config["before"]:
             return
@@ -277,6 +283,21 @@ class App(Gtk.Application):
 
     def _updating(self):
         self.tell(update={"state": self.updater.state, "version": self.updater.version, "progress": self.updater.progress})
+
+    def _unseen(self):
+        """Nobody is at the window now. What was being changed is kept at each step, and is there again when it opens."""
+        return bool(self.window) and not self.window.is_active() and not self._busy
+
+    def _newer(self):
+        """The hourly update may have put a new version in place while the window is open: it opens again by itself."""
+        try:
+            with open(os.path.join(os.path.dirname(os.path.realpath(__file__)), "__init__.py"), encoding="utf-8") as file:
+                found = re.search(r'__version__ = "([^"]+)"', file.read())
+        except OSError:
+            found = None
+        if found and found[1] != __version__ and self._unseen():
+            self._restart()
+        return True
 
     def _restart(self):
         os.execv(sys.executable, [sys.executable, *sys.orig_argv[1:]])

@@ -126,7 +126,8 @@ def button(kind, style, colour, text, state="active", tinted=False, own=None):
                  f'<rect x="8" y="8" width="48" height="48" rx="15" fill="none" stroke="{line if rest else danger if near else colour}" stroke-opacity="{.45 if rest else 1}" stroke-width="3.4"/>')
     else:
         frame = f'<rect x="4" y="4" width="56" height="56" rx="18" fill="{danger}" fill-opacity="{(1 if kind == "close" else .3) if near else 0}"/>'
-    return f'{frame}<path d="{SIGNS[kind]}" fill="none" stroke="{line}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>'
+    larger = ' transform="translate(-19.2 -19.2) scale(1.6)"' if style == "lines" else ""  # with nothing around it, the sign is the whole button
+    return f'{frame}<path d="{SIGNS[kind]}" fill="none" stroke="{line}" stroke-width="{3.6 if larger else 4.6}" stroke-linecap="round" stroke-linejoin="round"{larger}/>'
 
 
 def faint(drawing, level, state):

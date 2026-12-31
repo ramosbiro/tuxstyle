@@ -18,10 +18,13 @@ def main():
     if words[:1] in (["--help"], ["-h"]):
         print(HELP)
         return 0
-    if words[:1] and words[0] in ("--apply", "--back", "--list", "--update"):
+    if words[:1] and words[0] in ("--apply", "--back", "--list", "--update", "--renew"):
         from . import desktop, modes, update
         from .config import Config
         config = Config()
+        if words[0] == "--renew":
+            desktop.find().renew(config)
+            return 0
         if words[0] == "--update":
             return update.in_background(config)
         ready = {**{name: modes.clean(what, name) for name, what in modes.READY.items()}, **{one["name"]: one for one in config["modes"]}}

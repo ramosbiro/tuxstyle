@@ -64,7 +64,8 @@ if (tasks && (M.align || M.start)) {
 }
 if (bar && M.weather) {
   let sky = bar.widgets().filter(isWeather);
-  if (!sky.length && knownWidgetTypes.includes(SKY)) { const one = bar.addWidget(SKY); if (one) { put(one, "tuxstyle", true); sky = [one]; } }  // it was not there: "Back" takes it away
+  const kind = knownWidgetTypes.includes(SKY) ? SKY : M.ours;  // Plasma only lists a new widget the next time it opens, but it can already put it on the bar
+  if (!sky.length && kind) { const one = bar.addWidget(kind); if (one) { put(one, "tuxstyle", true); sky = [one]; } }  // it was not there: "Back" takes it away
   let all = inOrder(bar).filter(w => !isWeather(w));
   const at = { start: 0, side: all.findIndex(isTasks) + 1, end: all.length - all.slice().reverse().findIndex(w => isClock(w)) - 1 }[M.weather];
   if (sky.length) { all.splice(at >= 0 && at <= all.length ? at : all.length, 0, ...sky); place(all); }

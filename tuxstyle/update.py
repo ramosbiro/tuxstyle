@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import threading
@@ -262,6 +263,7 @@ def in_background(config):
             return 0
         if kind == "home":
             replace_home(package(found[0], kind)[1], HERE)
+            return subprocess.run([sys.executable, os.path.realpath(sys.argv[0]), "--renew"], check=False).returncode  # what is on the desktop is drawn again by the new one
         elif config["told"] != found[0] and shutil.which("notify-send"):
             from .i18n import _
             subprocess.run(["notify-send", "-a", "TuxStyle", "-i", "io.github.ramosbiro.TuxStyle", "TuxStyle", _("upd_ready").replace("{v}", found[0])], check=False)

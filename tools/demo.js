@@ -40,6 +40,7 @@ window.tuxstyleDemo = (() => {
     save: ({ mode, old }) => { kept.modes = [...kept.modes.filter(m => m.name !== mode.name && m.name !== old), clean(mode)]; kept.mode = mode; save(); tell({ modes: kept.modes }); },
     delete: ({ name }) => { kept.modes = kept.modes.filter(m => m.name !== name); save(); tell({ modes: kept.modes }); },
     apply: ({ mode }) => { outside("wear", mode); tell({ state: "applied", changed: true }, 120); },
+    forecast: () => tell({ weather: "off", forecast: "ready" }, 900),
     back: () => { outside("wear", null); tell({ state: "went_back", changed: false }, 120); },
     export: ({ mode }) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ tuxstyle: 1, ...clean(mode) }, null, 1)], { type: "application/json" })); a.download = (mode.name || "TuxStyle").replace(/[/\0]/g, "-") + ".tuxstyle"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
     import: () => { const input = document.createElement("input"); input.type = "file"; input.accept = ".tuxstyle"; input.onchange = async () => { try { const mode = clean(JSON.parse((await input.files[0].text()).slice(0, 65536))); mode.name ||= "TuxStyle"; does.save({ mode }); tell({ open: mode }); } catch { tell({ state: "failed" }); } }; input.click(); },
