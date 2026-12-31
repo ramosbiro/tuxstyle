@@ -56,7 +56,7 @@ pessoa org.xfce.settings.accessibility
 relogio org.xfce.panel.clock
 """)
 MORE_LINES = N.le("""
-device-gamepad-2 io.github.ramosbiro.TuxKeys.Gamepad io.github.ramosbiro.TuxGrip
+device-gamepad-2 io.github.ramosbiro.TuxKeys.Gamepad io.github.ramosbiro.TuxGrip io.github.ramosbiro.TuxJoy
 keyboard io.github.ramosbiro.TuxKeys
 battery-3 io.github.ramosbiro.TuxVolt battery-ups battery-profile-balanced battery-profile-performance battery-profile-powersave input-mouse-battery phone-battery
 battery battery-missing
