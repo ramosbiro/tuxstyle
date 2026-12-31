@@ -6,7 +6,7 @@ from gi.repository import GLib
 
 from .modes import COLOR, clean
 
-DEFAULTS = {"modes": [], "mode": {}, "language": "", "updates": True, "update_checked": 0, "told": "", "size": [1180, 780], "before": {}, "live": False, "colors": []}
+DEFAULTS = {"modes": [], "mode": {}, "worn": {}, "language": "", "updates": True, "update_checked": 0, "told": "", "size": [1180, 780], "before": {}, "live": False, "colors": []}
 
 
 def colours(given):
@@ -29,6 +29,7 @@ class Config(dict):
         self["modes"] = [clean(one, "?") for one in self["modes"] if isinstance(one, dict)][:60]
         self["colors"] = colours(self["colors"])
         self["mode"] = clean(self["mode"])
+        self["worn"] = clean(self["worn"]) if self["worn"] else self["mode"] if self["before"] and "worn" not in saved else {}  # what the system wears, that TuxFiles follows; `mode` is the one being changed
         if len(self["size"]) != 2 or not all(type(one) is int and 300 <= one <= 10000 for one in self["size"]):
             self["size"] = list(DEFAULTS["size"])
 

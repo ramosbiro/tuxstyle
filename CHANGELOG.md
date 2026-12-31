@@ -12,6 +12,7 @@
 - The effect of a window that closes or is minimized is drawn over the other windows, never behind them.
 - The tabs are joined to what belongs to them. The modes, and the button to save them, are in Colors.
 - New settings, with the updates, the shortcuts and what the program is.
+- TuxFiles, the file manager of the family, follows the mode in use, and its icon is the folder of the mode.
 - Clearer names all over, in the 18 languages.
 
 ## 0.6.1 (2026-12-30)

@@ -210,7 +210,7 @@ class App(Gtk.Application):
 
         def done(found):
             if found:
-                self.config.change(before=found[1], mode=mode)
+                self.config.change(before=found[1], mode=mode, worn=mode)
             self.tell(state="applied" if found and found[0] else "failed", changed=bool(self.config["before"]), weather=self.desktop.weather())
         self._in_back(lambda: self.desktop.apply(mode, self.config["before"]), done)
 
@@ -221,7 +221,7 @@ class App(Gtk.Application):
 
         def done(found):
             if found:
-                self.config.change(before={})
+                self.config.change(before={}, worn={})
             self.tell(state="went_back" if found else "failed", changed=bool(self.config["before"]), weather=self.desktop.weather())
         self._in_back(lambda: self.desktop.back(self.config["before"]) or True, done)
 

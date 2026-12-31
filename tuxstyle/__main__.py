@@ -31,14 +31,14 @@ def main():
         if words[0] == "--back":
             if config["before"]:
                 desktop.find().back(config["before"])
-                config.change(before={})
+                config.change(before={}, worn={})
             return 0
         mode = ready.get(" ".join(words[1:]))
         if not mode:
             print("tuxstyle: there is no such mode; see tuxstyle --list", file=sys.stderr)
             return 2
         worked, before = desktop.find().apply(mode, config["before"])
-        config.change(before=before, mode=mode if mode in config["modes"] else {**mode, "name": ""})  # a ready one has no name of its own
+        config.change(before=before, worn=mode, mode=mode if mode in config["modes"] else {**mode, "name": ""})  # a ready one has no name of its own
         return 0 if worked else 1
     from .app import App
     return App().run(sys.argv[:1])
