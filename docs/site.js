@@ -93,4 +93,5 @@ $(".compare input").oninput = e => $(".compare").style.setProperty("--at", e.tar
 show("gnome");
 speak(true);
 // the other languages, with the flags; without them the button above goes on
-import("/idiomas/pagina.js?v=1").then(m => m.page($(".lang"), new URL("textos.js?v=1", document.baseURI).href, k => { const before = tongue; pt = k === "pt"; tongue = k; if (before.slice(0, 2) !== k) speak(); })).catch(() => {});
+import("/idiomas/vida.js?v=2").then(m => m.page($(".lang"), new URL("textos.js?v=1", document.baseURI).href, k => { const before = tongue; pt = k === "pt"; tongue = k; if (before.slice(0, 2) !== k) speak(); },
+  { cards: ".top, .gift", leads: "#install > h2" })).catch(() => {});
