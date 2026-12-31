@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.7.0 (2026-12-30)
+## 0.7.0 (2026-12-31)
 
 - Curvature of the icons, on a slider: from sharp corners to almost round ones. Drawings with a shape of their own keep it.
 - The start menu and the icons of the bar also go to the right side, on KDE Plasma, Cinnamon, Budgie and Xfce.
