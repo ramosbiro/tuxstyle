@@ -74,6 +74,15 @@ It checks for a new version every hour. A copy in the home folder updates by its
 
 `tuxstyle --list`, `tuxstyle --apply dark`, `tuxstyle --back`
 
+## How it is made
+
+- **Stack:** Python, GTK 3 and WebKitGTK for the window; JavaScript and WebGL for the preview; GLSL, QML and KWin scripts for KDE Plasma. No framework, and nothing to compile.
+- **Central idea:** a mode is one checked description of the look. A class for each family of desktops translates it into the native settings, and first notes how everything was, for the way back.
+- **Effects:** the preview and KWin run the same shader code.
+- **Quality:** 46 automated tests, run on five Debian, Ubuntu and Fedora images. Updates are checked by SHA-256.
+
+The decisions, numbers and limits are in [TECHNOLOGY.md](TECHNOLOGY.md).
+
 ## License
 
 GPL-3.0-or-later. The symbols on the folders and the line icons come from [Tabler Icons](https://tabler.io/icons) (MIT).

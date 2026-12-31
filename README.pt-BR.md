@@ -57,6 +57,15 @@ Pegue o pacote na [versão mais recente](https://github.com/ramosbiro/tuxstyle/r
 
 Ele procura versão nova de hora em hora. A cópia na pasta pessoal se atualiza sozinha; o pacote pede a sua senha.
 
+## Tecnologia
+
+- **Stack:** Python, GTK 3 e WebKitGTK na janela; JavaScript e WebGL na prévia; GLSL, QML e scripts do KWin no KDE Plasma. Sem framework e sem nada para compilar.
+- **Ideia central:** um modo é uma descrição única e conferida do visual. Uma classe para cada família de ambientes a traduz para os ajustes nativos, e antes anota como tudo estava, para a volta.
+- **Efeitos:** a prévia e o KWin executam o mesmo código de shader.
+- **Qualidade:** 46 testes automatizados, executados em cinco imagens de Debian, Ubuntu e Fedora. As atualizações são conferidas por SHA-256.
+
+As decisões, os números e os limites estão em [TECNOLOGIA.md](TECNOLOGIA.md).
+
 ## Licença
 
 GPL-3.0-or-later. Os símbolos das pastas e os ícones de linha vêm do [Tabler Icons](https://tabler.io/icons) (MIT).
