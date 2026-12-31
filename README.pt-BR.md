@@ -66,6 +66,9 @@ Ele procura versão nova de hora em hora. A cópia na pasta pessoal se atualiza 
 
 As decisões, os números e os limites estão em [TECNOLOGIA.md](TECNOLOGIA.md).
 
+## Apoie
+Este projeto é feito por uma pessoa só, nas horas livres, e é gratuito, sem anúncios e sem cadastro. Se ele foi útil para você, o seu apoio, de qualquer valor, ajuda a dar continuidade ao trabalho. **[Apoiar por Pix](https://ramosbiro.github.io/apoio/?lang=pt)**
+
 ## Licença
 
 GPL-3.0-or-later. Os símbolos das pastas e os ícones de linha vêm do [Tabler Icons](https://tabler.io/icons) (MIT).

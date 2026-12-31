@@ -83,6 +83,9 @@ It checks for a new version every hour. A copy in the home folder updates by its
 
 The decisions, numbers and limits are in [TECHNOLOGY.md](TECHNOLOGY.md).
 
+## Support
+This project is made by one person, in free time, and it is free, with no ads and no accounts. If it was useful to you, your support, of any amount, helps the work to go on. **[Support](https://ramosbiro.github.io/apoio/?lang=en)** (Pix, for Brazilian banks). A star or a report also helps.
+
 ## License
 
 GPL-3.0-or-later. The symbols on the folders and the line icons come from [Tabler Icons](https://tabler.io/icons) (MIT).
