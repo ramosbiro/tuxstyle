@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.3 (2026-12-31)
+
+- The clock and the temperature follow the size of the icons of the bar, also on screens with many pixels, on KDE Plasma.
+- Fixed: an icon measured while it changed its colours could stay larger than the others.
+
 ## 0.9.2 (2026-12-31)
 
 - Fixed: `tuxstyle --apply` and `--update` from ssh, tmux or cron left the icons, the colours and the theme as they were, and said that it had worked. They find the desktop that is open now, and say so when there is none.
