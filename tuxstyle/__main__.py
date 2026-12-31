@@ -22,8 +22,10 @@ def main():
         from . import desktop, modes, update
         from .config import Config
         config = Config()
+        screen = desktop.session()
         if words[0] == "--renew":
-            desktop.find().renew(config)
+            if screen:  # without one it waits for the next time
+                desktop.find().renew(config)
             return 0
         if words[0] == "--update":
             return update.in_background(config)
@@ -31,6 +33,9 @@ def main():
         if words[0] == "--list":
             print("\n".join(ready))
             return 0
+        if not screen:
+            print("tuxstyle: there is no desktop open to work on", file=sys.stderr)
+            return 1
         if words[0] == "--back":
             if config["before"]:
                 desktop.find().back(config["before"])

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.2 (2026-12-31)
+
+- Fixed: `tuxstyle --apply` and `--update` from ssh, tmux or cron left the icons, the colours and the theme as they were, and said that it had worked. They find the desktop that is open now, and say so when there is none.
+
 ## 0.9.1 (2026-12-31)
 
 - An icon with a dark plate, on a dark bar, has the size of the others too: what blends with the bar does not count, on KDE Plasma.

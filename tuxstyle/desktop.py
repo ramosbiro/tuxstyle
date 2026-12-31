@@ -9,6 +9,7 @@ import random
 import re
 import shutil
 import subprocess
+import sys
 import time
 
 from gi.repository import Gio, GLib
@@ -25,9 +26,27 @@ GLASSY = "tuxglass"  # the effect of KWin that blurs behind each thing by its ow
 PREFIX = "tuxstyle-"
 
 
+SESSION = ("WAYLAND_DISPLAY", "DISPLAY", "XAUTHORITY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE", "XDG_SESSION_DESKTOP", "XDG_DATA_DIRS", "XDG_CONFIG_DIRS", "KDE_FULL_SESSION", "KDE_SESSION_VERSION", "QT_QPA_PLATFORM")
+
+
+def session():
+    """Whether there is a screen to work on. From ssh, tmux or cron nobody says which one it is, and the tools of the desktop close at once: the
+    session of the person knows."""
+    if not (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
+        found = _run("systemctl", "--user", "show-environment")
+        for line in found.stdout.splitlines() if found and found.returncode == 0 else ():
+            key, _is, value = line.partition("=")
+            if key in SESSION and value and not os.environ.get(key):
+                os.environ[key] = GLib.shell_parse_argv(value)[1][0] if value.startswith(("$'", "'", '"')) and not value.startswith("$") else value
+    return bool(os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY"))
+
+
 def _run(*words):
     try:
-        return subprocess.run(words, capture_output=True, text=True, timeout=40, check=False)
+        found = subprocess.run(words, capture_output=True, text=True, timeout=40, check=False)
+        if found.returncode < 0:  # it did not say no: it broke
+            print(f"tuxstyle: {os.path.basename(words[0])} closed by itself ({found.returncode})", file=sys.stderr)
+        return found
     except (OSError, subprocess.SubprocessError):
         return None
 
