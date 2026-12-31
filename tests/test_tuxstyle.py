@@ -405,6 +405,16 @@ class Writing(unittest.TestCase):
         self.assertEqual((old["tray"], old["launch"], old["apps"]), (32, 22, None))
         self.assertEqual(modes.clean({"name": "x", "tray": 999, "apps": 40})["tray"], 64)
 
+    def test_the_widget_of_the_sizes_is_written_only_when_it_is_another(self):
+        from tuxstyle import sizes
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertTrue(sizes.write(folder))
+            self.assertFalse(sizes.write(folder))
+            with open(os.path.join(folder, "contents/ui/main.qml"), "w") as file:
+                file.write("old")
+            self.assertTrue(sizes.write(folder))
+        self.assertEqual(sizes.QML.count("{"), sizes.QML.count("}"))
+
     def test_every_button_is_a_drawing(self):
         for style in windows.BUTTONS:
             for kind in ("minimize", "maximize", "close"):

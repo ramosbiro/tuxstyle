@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1 (2026-12-31)
+
+- Fixed: with the icons in the middle of a full bar, on KDE Plasma, the programs were tiny while there was still room beside them. They use that room first, and give it back when something else needs it. After an update, it shows the next time you log in.
+
 ## 0.7.0 (2026-12-31)
 
 - Curvature of the icons, on a slider: from sharp corners to almost round ones. Drawings with a shape of their own keep it.

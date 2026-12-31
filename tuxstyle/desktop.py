@@ -566,6 +566,8 @@ class Plasma(Desktop):
         before = config["before"]
         if not before or before.get("desktop") != self.name or before.get("drawn") == self.drawn():
             return
+        if os.path.isdir(self._helper()):
+            sizes.write(self._helper())  # Plasma reads it the next time it starts
         mode = clean(before.get("mode") or config["mode"])  # until 0.5.0 the mode in use was not noted
         if self.get("kwinrc", "Plugins", overlays.AIR + "Enabled") or self._ours() or mode["frame"] and "frame" in before.get("applied", ()):
             self.frames(mode, hashlib.sha256((__version__ + json.dumps(mode, sort_keys=True) + str(self.light())).encode()).hexdigest()[:8])

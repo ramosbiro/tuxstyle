@@ -7,6 +7,7 @@ import shutil
 NAME = "io.github.ramosbiro.tuxstyle.sizes"
 QML = r"""// Made by TuxStyle: the size of the icons of the start menu, of the bar and of the ones beside the clock. SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
+import QtQuick.Layouts
 import QtQuick.Window
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
@@ -118,6 +119,23 @@ PlasmoidItem {
         if (!first || !tasks.iconsOnly || first > tasks.height * .6) return;
         const fill = own.fill; own.fill = !fill; Qt.callLater(() => { own.fill = fill; });
     }
+    // To keep the programs in the middle, Plasma makes them small while the spacers beside them still have room. That room is theirs first.
+    property int asked: 0
+    function widen() {
+        if (!tasks || !tasks.iconsOnly || tasks.vertical) return;
+        let box = tasks; while (box.parent && box.applet === undefined) box = box.parent;
+        let free = 0, count = 0, end = 0;
+        for (const one of box.parent?.children || []) if (one.applet && one.visible) end = Math.max(end, one.x + one.width);
+        if (end > box.parent?.width + 1) free = box.parent.width - end;  // the bar got fuller: give the room back
+        else for (const one of box.parent?.children || []) if (one !== box && one.visible && one.applet?.plasmoid?.pluginName === "org.kde.plasma.panelspacer" && one.applet.plasmoid.configuration.expanding) free += Math.max(0, one.width - 4);
+        each(tasks, one => { if (one.inPopup === false && one.smartLauncherItem !== undefined) { if (one.visible) count++; return false; } });
+        const whole = count * tasks.height, want = whole > 0 && (asked || tasks.width < whole - count) ? Math.floor(Math.min(whole, tasks.width + free)) : 0;
+        if (Math.abs(want - asked) < 3 && (want > 0) === (asked > 0)) return;
+        asked = want;
+    }
+    Binding { target: root.tasks; property: "Layout.minimumWidth"; value: root.asked; when: root.tasks !== null && root.asked > 0; restoreMode: Binding.RestoreBindingOrValue }
+    Component.onDestruction: asked = 0
+    Timer { interval: 1500; running: true; repeat: true; onTriggered: root.widen() }
     function smallest(list) { let least = 0; each(list, one => { if (one.inPopup === false && one.smartLauncherItem !== undefined) { if (one.visible && one.width > 0) least = least ? Math.min(least, one.width) : one.width; return false; } }); return least; }
     Timer { interval: 5000; running: root.looked < 4; repeat: true; onTriggered: { root.looked++; if (!root.tasks) root.find(); root.mend(); } }
     function all() { if (!menu || !corner || !tasks) find(); if (launch || cols || rows || was.size) sizeMenu(); if (tray || was.size) sizeTray(); if (apps || was.size) sizeApps(); }
