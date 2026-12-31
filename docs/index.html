@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>/* a file that did not arrive is asked for again, and the page never stays bare */addEventListener('error',e=>{const t=e.target,u=t&&(t.href||t.src);if(!u||!/^(LINK|SCRIPT)$/.test(t.tagName))return;if(t.tagName==='LINK'){if(t.rel!=='stylesheet')return;const n=+(t.dataset.n||0)+1;if(n<5)setTimeout(()=>{const l=t.cloneNode();l.dataset.n=n;l.href=u.replace(/[?&]again=\d+/,'')+(u.replace(/[?&]again=\d+/,'').includes('?')?'&':'?')+'again='+n;t.replaceWith(l)},500*n)}else{try{const k='again'+location.pathname,n=+(sessionStorage[k]||0);if(n<2){sessionStorage[k]=n+1;setTimeout(()=>location.reload(),900*(n+1))}}catch{}}},true)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TuxStyle: change the whole look of your Linux desktop</title>
 <meta name="description" content="Icons, windows, start menu and bar of your Linux desktop in the colors you choose, with one button that puts everything back. Try it in the page. Free and open source.">
@@ -19,7 +20,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fontes/overpass-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/idiomas/vida.css?v=2">
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="site.css?v=ab5c033f">
 </head>
 <body>
 <header>
@@ -98,10 +99,10 @@ cd tuxstyle && make install-user</pre></div>
   <p data-pt="O TuxStyle é software livre, GPL-3.0 ou posterior. Feito por <a href='https://ramosbiro.github.io/'>Leandro Ramos</a>. Ícones de linha do <a href='https://tabler.io/icons'>Tabler Icons</a>.">TuxStyle is free software, GPL-3.0 or later. Made by <a href="https://ramosbiro.github.io/">Leandro Ramos</a>. Line icons from <a href="https://tabler.io/icons">Tabler Icons</a>.</p>
   <p><span data-pt="Da mesma família:">From the same family:</span> <a href="https://ramosbiro.github.io/tuxgrid/">TuxGrid</a>, <a href="https://ramosbiro.github.io/tuxkeys/">TuxKeys</a>, <a href="https://ramosbiro.github.io/tuxjoy/">TuxJoy</a> <span data-pt="e">and</span> <a href="https://ramosbiro.github.io/tuxvolt/">TuxVolt</a>.</p>
 </footer>
-<script src="app/demo.js"></script>
-<script src="app/dress.js"></script>
-<script src="app/motion.js"></script>
-<script src="reel.js"></script>
-<script src="site.js"></script>
+<script src="app/demo.js?v=f24177bc"></script>
+<script src="app/dress.js?v=a56bc689"></script>
+<script src="app/motion.js?v=7ea7f567"></script>
+<script src="reel.js?v=85379eca"></script>
+<script src="site.js?v=e0ab89af"></script>
 </body>
 </html>

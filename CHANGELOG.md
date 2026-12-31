@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.7 (2026-12-31)
+
+- In the border of the icons, "Color of each icon" is only words: the square beside it showed one colour, and each icon has its own.
+
 ## 0.9.6 (2026-12-31)
 
 - TuxVolt has its own mark back, the bolt inside the ring, in the line of the theme. Since 0.9.5 it was showing a battery.

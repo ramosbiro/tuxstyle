@@ -125,7 +125,7 @@ function colours(field, title, words) {
   const now = val(field), row = make("div", { className: "swatches", role: "group", ariaLabel: title });
   for (const [value, text] of words) {
     const b = make("button", { className: "word", textContent: text, onclick: () => { closePicker(); change({ [field]: value }); } });
-    if (value === "auto") b.prepend(make("i", { style: `background:${mainColour(S.mode)}` }));
+    if (value === "auto" && field !== "border") b.prepend(make("i", { style: `background:${mainColour(S.mode)}` }));
     if (value === "" && (field === "tint" || field.includes("."))) b.prepend(make("i", { className: "many" }));
     b.ariaPressed = now === value;
     row.append(b);
