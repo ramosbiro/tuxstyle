@@ -24,7 +24,7 @@ class Modes(unittest.TestCase):
         self.assertEqual(set(bad), set(modes.PLAIN))
         self.assertLessEqual(len(bad["name"]), 40)
         self.assertNotIn("\n", bad["name"])
-        self.assertEqual((bad["base"], bad["tint"], bad["border"], bad["width"], bad["curve"], bad["bar"], bad["menus"], bad["folder"]), ("colorful", "", "", 3.0, None, 0, None, "#3daee9"))
+        self.assertEqual((bad["base"], bad["tint"], bad["border"], bad["width"], bad["curve"], bad["bar"], bad["menus"], bad["folder"]), ("colorful", "", "", 5.0, None, 0, None, "#3daee9"))
         self.assertEqual(modes.clean(["x"]), modes.PLAIN)
         self.assertEqual(MINE["tint"], "#a855f7")
 
@@ -402,8 +402,10 @@ class Writing(unittest.TestCase):
 
     def test_the_sizes_that_had_names(self):
         old = modes.clean({"name": "x", "tray": "large", "launch": "small"})
-        self.assertEqual((old["tray"], old["launch"], old["apps"]), (32, 22, None))
-        self.assertEqual(modes.clean({"name": "x", "tray": 999, "apps": 40})["tray"], 64)
+        self.assertEqual((old["launch"], old["apps"]), (22, None))
+        self.assertEqual(modes.clean({"name": "x", "tray": 36})["apps"], 36)  # each part of the bar had its own size
+        self.assertEqual([modes.clean({"name": "x", key: 1.5})[key] for key in ("ts_d", "ts_s", "tg_r", "te_w")], [1.5] * 4)  # halves stay halves
+        self.assertEqual(modes.clean({"name": "x", "font_s": 10.3})["font_s"], 10.3)
 
     def test_the_widget_of_the_sizes_is_written_only_when_it_is_another(self):
         from tuxstyle import sizes
@@ -458,6 +460,20 @@ vec4 run(vec2 texcoord0, vec4 tex)
             self.assertEqual(made.count("{"), made.count("}"))
             self.assertIn("// Changed by TuxStyle", made[-80:])
         self.assertEqual(overlays.live(plain.replace("tex.a == 0.0", "tex.a < 0.1"), overlays.PLAIN), "")  # one that we do not know stays as it is
+
+
+class HiddenBar(unittest.TestCase):
+    def test_line_has_a_folder_for_each_look(self):
+        with tempfile.TemporaryDirectory() as home:
+            folder = os.path.join(home, layout.LINE)
+            first, other = layout.write_line(folder, "#112233", "left"), layout.write_line(folder, "#112233", "top")
+            self.assertNotEqual(first, other)
+            self.assertFalse(os.path.exists(first))
+            with open(other, encoding="utf-8") as file, open(os.path.join(folder, "contents", "ui", "main.qml"), encoding="utf-8") as same:
+                text = file.read()
+                self.assertEqual(text, same.read())
+            self.assertIn('"top"', text)
+            self.assertNotIn("/*", text.replace("/*!", ""))
 
 
 if __name__ == "__main__":

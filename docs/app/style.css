@@ -90,6 +90,8 @@ input[type=text], select { width: 100%; background: #0c0e11; border: 1px solid v
 #stage { min-width: 0; min-height: 0; display: grid; }
 #desk { --s: 1; position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r); --gap: calc(var(--thick) + 0px);
   background: radial-gradient(90% 90% at 80% 10%, color-mix(in srgb, var(--mine) 70%, #101418), transparent 70%), radial-gradient(80% 90% at 5% 100%, color-mix(in srgb, var(--mine) 45%, #20242c), transparent 75%), #0c1016; }
+/* light and shapes behind the bar and the menus, or how much they let through could not be seen */
+#desk::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 24% 108%, color-mix(in srgb, var(--mine) 55%, #fff) 0 13%, transparent 13.3%), radial-gradient(circle at 62% 118%, color-mix(in srgb, var(--mine) 80%, #fff) 0 24%, transparent 24.3%), radial-gradient(circle at 98% 104%, #ffffffb0 0 12%, transparent 12.3%), radial-gradient(circle at 93% 4%, color-mix(in srgb, var(--mine) 50%, #fff) 0 15%, transparent 15.3%); opacity: .7; }
 #desk.light { background: radial-gradient(90% 90% at 80% 10%, color-mix(in srgb, var(--mine) 55%, #fff), transparent 70%), #cfd8e2; }
 #desk > * { position: absolute; }
 #desk img { -webkit-user-drag: none; }
@@ -131,15 +133,15 @@ input[type=text], select { width: 100%; background: #0c0e11; border: 1px solid v
 .begin .all { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(48px, var(--cell, 0px)), 1fr)); align-content: start; gap: 8px; padding: 4px; overflow-y: auto; scrollbar-width: none; } .counted img { max-height: 100%; object-fit: contain; align-self: center; } .all img { width: var(--launch); max-width: 100%; justify-self: center; cursor: pointer; border-radius: 10px; } .all img:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); }
 .e-top .begin { bottom: auto; top: calc(var(--gap) + 6px); } .e-left .begin { bottom: 6px; left: calc(var(--gap) + 6px); } .e-right .begin { bottom: 6px; left: auto; right: calc(var(--gap) + 6px); }
 .begin-centre:not(.upright) .begin { left: 50%; translate: -50%; } .begin-end:not(.upright) .begin { left: auto; right: 8px; }
-.task { inset: auto 0 0; height: var(--gap); display: flex; align-items: center; gap: calc(var(--gap) * .16); padding: 0 12px; background: color-mix(in srgb, var(--menu) var(--barry), transparent); color: var(--menu-ink); box-shadow: inset 0 0 0 1px var(--strip); z-index: 2; cursor: pointer; }
+.task { inset: auto 0 0; height: var(--gap); display: flex; align-items: center; gap: var(--between); padding: 0 12px; background: color-mix(in srgb, var(--menu) var(--barry), transparent); color: var(--menu-ink); box-shadow: inset 0 0 0 1px var(--strip); z-index: 2; cursor: pointer; }
 .e-top .task { inset: 0 0 auto; }
 .upright .task { flex-direction: column; width: var(--gap); height: auto; padding: 12px 0; } .e-left .task { inset: 0 auto 0 0; } .e-right .task { inset: 0 0 0 auto; }
-.apps { display: flex; align-items: center; gap: calc(var(--gap) * .16); } .upright .apps, .upright .tray { flex-direction: column; }
+.apps { display: flex; align-items: center; gap: var(--between); } .upright .apps, .upright .tray { flex-direction: column; }
 .centre .apps { margin: auto; } .at-end .apps { margin-inline-start: auto; } .at-end.upright .apps { margin: auto 0 0; } .at-end:not(.upright) .tray, .at-end.upright .tray { margin: 0; } .at-end.begin-centre:not(.upright) .task > .start { margin-inline: auto; } .at-end.begin-centre .apps { margin: 0; }
 .task img { width: var(--apps); height: var(--apps); display: block; }
 .start { border: 0; padding: 0; border-radius: 9px; } .starting .start { background: color-mix(in srgb, var(--accent) 35%, transparent); }
 .apps > img:nth-of-type(1) { border-radius: 9px; box-shadow: 0 0 0 1.5px var(--accent); } .w-shut .apps > img:nth-of-type(1) { box-shadow: none; }
-.tray { display: flex; align-items: center; gap: 9px; margin-inline-start: auto; font-size: 13px; } .upright .tray { margin: auto 0 0; font-size: 11px; } .centre:not(.upright) .tray { margin: 0; } .tray .glyph { width: var(--tray); height: var(--tray); } .tray b { font-size: var(--clock); line-height: 1; }
+.tray { display: flex; align-items: center; gap: var(--between); margin-inline-start: auto; font-size: 13px; } .upright .tray { margin: auto 0 0; font-size: 11px; } .centre:not(.upright) .tray { margin: 0; } .tray .glyph { width: var(--tray); height: var(--tray); } .tray b { font-size: var(--clock); line-height: 1; }
 .hint { inset: auto auto calc(var(--gap) + 14px) 50%; translate: -50%; padding: 8px 16px; border-radius: 99px; background: var(--hot); color: var(--on, #000); font-weight: 600; font-size: 14px; pointer-events: none; z-index: 4; white-space: nowrap; animation: hint 9s forwards; }
 .e-top .hint, .upright .hint { bottom: 14px; }
 @keyframes hint { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }
@@ -195,7 +197,7 @@ dialog::backdrop { background: #000a; }
 /* by this colour in this place the window manager knows this window, and leaves its colours as they are */
 #sign { position: fixed; left: 16px; bottom: 2px; width: 16px; height: 10px; background: #010204; z-index: 99; pointer-events: none; }
 /* the line icons of the small desktop, in their two colours */
-#desk .glyph { transform: scale(var(--lines-s, 1)); } #desk .glyph svg path:not(.detail) { fill: var(--lines, currentColor); stroke: var(--lines, currentColor); stroke-width: var(--lines-w, 0); stroke-linejoin: round; } #desk .glyph svg path.detail { stroke: var(--detail); stroke-width: var(--lines-w, 0); stroke-linejoin: round; }
+#desk .glyph svg path:not(.detail) { fill: var(--lines, currentColor); stroke: var(--lines, currentColor); stroke-width: var(--lines-w, 0); stroke-linejoin: round; } #desk .glyph svg path.detail { stroke: var(--detail); stroke-width: var(--lines-w, 0); stroke-linejoin: round; }
 .head output, .head .word { white-space: nowrap; flex: none; } .head h2 { min-width: 0; }
 /* the glass of each one */
 #desk .win { -webkit-backdrop-filter: var(--gl-folder); backdrop-filter: var(--gl-folder); }
@@ -203,3 +205,16 @@ dialog::backdrop { background: #000a; }
 #desk .begin { -webkit-backdrop-filter: var(--gl-start); backdrop-filter: var(--gl-start); }
 #desk .menu { -webkit-backdrop-filter: var(--gl-menu); backdrop-filter: var(--gl-menu); background: color-mix(in srgb, var(--menu) var(--ctx), transparent); }
 #desk .task { -webkit-backdrop-filter: var(--gl-bar); backdrop-filter: var(--gl-bar); }
+
+/* a hidden bar: only its line stays, and it comes back when the edge is touched */
+.line-of-bar { display: none; border-radius: 9px; background: var(--mine); box-shadow: 0 0 0 1px #0006; width: 110px; height: 4px; left: calc(50% - 55px); bottom: 3px; z-index: 2; }
+.e-top .line-of-bar { bottom: auto; top: 3px; } .upright .line-of-bar { width: 4px; height: 110px; top: calc(50% - 55px); bottom: auto; left: 3px; } .e-right .line-of-bar { left: auto; right: 3px; }
+.hides .line-of-bar { display: block; } .task { transition: translate .22s cubic-bezier(.2, .8, .3, 1); }
+.hides .task { --out: calc(var(--gap) - 12px); translate: 0 var(--out); opacity: 0; } .hides.e-top .task { translate: 0 calc(var(--out) * -1); } .hides.e-left .task { translate: calc(var(--out) * -1) 0; } .hides.e-right .task { translate: var(--out) 0; }
+.hides .task:hover, .hides .task:active, .hides.starting .task { translate: none; opacity: 1; }
+/* what shows the desktop, at the end of the bar */
+.tray .peek { width: var(--tray); height: calc(var(--tray) * .72); border: 1.5px solid currentColor; border-radius: 3px; } .peek-none .tray .peek { display: none; }
+.peek-line .tray .peek { width: 2px; height: calc(var(--gap) * .5); border: 0; background: currentColor; opacity: .6; } .peek-line.upright .tray .peek { width: calc(var(--gap) * .5); height: 2px; } .peek-dot .tray .peek { width: 6px; height: 6px; border: 0; border-radius: 50%; background: currentColor; opacity: .6; }
+/* a bar that floats: a little away from the edge, on any side */
+#desk.floats { --gap: calc(var(--thick) + 16px); } .floats .task { height: var(--thick); inset: auto 8px 8px; border-radius: min(calc(var(--curve) * 1px), calc(var(--thick) / 2)); } .floats.e-top .task { inset: 8px 8px auto; }
+.floats.upright .task { width: var(--thick); height: auto; } .floats.e-left .task { inset: 8px auto 8px 8px; } .floats.e-right .task { inset: 8px 8px 8px auto; }

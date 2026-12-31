@@ -9,14 +9,20 @@ QML = r"""// Made by TuxStyle: the size of the icons of the start menu, of the b
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Window
+import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 
 PlasmoidItem {
     id: root
     readonly property int launch: Plasmoid.configuration.launch  // 0: as Plasma has them
-    readonly property int tray: Plasmoid.configuration.tray
+    // Everything on the bar has one size, and one distance to the next one: programs, start menu, small widgets, what is beside the clock, and the clock.
     readonly property int apps: Plasmoid.configuration.apps
+    readonly property int gap: Plasmoid.configuration.gap  // -1: nobody chose it
+    readonly property bool even: apps > 0 || gap >= 0
+    property real size: 0  // the ones that fit in the bar as it is now
+    property real space: 0
+    readonly property int tray: even ? Math.round(size) : 0
     readonly property int cols: Plasmoid.configuration.cols  // of the grid of the start menu
     readonly property int rows: Plasmoid.configuration.rows
     readonly property int wide: Plasmoid.configuration.wide  // of the whole menu, when the person chose it
@@ -42,7 +48,7 @@ PlasmoidItem {
     property var was: new Map()
     function put(item, key, value, part = null) {
         const owner = part ? item[part] : item, name = (part ? part + "." : "") + key;
-        if (!was.has(item)) { was.set(item, {}); item.Component?.destruction.connect(() => was.delete(item)); }
+        if (!was.has(item)) { was.set(item, {}); item.Component?.destruction.connect(() => { try { was.delete(item); } catch (gone) {} }); }
         const old = was.get(item);
         if (!(name in old)) old[name] = owner[key];
         if (owner[key] !== value) owner[key] = value;
@@ -82,20 +88,17 @@ PlasmoidItem {
     function sizeTray() {
         const grid = corner?.visibleLayout;
         if (!grid) return;
-        const side = corner.vertical ? "cellHeight" : "cellWidth", whole = trunk(), size = Math.min(tray, Math.max(16, (corner.vertical ? whole.width : whole.height) - 6));  // the corner itself is only as thick as an icon of 22
-        const other = corner.vertical ? "cellWidth" : "cellHeight";
-        if (tray) { put(grid, side, size + grid.cellSpacing); if (other in (was.get(grid) || {})) put(grid, other, corner.vertical ? corner.width : corner.height); } else { back(grid, side); back(grid, other); }
+        const up = corner.vertical, room = up ? corner.width : corner.height, on = tray > 0;
+        keep(grid, up ? "cellHeight" : "cellWidth", on ? size + space : null);
         each(grid, one => {
             if (one.container !== undefined && one.inVisibleLayout) {
-                const across = corner.vertical ? "implicitWidth" : "implicitHeight", room = corner.vertical ? corner.width : corner.height;
-                for (const key of ["implicitWidth", "implicitHeight"]) if (tray) put(one, key, key === across ? Math.max(size, room) : size); else back(one, key);
+                keep(one, up ? "implicitWidth" : "implicitHeight", on ? Math.max(size, room) : null); keep(one, up ? "implicitHeight" : "implicitWidth", on ? size : null);
                 // The row that holds the icon grows to both sides, or a large icon would hang from the top.
-                const row = one.parent, out = Math.min(0, (room - size) / 2);
-                for (const key of corner.vertical ? ["leftMargin", "rightMargin"] : ["topMargin", "bottomMargin"]) if (tray) put(row, key, out, "anchors"); else back(row, key, "anchors", true);
+                for (const key of up ? ["leftMargin", "rightMargin"] : ["topMargin", "bottomMargin"]) keep(one.parent, "anchors." + key, on ? Math.min(0, (room - size) / 2) : null);
             }
-            if (one.roundToIconSize !== undefined) if (tray) put(one, "roundToIconSize", false); else back(one, "roundToIconSize");
+            if (one.roundToIconSize !== undefined) if (on) put(one, "roundToIconSize", false); else back(one, "roundToIconSize");
         });
-        each(corner, one => { if (one.arrowAnimationDuration !== undefined && one.iconSize !== undefined) { if (tray) put(one, "iconSize", size); else back(one, "iconSize"); return false; } });
+        each(corner, one => { if (one.arrowAnimationDuration !== undefined && one.iconSize !== undefined) { keep(one, "iconSize", on ? size : null); return false; } });
     }
     function sizeApps() {
         if (!tasks) return;
@@ -104,12 +107,76 @@ PlasmoidItem {
             if (one.inPopup) return false;
             const box = [...one.children].find(inside => inside.adjustMargin !== undefined);
             if (!box) return false;
-            const size = Math.max(16, Math.min(apps, one.height, tasks.vertical ? tasks.width : tasks.height, tasks.iconsOnly && one.width > 0 ? one.width : apps));  // never over the next one
-            for (const key of ["width", "height"]) if (apps) put(box, key, size); else back(box, key);
-            if (apps) put(box, "topMargin", Math.round((one.height - size) / 2), "anchors"); else back(box, "topMargin", "anchors");
+            const apps = root.even ? root.size : 0, size = Math.min(apps, one.height, tasks.vertical ? tasks.width : tasks.height);
+            for (const key of ["width", "height"]) keep(box, key, apps ? size : null);
+            keep(box, "anchors.topMargin", apps ? Math.round((one.height - size) / 2) : null);
+            if (tasks.vertical) keep(box, "anchors.leftMargin", apps ? Math.round((one.width - size) / 2) : null);
             each(box, inside => { if (inside.roundToIconSize !== undefined) { if (apps) put(inside, "roundToIconSize", false); else back(inside, "roundToIconSize"); } });
             return false;
         });
+    }
+    // A value that Plasma works out by itself is held, and let go as it was.
+    Component { id: hold; Binding { restoreMode: Binding.RestoreBindingOrValue } }
+    property var held: new Map()
+    function keep(item, key, value) {
+        const all = held.get(item) || {};
+        if (!held.has(item)) { held.set(item, all); item.Component?.destruction.connect(() => { try { held.delete(item); } catch (gone) {} }); }
+        if (value === null) { if (all[key]) { all[key].when = false; all[key].destroy(); delete all[key]; } }
+        else if (all[key]) { if (Math.abs(all[key].value - value) > .01) all[key].value = value; }
+        else all[key] = hold.createObject(root, { target: item, property: key, value, when: true });
+    }
+    function letGo() { for (const [item, all] of held) for (const key of Object.keys(all)) keep(item, key, null); }
+    function inLayout(item) { const up = item.parent; return up?.layoutDirection !== undefined && up.padding === undefined; }
+    function laid(item) { for (const key of ["minimum", "preferred", "maximum"]) { keep(item, "Layout." + key + "Width", size); keep(item, "Layout." + key + "Height", size); } keep(item, "Layout.alignment", Qt.AlignCenter); }
+    function boxOf(item) { let box = item; while (box && box.applet === undefined) box = box.parent; return box; }
+    function iconsIn(item) { const found = []; each(item, one => { if (!one.visible || one.opacity === 0) return false; if (one.roundToIconSize !== undefined && one.source !== undefined) { found.push(one); return false; } }); return found; }
+    // All that is on the bar: what has one icon alone, what has more than that (the weather, with its words) and what only takes room.
+    // What shows the desktop, beside the clock: a line, a dot or nothing in place of its icon. It still works where it is touched.
+    readonly property string peek: Plasmoid.configuration.peek
+    property var sign: null
+    Component { id: mark; Rectangle { property bool dot: false; property bool up: false; anchors.centerIn: parent; width: dot ? 6 : up ? parent.width * .5 : 2; height: dot ? 6 : up ? 2 : parent.height * .5; radius: 3; color: Kirigami.Theme.textColor; opacity: over.hovered ? 1 : .55; HoverHandler { id: over; parent: sign?.parent ?? null } } }
+    function peeker(row) { for (const box of row.children) if (/showdesktop|minimizeall|win7showdesktop/.test(box.applet?.plasmoid?.pluginName || "")) return box; return null; }
+    function sizePeek() {
+        const row = boxOf(tasks)?.parent, box = row && peeker(row);
+        if (!box) return;
+        const up = tasks.vertical, long = up ? "Height" : "Width";
+        if (!peek) { if (sign) { sign.destroy(); sign = null; keep(box.applet, "opacity", null); for (const key of ["minimum", "preferred", "maximum"]) keep(box, "Layout." + key + long, null); } return; }
+        keep(box.applet, "opacity", 0);
+        for (const key of ["minimum", "preferred", "maximum"]) keep(box, "Layout." + key + long, peek === "none" ? 0 : 12);
+        if (!sign || sign.parent !== box) { sign?.destroy(); sign = mark.createObject(box); }
+        sign.dot = peek === "dot"; sign.up = up; sign.visible = peek !== "none";
+    }
+    property bool stood: false
+    function sizeBar() {
+        const row = boxOf(tasks)?.parent;
+        if (!row) return;
+        if (!even || stood !== tasks.vertical) { if (held.size) letGo(); stood = tasks.vertical; sizePeek(); if (!even) return; }  // on another side, what was held belongs to the other direction
+        const up = tasks.vertical, long = up ? "height" : "width", thick = up ? row.width : row.height, single = [], others = [];
+        let count = 0, fixed = 0;
+        for (const box of row.children) {
+            if (!box.applet || !box.visible) continue;
+            if (peek && box === peeker(row)) { fixed += box[long]; continue; }
+            const name = box.applet.plasmoid?.pluginName || "", icons = /panelspacer|systemtray|marginsseparator|pager|digitalclock|taskmanager|icontasks/.test(name) || box === boxOf(root) ? [] : iconsIn(box.applet);
+            if (box === boxOf(tasks) && tasks.iconsOnly) each(tasks, one => { if (one.inPopup === false && one.smartLauncherItem !== undefined) { if (one.visible) count++; return false; } });
+            else if (/systemtray/.test(name) && corner) { each(corner, one => { if (one.arrowAnimationDuration !== undefined) { if (one.visible) count++; return false; } if (one.container !== undefined && one.inVisibleLayout) { count++; return false; } }); }
+            else if (icons.length === 1 && (single.some(([one]) => one === box) || held.get(box)?.["Layout.maximumWidth"] || held.get(box)?.["Layout.maximumHeight"] || box[long] <= thick * 1.35)) { single.push([box, icons[0]]); count++; }
+            else { if (icons.length) others.push([box, icons]); if (!/panelspacer/.test(name) && box !== boxOf(root)) fixed += box[long]; }
+        }
+        keep(row, up ? "rowSpacing" : "columnSpacing", 0);
+        const wanted = Math.min(apps || Math.round(thick * .64), thick - 4), between = gap >= 0 ? gap : Math.max(4, Math.round(wanted * .3)), room = (row[long] - fixed) / Math.max(1, count), part = Math.min(1, room / (wanted + between));
+        size = Math.max(6, Math.floor(wanted * part * 2) / 2); space = Math.max(0, between * part);
+        const cell = size + space;
+        for (const [box, icon] of single) {
+            for (const key of ["minimum", "preferred", "maximum"]) keep(box, "Layout." + key + (up ? "Height" : "Width"), cell);
+            put(icon, "roundToIconSize", false);
+            const wide = icon.width - icon.anchors.leftMargin - icon.anchors.rightMargin;
+            if (icon.anchors.fill) { keep(icon, "anchors.leftMargin", (icon.anchors.fill.width - size) / 2); keep(icon, "anchors.rightMargin", (icon.anchors.fill.width - size) / 2); keep(icon, "anchors.topMargin", (icon.anchors.fill.height - size) / 2); keep(icon, "anchors.bottomMargin", (icon.anchors.fill.height - size) / 2); }
+            else if (inLayout(icon)) laid(icon);
+            else { keep(icon, "width", size); keep(icon, "height", size); }
+        }
+        for (const [box, icons] of others) for (const icon of icons) { put(icon, "roundToIconSize", false); if (inLayout(icon)) laid(icon); }
+        if (tasks.iconsOnly) { let n = 0; each(tasks, one => { if (one.inPopup === false && one.smartLauncherItem !== undefined) { if (one.visible) n++; return false; } }); for (const key of ["minimum", "preferred", "maximum"]) keep(boxOf(tasks), "Layout." + key + (up ? "Height" : "Width"), Math.ceil(n * cell)); }
+        for (const box of row.children) if (/digitalclock/.test(box.applet?.plasmoid?.pluginName || "")) { const own = box.applet.plasmoid.configuration, points = Math.max(4, Math.round(size * .42)); if (own.fontSize !== points) own.fontSize = points; if (own.autoFontAndSize) { own.fontFamily = Kirigami.Theme.defaultFont.family; own.fontWeight = Kirigami.Theme.defaultFont.weight; own.autoFontAndSize = false; } }
     }
     // Plasma works out how wide the icons of the bar are only when it starts, sometimes before the bar has its size: then they stay
     // tiny. Asking for another way of filling the bar, and for the one of before, makes it work that out again.
@@ -122,7 +189,7 @@ PlasmoidItem {
     // To keep the programs in the middle, Plasma makes them small while the spacers beside them still have room. That room is theirs first.
     property int asked: 0
     function widen() {
-        if (!tasks || !tasks.iconsOnly || tasks.vertical) return;
+        if (!tasks || !tasks.iconsOnly || tasks.vertical || even) { if (even) asked = 0; return; }
         let box = tasks; while (box.parent && box.applet === undefined) box = box.parent;
         let free = 0, count = 0, end = 0;
         for (const one of box.parent?.children || []) if (one.applet && one.visible) end = Math.max(end, one.x + one.width);
@@ -134,25 +201,26 @@ PlasmoidItem {
         asked = want;
     }
     Binding { target: root.tasks; property: "Layout.minimumWidth"; value: root.asked; when: root.tasks !== null && root.asked > 0; restoreMode: Binding.RestoreBindingOrValue }
-    Component.onDestruction: asked = 0
+    Component.onDestruction: { asked = 0; sign?.destroy(); letGo(); }
     Timer { interval: 1500; running: true; repeat: true; onTriggered: root.widen() }
     function smallest(list) { let least = 0; each(list, one => { if (one.inPopup === false && one.smartLauncherItem !== undefined) { if (one.visible && one.width > 0) least = least ? Math.min(least, one.width) : one.width; return false; } }); return least; }
     Timer { interval: 5000; running: root.looked < 4; repeat: true; onTriggered: { root.looked++; if (!root.tasks) root.find(); root.mend(); } }
-    function all() { if (!menu || !corner || !tasks) find(); if (launch || cols || rows || was.size) sizeMenu(); if (tray || was.size) sizeTray(); if (apps || was.size) sizeApps(); }
+    function all() { if (!menu || !corner || !tasks) find(); if (launch || cols || rows || was.size) sizeMenu(); sizeBar(); sizePeek(); if (tray || was.size) sizeTray(); if (even || was.size) sizeApps(); }
     onAppsChanged: all()
+    onGapChanged: all()
+    onPeekChanged: all()
     onLaunchChanged: all()
     onColsChanged: all()
     onWideChanged: all()
     onHighChanged: all()
     onRowsChanged: all()
-    onTrayChanged: all()
     Connections { target: root.menu; ignoreUnknownSignals: true; function onExpandedChanged() { root.all(); } }
     // The menu makes its icons as they come into sight; the rest of the time it is only looked at now and then.
-    Timer { interval: root.menu?.expanded ? 60 : 1500; running: root.launch > 0 || root.cols > 0 || root.rows > 0 || root.tray > 0 || root.apps > 0; repeat: true; triggeredOnStart: true; onTriggered: root.all() }
+    Timer { interval: root.menu?.expanded ? 60 : 1500; running: root.launch > 0 || root.cols > 0 || root.rows > 0 || root.even || root.peek !== ""; repeat: true; triggeredOnStart: true; onTriggered: root.all() }
 }
 """
 CONFIG = """<?xml version="1.0" encoding="UTF-8"?>
-<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"><kcfgfile name=""/><group name="General"><entry name="launch" type="Int"><default>0</default></entry><entry name="apps" type="Int"><default>0</default></entry><entry name="wide" type="Int"><default>0</default></entry><entry name="high" type="Int"><default>0</default></entry><entry name="cols" type="Int"><default>0</default></entry><entry name="rows" type="Int"><default>0</default></entry><entry name="tray" type="Int"><default>0</default></entry></group></kcfg>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"><kcfgfile name=""/><group name="General"><entry name="launch" type="Int"><default>0</default></entry><entry name="apps" type="Int"><default>0</default></entry><entry name="wide" type="Int"><default>0</default></entry><entry name="high" type="Int"><default>0</default></entry><entry name="cols" type="Int"><default>0</default></entry><entry name="rows" type="Int"><default>0</default></entry><entry name="peek" type="String"><default></default></entry><entry name="gap" type="Int"><default>-1</default></entry></group></kcfg>
 """
 
 

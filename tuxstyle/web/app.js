@@ -107,6 +107,7 @@ function change(given, again = true) {
   if (values.moves || values.cast) S.mode.cast = cards(S.mode);
   settle();
   if (again) controls();
+  if (S.tab === "menus") reveal();
   if (S.tab === "effects" && !S.fx && Object.keys(given).some(field => field.includes("."))) { clearTimeout(change.show); change.show = setTimeout(() => !S.fx && playMoment(S.moment, true), 250); }  // what changes in an effect is seen at once
 }
 const named = m => m.name || t({ colorful: "m_colorful", dark: "m_dark", light: "m_light" }[m.base]);
@@ -116,7 +117,7 @@ const apply = () => { finish(true); return ask({ do: "apply", mode: { ...S.mode,
 const card = (title, ...inside) => make("div", { className: "card" }, title && make("h2", { textContent: title }), ...inside);
 function limited(field, element) {
   field = field.includes(".") ? "moves" : field;
-  if (field in S.mode && !["base", "tint", "border", "width", "folder", "lines", "programs", "plate", "plate_o", "plate_e", "plate_w", "plate_r", "plate_s", "icons_o", "icons_r", "lines_c", "lines_w", "lines_s"].includes(field) && !field.startsWith("b_m") && !["b_close", "b_sign"].includes(field) && !S.can.includes(field)) { element.classList.add("can-not"); element.inert = true; element.append(make("small", { textContent: t("cannot", { desktop: S.desktop }) })); }
+  if (field in S.mode && !["base", "tint", "border", "width", "folder", "lines", "programs", "plate", "plate_o", "plate_e", "plate_w", "plate_r", "plate_s", "icons_o", "icons_r", "lines_c", "lines_w"].includes(field) && !field.startsWith("b_m") && !["b_close", "b_sign"].includes(field) && !S.can.includes(field)) { element.classList.add("can-not"); element.inert = true; element.append(make("small", { textContent: t("cannot", { desktop: S.desktop }) })); }
   return element;
 }
 /* A row of colours: first the words (same colour, of the system...), then the colours, then any other. One tap changes it. */
@@ -175,6 +176,9 @@ const SMALL = {
   w_start: screen('<circle class="hot" cx="8" cy="26" r="2.6"/><path d="M19 26h12M38 26h5" stroke="currentColor" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/>'), w_side: screen('<path d="M13 26h12M38 26h5" stroke="currentColor" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/><circle class="hot" cx="31" cy="26" r="2.6"/>'), w_end: screen('<path d="M15 26h12M40 26h3" stroke="currentColor" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/><circle class="hot" cx="35" cy="26" r="2.6"/>'),
   bottom: screen('<rect class="hot" x="5" y="24" width="38" height="4" rx="2"/>'), top: screen('<rect class="hot" x="5" y="4" width="38" height="4" rx="2"/>'),
   left: screen('<rect class="hot" x="4" y="5" width="4" height="22" rx="2"/>'), right: screen('<rect class="hot" x="40" y="5" width="4" height="22" rx="2"/>'),
+  f_yes: screen('<rect class="hot" x="9" y="21" width="30" height="5" rx="2.500"/>'), f_no: screen('<rect class="hot" x="4" y="24" width="40" height="5"/>'),
+  p_icon: screen('<rect x="15" y="9" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path class="hot" d="M19 24h10v2H19z"/>'), p_line: screen('<rect class="hot" x="23" y="8" width="2.4" height="16" rx="1.200"/>'), p_dot: screen('<circle class="hot" cx="24" cy="16" r="3.200"/>'), p_none: screen(''),
+  h_on: screen('<rect class="hot" x="17" y="27" width="14" height="2" rx="1"/><path d="M24 22V11M19 16L24 11L29 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'), h_windows: screen('<rect x="11" y="7" width="26" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><rect class="hot" x="17" y="27" width="14" height="2" rx="1"/>'),
   touch: screen('<path d="M30 25h6a6 6 0 0 0 6-6v-6" fill="none" stroke="var(--hot)" stroke-width="4" stroke-linecap="round"/>'),
   a_start: screen('<circle class="hot" cx="8" cy="26" r="2"/><circle class="hot" cx="14" cy="26" r="2"/><circle class="hot" cx="20" cy="26" r="2"/>'), a_center: screen('<circle class="hot" cx="18" cy="26" r="2"/><circle class="hot" cx="24" cy="26" r="2"/><circle class="hot" cx="30" cy="26" r="2"/>'),
   a_end: screen('<circle class="hot" cx="28" cy="26" r="2"/><circle class="hot" cx="34" cy="26" r="2"/><circle class="hot" cx="40" cy="26" r="2"/>'), s_end: screen('<rect class="hot" x="29" y="9" width="15" height="19" rx="3"/>'),
@@ -263,7 +267,7 @@ function effectParts(moment, one, k) {
   const reset = make("button", { className: "word", onclick: () => { closePicker(); change({ moves: { ...S.mode.moves, [moment]: { ...S.effects.plain, kind: one.kind } } }); playMoment(moment, true); } }, glyph("arrow-back-up"), make("span", { textContent: t("reset") }));
   reset.disabled = Object.entries(S.effects.plain).every(([key, value]) => key === "kind" || S.mode.moves[moment][key] === value);
   const swap = make("button", { className: "word", onclick: () => { closePicker(); finish(true); S.fx = one.kind; controls(); $("controls").scrollTop = 0; } }, glyph("arrows-exchange"), make("span", { textContent: t("fx_swap") }));
-  const bar = (key, low = 0, high = 100, plain = S.effects.plain[key], step = 5, unit = "%") => {
+  const bar = (key, low = 0, high = 100, plain = S.effects.plain[key], step = 1, unit = "%") => {
     const at = val(f(key)) ?? plain, out = make("output", { textContent: at + unit }), input = make("input", { type: "range", min: low, max: high, step, value: at, ariaLabel: t(key) });
     input.oninput = () => { out.textContent = input.value + unit; reset.disabled = false; change({ [f(key)]: +input.value }, false); };
     return make("label", {}, make("span", { textContent: t(key) }), input, out);
@@ -272,7 +276,7 @@ function effectParts(moment, one, k) {
   const places = make("div", { className: "swatches when places" }, ...S.effects.moments.filter(other => k.moments.includes(other)).map(other => {
     const b = make("button", { className: "word", onclick: () => { const all = S.edit.places; if (all.has(other)) all.delete(other); else all.add(other); b.ariaPressed = all.has(other); b.querySelector(".glyph").style.display = all.has(other) ? "" : "none"; } }, glyph("check"), make("span", { textContent: t(WHEN[other]) }));
     b.ariaPressed = S.edit.places.has(other); b.disabled = other === moment; if (!S.edit.places.has(other)) b.querySelector(".glyph").style.display = "none"; return b; }));
-  return [make("div", { className: "bars" }, ...[k.ms && bar("speed", 25, 300), ...["power", "grain", "many", "glow", "tail"].filter(key => uses.includes(key)).map(key => bar(key)), bar("opacity"), uses.includes("angle") && bar("angle", 0, 345, k.angle, 15, "°")].filter(Boolean)),
+  return [make("div", { className: "bars" }, ...[k.ms && bar("speed", 25, 300), ...["power", "grain", "many", "glow", "tail"].filter(key => uses.includes(key)).map(key => bar(key)), bar("opacity"), uses.includes("angle") && bar("angle", 0, 359, k.angle, 1, "°")].filter(Boolean)),
     uses.includes("color") && inner(colours(f("color"), t(uses.includes("color2") ? "color1" : "color"), [["", t("original_one")], ["auto", t("same")]])), uses.includes("color2") && inner(colours(f("color2"), t("color2"), [["", t("original_one")], ["auto", t("same")]])),
     k.moments.length > 1 && inner(card(t("fx_where"), places)), make("div", { className: "line acts" }, reset, swap),
     make("div", { className: "line ends-row" }, make("button", { textContent: t("cancel"), onclick: () => finish(false, true) }), make("button", { className: "main", textContent: t("save"), onclick: () => finish(true, true) }))].filter(Boolean);
@@ -407,10 +411,11 @@ function drag(win, bar, d) {
 const pick2 = (...list) => list.filter(Boolean), menuSide = [["", "sys"], ["left", "e_left"], ["right", "e_right"]];
 /* Left, centre and right, only the ones this desktop can do. */
 const sides = kind => [["", t("sys"), SMALL[""]], ["start", t("e_left"), SMALL[kind + "start"]], ["center", t("a_center"), SMALL[kind + "center"]], ...(S.can.includes("align_end") ? [["end", t("e_right"), SMALL[kind + "end"]]] : [])];
-/* The weather may not be on the bar, or not even be installed: it is said, and what cannot be done does not look as if it could. */
+/* The weather may not be on the bar: then it is said that it will be put there. Where it is not installed there is nothing to show. */
 function sky() {
-  const none = S.weather === "missing" && S.can.includes("weather"), off = S.weather === "off", box = choices("weather", t("weather"), none ? [] : [["", t(off || S.weather === "ours" ? "w_off" : "sys"), SMALL[""]], ["start", t("e_left"), SMALL.w_start], ["side", t("w_side"), SMALL.w_side], ["end", t("w_end"), SMALL.w_end]]);
-  if (none || off) box.append(make("small", { textContent: t(none ? "w_missing" : "w_add") }));
+  if (S.weather === "missing" && S.can.includes("weather")) return null;
+  const off = S.weather === "off", box = choices("weather", t("weather"), [["", t(off || S.weather === "ours" ? "w_off" : "sys"), SMALL[""]], ["start", t("e_left"), SMALL.w_start], ["side", t("w_side"), SMALL.w_side], ["end", t("w_end"), SMALL.w_end]]);
+  if (off) box.append(make("small", { textContent: t("w_add") }));
   return box;
 }
 /* The glass is only seen on what lets the light through: the first time, that comes along. */
@@ -423,13 +428,13 @@ function haze(field, through, name) {
 const TABS = {
   colors: ["palette", "t_colors", { mode: ["modes", () => [styleCards(), thisMode(), myModes()]], main: ["color", () => [colours("tint", t("color"), [["", t("original")]])]], accent: ["accent", () => [colours("accent", t("accent"), [["auto", t("same")], ["", t("sys")]])]] }],
   icons: ["folder", "icons", {
-    folder: ["folder", () => pick2(S.mode.tint ? colours("tint", t("color"), [["", t("original")]]) : colours("folder", t("folder"), []), slider("size", t("size"), 32, 128, 16, 64, " px"), slider("icons_o", t("icons_o"), 0, 100, 5, 100, "%", "opaque"))],
-    curve: ["curve", () => [slider("icons_r", t("icons_r"), 0, 200, 5, 100, "%", "reset")]],
-    border: ["border", () => pick2(colours("border", t("border"), [["", t("none")], ["auto", t("own")]]), S.mode.border && slider("width", t("width"), .6, 3, .1, 1.7, ""))],
-    lines: ["lines", () => [colours("lines_c", t("lines_c"), [["", t("sys")], ["auto", t("same")]]), colours("lines", t("lines_d"), [["", t("same")]]), slider("lines_w", t("width"), 1.8, 4, .1, 1.8, "", "reset"), slider("lines_s", t("s_size"), 50, 115, 1, 100, "%", "reset")]],
+    folder: ["folder", () => pick2(S.mode.tint ? colours("tint", t("color"), [["", t("original")]]) : colours("folder", t("folder"), []), slider("size", t("size"), 16, 256, 1, 64, " px"), slider("icons_o", t("icons_o"), 0, 100, 1, 100, "%", "opaque"))],
+    curve: ["curve", () => [slider("icons_r", t("icons_r"), 0, 200, 1, 100, "%", "reset")]],
+    border: ["border", () => pick2(colours("border", t("border"), [["", t("none")], ["auto", t("own")]]), S.mode.border && slider("width", t("width"), .2, 5, .05, 1.7, ""))],
+    lines: ["lines", () => [colours("lines_c", t("lines_c"), [["", t("sys")], ["auto", t("same")]]), colours("lines", t("lines_d"), [["", t("same")]]), slider("lines_w", t("width"), 1.8, 5, .05, 1.8, "", "reset")]],
     programs: ["programs", () => pick2(choices("programs", t("programs"), [["", t("p_own"), S.logos[0] ? `<img alt="" src="${S.logos[0]}">` : ""], ["frame", t("p_frame"), S.logos[0] ? `<img alt="" src="${img(Dress.framed(S.mode, S.logos[0]))}">` : ""]]),
-      ...(S.mode.programs ? [colours("plate", t("ground"), [["", t("m_" + S.mode.base)], ["auto", t("same")], ["none", t("clear")]]), S.mode.plate !== "none" && slider("plate_o", t("opacity"), 0, 100, 5, 100, "%", "opaque"),
-        colours("plate_e", t("s_edge"), [["", t("same_icons")], ["auto", t("same")], ["none", t("none")]]), S.mode.plate_e !== "none" && slider("plate_w", t("width"), 1, 8, .5, 2, "", "same_icons"), slider("plate_r", t("curve"), 0, 28, 1, 17, "", "reset"), slider("plate_s", t("plate_s"), 40, 100, 2, 64, "%", "reset")] : []))] }],
+      ...(S.mode.programs ? [colours("plate", t("ground"), [["", t("m_" + S.mode.base)], ["auto", t("same")], ["none", t("clear")]]), S.mode.plate !== "none" && slider("plate_o", t("opacity"), 0, 100, 1, 100, "%", "opaque"),
+        colours("plate_e", t("s_edge"), [["", t("same_icons")], ["auto", t("same")], ["none", t("none")]]), S.mode.plate_e !== "none" && slider("plate_w", t("width"), .5, 10, .1, 2, "", "same_icons"), slider("plate_r", t("curve"), 0, 28, 1, 17, "", "reset"), slider("plate_s", t("plate_s"), 20, 100, 1, 64, "%", "reset")] : []))] }],
   windows: ["device-desktop", "t_windows", {
     ground: ["ground", () => [colours("paper", t("paper"), [["", t("sys")], ["auto", t("same")]]), slider("air", t("air"), 0, 100, 1, 100, "%", "opaque"), slider("glass", t("glass"), 0, 100, 1, 100, "%", "opaque"), haze("gl_folder", "air", "folder"), haze("gl_win", "air", "t_windows")]],
     title: ["title", () => [colours("title", t("title"), [["", t("sys")], ["auto", t("same")]]), slider("title_o", t("opacity"), 0, 100, 1, 100, "%", "reset")]],
@@ -437,24 +442,25 @@ const TABS = {
       colours("rest", t("rest"), [["", t(S.mode.frame && S.mode.frame !== "none" ? "soft" : "sys")], ["none", t("none")]]), S.mode.rest !== "none" && slider("rest_o", t("opacity"), 0, 100, 1, 35, "%", "reset"))],
     curve: ["curve", () => [slider("curve", t("curve"), 0, 28, 1, 16, " px"), choices("touch", t("touch"), [["", t("sys"), SMALL[""]], ["on", t("touch_on"), SMALL.touch]])]],
     buttons: ["buttons", () => pick2(choices("buttons", t("buttons"), [["", t("sys"), three("")], ...STYLES.map(one => [one, t("b_" + one), three(one)])]),
-      ...(S.mode.buttons ? [["b_close", "shut"], ["b_min", "minimize"], ["b_max", "maximize"], ["b_sign", "b_sign"]].map(([field, text]) => colours(field, t(text), [["", t("reset")], ["auto", t("same")]])) : []), S.mode.buttons && slider("b_size", t("b_size"), 16, 40, 1, 24, " px", "reset"), S.mode.buttons && slider("b_o", t("opacity"), 0, 100, 1, 100, "%", "reset"), choices("b_side", t("b_side"), menuSide.map(([v, text]) => [v, t(text), v ? SMALL[v] : SMALL[""]])))] }],
+      ...(S.mode.buttons ? [["b_close", "shut"], ["b_min", "minimize"], ["b_max", "maximize"], ["b_sign", "b_sign"]].map(([field, text]) => colours(field, t(text), [["", t("reset")], ["auto", t("same")]])) : []), S.mode.buttons && slider("b_size", t("b_size"), 10, 48, 1, 24, " px", "reset"), S.mode.buttons && slider("b_o", t("opacity"), 0, 100, 1, 100, "%", "reset"), choices("b_side", t("b_side"), menuSide.map(([v, text]) => [v, t(text), v ? SMALL[v] : SMALL[""]])))] }],
   menus: ["menu-2", "t_menus", {
-    start: ["start", () => pick2(choices("start", t("start"), sides("s_")), S.mode.start !== "end" && slider("menu_w", t("menu_w"), 360, 1200, 20, 640, " px"), S.mode.start !== "end" && slider("menu_h", t("menu_h"), 320, 1000, 20, 560, " px"), S.can.includes("cols") && slider("cols", t("cols"), 2, 12, 1, 5, "", "reset"), S.can.includes("rows") && slider("rows", t("rows"), 2, 10, 1, 4, "", "reset"), slider("launch", t("launch"), 16, 96, 1, 48, " px"))],
+    start: ["start", () => pick2(choices("start", t("start"), sides("s_")), S.mode.start !== "end" && slider("menu_w", t("menu_w"), 300, 1600, 1, 640, " px"), S.mode.start !== "end" && slider("menu_h", t("menu_h"), 260, 1200, 1, 560, " px"), S.can.includes("cols") && slider("cols", t("cols"), 2, 12, 1, 5, "", "reset"), S.can.includes("rows") && slider("rows", t("rows"), 2, 10, 1, 4, "", "reset"), slider("launch", t("launch"), 8, 128, 1, 48, " px"))],
     ground: ["ground", () => [colours("skin", t("skin"), [["", t("sys")], ["auto", t("same")]]), slider("menus", t("menus"), 0, 100, 1, 85, "%"), haze("gl_start", "menus", "start")]],
     context: ["context", () => [slider("ctx_o", t("opacity"), 0, 100, 1, 100, "%", "opaque"), haze("gl_menu", "ctx_o", "context")]],
     border: ["s_edge", () => pick2(colours("hem", t("hem"), [["", t("sys")], ["none", t("none")], ["auto", t("same")]]), S.mode.hem !== "none" && slider("hem_w", t("width"), 1, 6, 1, 1, " px"), S.mode.hem !== "none" && slider("hem_o", t("opacity"), 0, 100, 1, 100, "%", "reset"))],
     curve: ["curve", () => [slider("curve", t("curve"), 0, 28, 1, 16, " px")]] }],
   bar: ["layout-dashboard", "t_bar", {
-    place: ["s_place", () => [choices("edge", t("edge"), [["", t("sys"), SMALL[""]], ...["bottom", "top", "left", "right"].map(e => [e, t("e_" + e), SMALL[e]])]), choices("align", t("align"), sides("a_")), sky()]],
+    place: ["s_place", () => [slider("thick", t("thick"), 16, 128, 1, 44, " px"), slider("apps", t("apps"), 8, 120, 1, 32, " px"), slider("gap", t("gap"), 0, 60, 1, 10, " px"),
+      choices("edge", t("edge"), [["", t("sys"), SMALL[""]], ...["bottom", "top", "left", "right"].map(e => [e, t("e_" + e), SMALL[e]])]), choices("float", t("float"), [["", t("sys"), SMALL[""]], ["yes", t("f_yes"), SMALL.f_yes], ["no", t("f_no"), SMALL.f_no]]), choices("align", t("align"), sides("a_")),
+      choices("hide", t("hide"), [["", t("sys"), SMALL[""]], ["no", t("h_no"), SMALL.bottom], ["on", t("h_on"), SMALL.h_on], ["windows", t("h_windows"), SMALL.h_windows]]), choices("peek", t("peek"), [["", t("p_icon"), SMALL.p_icon], ["line", t("p_line"), SMALL.p_line], ["dot", t("p_dot"), SMALL.p_dot], ["none", t("none"), SMALL.p_none]]), sky()].filter(Boolean)],
     ground: ["ground", () => [slider("bar", t("bar"), 0, 100, 1, 85, "%"), haze("gl_bar", "bar", "t_bar"), colours("skin", t("skin"), [["", t("sys")], ["auto", t("same")]])]],
-    border: ["s_edge", () => pick2(colours("strip", t("strip"), [["", t("sys")], ["none", t("none")], ["auto", t("same")]]), S.mode.strip !== "none" && slider("strip_o", t("opacity"), 0, 100, 1, 100, "%", "reset"))],
-    size: ["s_size", () => [slider("thick", t("thick"), 24, 96, 2, 44, " px"), slider("apps", t("apps"), 16, 96, 1, 32, " px"), slider("tray", t("tray"), 16, 64, 1, 22, " px"), slider("clock", t("clock"), 6, 28, 1, 10, " pt")]] }],
+    border: ["s_edge", () => pick2(colours("strip", t("strip"), [["", t("sys")], ["none", t("none")], ["auto", t("same")]]), S.mode.strip !== "none" && slider("strip_o", t("opacity"), 0, 100, 1, 100, "%", "reset"))] }],
   text: ["typography", "t_text", {
-    font: ["font", () => [fonts(), slider("font_s", t("font_s"), 6, 24, .5, 10, " pt"), toggles("font_b", t("font_b")), toggles("font_i", t("font_i"))]],
+    font: ["font", () => [fonts(), slider("font_s", t("font_s"), 5, 32, .1, 10, " pt"), toggles("font_b", t("font_b")), toggles("font_i", t("font_i"))]],
     ink: ["color", () => [colours("tx", t("color"), [["", t("sys")], ["auto", t("same")]]), slider("tx_o", t("opacity"), 0, 100, 1, 100, "%", "opaque")]],
-    shadow: ["t_shadow", () => pick2(colours("ts", t("t_shadow"), [["", t("none")], ["auto", t("same")]]), ...(S.mode.ts ? [slider("ts_p", t("power"), 0, 100, 1, 70, "%", "reset"), slider("ts_d", t("t_dist"), 0, 8, .5, 1.5, " px", "reset"), slider("ts_s", t("t_soft"), 0, 8, .5, 2, " px", "reset")] : []))],
-    glow: ["glow", () => pick2(colours("tg", t("glow"), [["", t("none")], ["auto", t("same")]]), ...(S.mode.tg ? [slider("tg_p", t("power"), 0, 100, 1, 70, "%", "reset"), slider("tg_r", t("s_size"), 1, 14, .5, 5, " px", "reset")] : []))],
-    edge: ["border", () => pick2(colours("te", t("border"), [["", t("none")], ["auto", t("same")]]), ...(S.mode.te ? [slider("te_w", t("width"), .5, 4, .25, 1, " px", "reset"), slider("te_o", t("opacity"), 0, 100, 1, 100, "%", "reset")] : []))] }],
+    shadow: ["t_shadow", () => pick2(colours("ts", t("t_shadow"), [["", t("none")], ["auto", t("same")]]), ...(S.mode.ts ? [slider("ts_p", t("power"), 0, 100, 1, 70, "%", "reset"), slider("ts_d", t("t_dist"), 0, 8, .1, 1.5, " px", "reset"), slider("ts_s", t("t_soft"), 0, 8, .1, 2, " px", "reset")] : []))],
+    glow: ["glow", () => pick2(colours("tg", t("glow"), [["", t("none")], ["auto", t("same")]]), ...(S.mode.tg ? [slider("tg_p", t("power"), 0, 100, 1, 70, "%", "reset"), slider("tg_r", t("s_size"), 1, 14, .1, 5, " px", "reset")] : []))],
+    edge: ["border", () => pick2(colours("te", t("border"), [["", t("none")], ["auto", t("same")]]), ...(S.mode.te ? [slider("te_w", t("width"), .2, 5, .05, 1, " px", "reset"), slider("te_o", t("opacity"), 0, 100, 1, 100, "%", "reset")] : []))] }],
   effects: ["sparkles", "t_effects", null] };
 /* The fonts of this computer, each one written in itself. */
 function fonts() {
@@ -496,7 +502,7 @@ function controls() {
   $("controls").scrollTop = at;
 }
 function open(tab, part) {
-  if (S.tab === tab && (!part || partOf(tab) === part)) return;
+  if (S.tab === tab && (!part || partOf(tab) === part)) return reveal();
   closePicker();
   const order = Object.keys(TABS), way = Math.sign(order.indexOf(tab) - order.indexOf(S.tab));
   S.tab = tab; if (part) S.part[tab] = part;
@@ -504,6 +510,7 @@ function open(tab, part) {
   $("controls").scrollTop = 0;
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) (way ? [$("which"), $("parts"), $("controls")] : [$("controls")]).forEach(e => e.animate([{ opacity: 0, transform: way ? `translateX(${way * 18}px)` : "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 190, easing: "cubic-bezier(.2,.8,.3,1)" }));
   desk.hint?.remove();
+  reveal();
 }
 
 // ---- the small desktop -----------------------------------------------------------
@@ -515,13 +522,14 @@ function build() {
   const bar = make("div", { className: "bar" }, make("img", { alt: "" }), make("span"), winButtons), grid = make("div", { className: "grid" });
   const win = make("div", { className: "win" }, bar, grid);
   const start = make("button", { className: "start", ariaLabel: t("start") }, make("img", { alt: "" })), apps = make("div", { className: "apps" }, start, ...BAR.map(() => make("img", { alt: "" })));
-  const task = make("div", { className: "task" }, apps, make("div", { className: "tray" }, glyph("wifi"), glyph("volume"), make("b")));
+  const task = make("div", { className: "task" }, apps, make("div", { className: "tray" }, glyph("wifi"), glyph("volume"), make("b"), make("i", { className: "peek" })));
+  const line = make("i", { className: "line-of-bar" });
   const begin = make("div", { className: "begin", hidden: true }, make("div", { className: "rail" }, ...["bookmark", "layout-grid", "folder", "palette", "terminal-2", "activity"].map(name => glyph(name)), make("button", { title: t("settings"), ariaLabel: t("settings"), onclick: () => run("settings") }, glyph("settings")), make("button", { title: t("turn_off"), ariaLabel: t("turn_off"), onclick: () => night() }, glyph("power"))),
     make("p", {}, glyph("search"), make("span")), make("div", { className: "all" }));
   const quick = make("div", { className: "quick" }, ...["cut", "copy", "clipboard", "edit", "trash"].map(name => glyph(name))), menu = make("div", { className: "menu", hidden: true }, quick, ...["folder-open", "external-link", "refresh", "info-circle"].map((name, i) => make("p", { className: i ? "" : "on" }, glyph(name), make("span"))));
   const signs = make("div", { className: "buttons" }, ...["minimize", "maximize", "close"].map(kind => { const b = make("button", { title: t({ close: "shut" }[kind] || kind), onclick: e => { e.stopPropagation(); if (kind === "maximize") S.large = !S.large; else { S.app = ""; S.away = false; } desk(); } }); b.ariaLabel = b.title; b.dataset.kind = kind; return b; }));
   const other = make("div", { className: "other" }, make("div", { className: "bar" }, make("img", { alt: "" }), make("span"), signs), make("div", { className: "sheet" }));
-  d.replaceChildren(make("div", { className: "loose" }, ...["folder", "piece-texto", "trash"].map(name => make("img", { alt: "", onclick: e => { e.stopPropagation(); shut(); run(name); } }))), other, win, task, begin, menu);
+  d.replaceChildren(make("div", { className: "loose" }, ...["folder", "piece-texto", "trash"].map(name => make("img", { alt: "", onclick: e => { e.stopPropagation(); shut(); run(name); } }))), other, win, line, task, begin, menu);
   /* a program of the bar, of the desktop or of the start menu opens: folders in the first window, everything else in the other one */
   function run(name) {
     S.start = false;
@@ -559,6 +567,16 @@ function build() {
   menu.oncontextmenu = e => e.preventDefault();
 }
 const mark = e => { $("desk").querySelectorAll(".grid .on").forEach(one => one.classList.remove("on")); e.classList.add("on"); };
+/* What is being changed is in sight: the menus open by themselves while they are the ones in hand. */
+function reveal() {
+  const d = $("desk"), menu = d.querySelector(".menu");
+  if (!menu) return;
+  const part = S.tab === "menus" ? partOf("menus") : "", both = !!part && !["start", "context"].includes(part), was = menu.hidden;
+  S.start = both || part === "start"; menu.hidden = !(both || part === "context"); place();
+  if (menu.hidden || !was) return;
+  const edge = S.can.includes("edge") && S.mode.edge, left = S.mode.start === "end" || edge === "right";
+  menu.style.left = (left ? 14 : d.clientWidth - menu.offsetWidth - 14) + "px"; menu.style.top = (edge === "top" ? d.clientHeight - menu.offsetHeight - 14 : 14) + "px";
+}
 function shut() { S.start = false; $("desk").querySelector(".menu").hidden = true; place(); }
 function showMenu(e) {
   const d = $("desk"), menu = d.querySelector(".menu"), r = d.getBoundingClientRect(), one = e.target.closest(".grid img");
@@ -568,7 +586,7 @@ function showMenu(e) {
   menu.style.left = Math.max(6, Math.min(r.width - menu.offsetWidth - 6, e.clientX - r.left + 4)) + "px";
   menu.style.top = Math.max(6, Math.min(r.height - menu.offsetHeight - 6, e.clientY - r.top + 4)) + "px";
   navigator.vibrate?.(12);
-  open("menus");
+  open("menus", "context");
 }
 function paint(e) {
   const m = S.mode;
@@ -579,7 +597,7 @@ function paint(e) {
 /* Where things are: it does not touch the drawings. */
 function place() {
   const m = S.mode, d = $("desk"), edge = S.can.includes("edge") && m.edge || "bottom", home = S.can.includes("align") && m.align || "center", centre = home === "center", side = edge === "left" || edge === "right";
-  d.className = [`e-${edge}`, side ? "upright" : "", centre ? "centre" : home === "end" ? "at-end" : "", lightNow(m) ? "light" : "", S.app ? "" : "alone", S.large ? "large" : "", m.b_side === "left" && S.can.includes("b_side") ? "b-left" : "", `w-${S.win}`, m.start === "center" ? "begin-centre" : m.start === "start" ? "begin-corner" : m.start === "end" ? "begin-end" : "", S.start ? "starting" : "", S.away ? "away" : ""].join(" ");
+  d.className = [`e-${edge}`, side ? "upright" : "", centre ? "centre" : home === "end" ? "at-end" : "", lightNow(m) ? "light" : "", S.app ? "" : "alone", S.large ? "large" : "", m.b_side === "left" && S.can.includes("b_side") ? "b-left" : "", `w-${S.win}`, m.start === "center" ? "begin-centre" : m.start === "start" ? "begin-corner" : m.start === "end" ? "begin-end" : "", S.start ? "starting" : "", S.away ? "away" : "", m.peek ? "peek-" + m.peek : "", m.float === "yes" && S.can.includes("float") ? "floats" : "", S.can.includes("hide") && (m.hide === "on" || m.hide === "windows" && (S.win === "max" || S.large && S.app)) ? "hides" : ""].join(" ");
   d.querySelector(".begin").hidden = !S.start;
   d.querySelector(".win").style.translate = S.win === "open" ? S.shift.map(v => v + "px").join(" ") : "";
   const task = d.querySelector(".task"), start = d.querySelector(".start"), apps = d.querySelector(".apps");
@@ -596,8 +614,8 @@ function desk() {
   place();
   const p = panes(m), c = mainColour(m), accent = m.accent === "auto" ? c : m.accent || "#3daee9", written = m.tx === "auto" ? c : m.tx, ink = one => `color-mix(in srgb, ${written || (bright(one) ? "#14181d" : "#f3f6f9")} ${m.tx_o ?? 100}%, transparent)`, words = writing(m),
     skin = m.skin === "auto" ? panes({ ...m, paper: "auto" }).paper : m.skin || (lightNow(m) ? "#fafbfc" : "#0a0a0a"), line = v => v === "none" ? "transparent" : v === "auto" ? c : v || `color-mix(in srgb, ${ink(skin)} 20%, transparent)`;
-  for (const [k, v] of [["--curve", m.curve ?? 12], ["--menus", (m.menus ?? 90) + "%"], ["--barry", (m.bar ?? 85) + "%"], ["--ctx", (m.ctx_o ?? m.menus ?? 90) + "%"], ...["folder", "win", "start", "menu", "bar"].map(one => ["--gl-" + one, m["gl_" + one] ? `blur(${(m["gl_" + one] * .2 + .6).toFixed(1)}px)` : "none"]), ["--thick", (m.thick ?? 44) + "px"], ["--size", (m.size ?? 64) + "px"], ["--glass", (m.glass ?? 100) + "%"], ["--words", words.shadow], ["--stroke", words.stroke], ["--font", m.font ? `"${m.font}"` : "inherit"], ["--fs", (m.font_s ?? 10) / 10], ["--fw", m.font_b === "on" ? 700 : 400], ["--fi", m.font_i === "on" ? "italic" : "normal"], ["--air", (m.air ?? 100) + "%"], ["--title-o", (m.title_o ?? m.air ?? 100) + "%"], ["--accent", accent], ["--mine", c], ["--detail", m.lines || c], ["--apps", m.apps ? `min(${m.apps}px, calc(var(--gap) - 6px))` : "calc(var(--gap) * .66)"], ["--lines", m.lines_c === "auto" ? c : m.lines_c || "currentColor"], ["--lines-w", ((m.lines_w ?? 1.8) - 1.8) + "px"], ["--lines-s", (m.lines_s ?? 100) / 100],
-    ["--paper", p.paper], ["--title", p.title], ["--frame", S.away ? p.rest : p.frame], ["--rest", S.away ? p.frame : p.rest], ["--rim", (m.rim ?? 1.5) + "px"], ["--ink", ink(p.paper)], ["--title-ink", ink(p.title)], ["--menu", skin], ["--menu-ink", ink(skin)], ["--tray", m.tray ? Math.round(m.tray * .8) + "px" : "17px"], ["--clock", m.clock ? m.clock * 1.33 + "px" : "13px"], ["--launch", m.launch ? Math.round(m.launch * .8) + "px" : "84%"], ["--hem", m.hem_o == null ? line(m.hem) : `color-mix(in srgb, ${line(m.hem)} ${m.hem_o}%, transparent)`], ["--hem-w", (m.hem_w ?? 1) + "px"], ["--strip", m.strip ? `color-mix(in srgb, ${line(m.strip)} ${m.strip_o ?? 100}%, transparent)` : "transparent"], ["--b", (m.b_size || 24) * 1.08 + "px"], ["--cell", m.launch ? Math.round(m.launch * .8) + 8 + "px" : "0px"], ["--mw", (m.menu_w || m.cols) ? Math.round((m.menu_w || Math.min(1200, Math.max(360, 230 + m.cols * Math.max(100, (m.launch || 48) + 52)))) * .6) + "px" : "360px"], ["--mh", (m.menu_h || m.rows) ? Math.round((m.menu_h || Math.min(1000, Math.max(320, 150 + m.rows * Math.max(100, (m.launch || 48) + 52)))) * .6) + "px" : "320px"]]) d.style.setProperty(k, v);
+  for (const [k, v] of [["--curve", m.curve ?? 12], ["--menus", (m.menus ?? 90) + "%"], ["--barry", (m.bar ?? 85) + "%"], ["--ctx", (m.ctx_o ?? m.menus ?? 90) + "%"], ...["folder", "win", "start", "menu", "bar"].map(one => ["--gl-" + one, m["gl_" + one] ? `blur(${(m["gl_" + one] * .2 + .6).toFixed(1)}px)` : "none"]), ["--thick", (m.thick ?? 44) + "px"], ["--size", (m.size ?? 64) + "px"], ["--glass", (m.glass ?? 100) + "%"], ["--words", words.shadow], ["--stroke", words.stroke], ["--font", m.font ? `"${m.font}"` : "inherit"], ["--fs", (m.font_s ?? 10) / 10], ["--fw", m.font_b === "on" ? 700 : 400], ["--fi", m.font_i === "on" ? "italic" : "normal"], ["--air", (m.air ?? 100) + "%"], ["--title-o", (m.title_o ?? m.air ?? 100) + "%"], ["--accent", accent], ["--mine", c], ["--detail", m.lines || c], ["--apps", m.apps ? `min(${m.apps}px, calc(var(--gap) - 6px))` : "calc(var(--gap) * .66)"], ["--lines", m.lines_c === "auto" ? c : m.lines_c || "currentColor"], ["--lines-w", ((m.lines_w ?? 1.8) - 1.8) + "px"], ["--apps-s", m.apps || 0], ["--between", m.gap != null || m.apps ? `${m.gap ?? Math.max(4, Math.round((m.apps || 28) * .3))}px` : "calc(var(--gap) * .16)"],
+    ["--paper", p.paper], ["--title", p.title], ["--frame", S.away ? p.rest : p.frame], ["--rest", S.away ? p.frame : p.rest], ["--rim", (m.rim ?? 1.5) + "px"], ["--ink", ink(p.paper)], ["--title-ink", ink(p.title)], ["--menu", skin], ["--menu-ink", ink(skin)], ["--tray", m.apps ? "var(--apps)" : "17px"], ["--clock", m.apps ? "calc(var(--apps) * .56)" : "13px"], ["--launch", m.launch ? Math.round(m.launch * .8) + "px" : "84%"], ["--hem", m.hem_o == null ? line(m.hem) : `color-mix(in srgb, ${line(m.hem)} ${m.hem_o}%, transparent)`], ["--hem-w", (m.hem_w ?? 1) + "px"], ["--strip", m.strip ? `color-mix(in srgb, ${line(m.strip)} ${m.strip_o ?? 100}%, transparent)` : "transparent"], ["--b", (m.b_size || 24) * 1.08 + "px"], ["--cell", m.launch ? Math.round(m.launch * .8) + 8 + "px" : "0px"], ["--mw", (m.menu_w || m.cols) ? Math.round((m.menu_w || Math.min(1200, Math.max(360, 230 + m.cols * Math.max(100, (m.launch || 48) + 52)))) * .6) + "px" : "360px"], ["--mh", (m.menu_h || m.rows) ? Math.round((m.menu_h || Math.min(1000, Math.max(320, 150 + m.rows * Math.max(100, (m.launch || 48) + 52)))) * .6) + "px" : "320px"]]) d.style.setProperty(k, v);
   const byName = name => { const one = S.drawings.find(([id]) => id === name || id.startsWith(name + "-")) || S.drawings[0]; return img(Dress.icon(one[1], one[2], m)); };
   const icons = d.querySelectorAll(".grid img");
   icons.forEach(e => { e.stale = true; });

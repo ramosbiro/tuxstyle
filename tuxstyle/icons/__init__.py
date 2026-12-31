@@ -141,9 +141,14 @@ def write(folder_path, mode, light=False):
         for name, what in names[kind].items():
             key = json.dumps(what)
             if key not in done:
-                done[key] = line(what, "#232629" if light else "#fcfcfc", mode["lines"] or main(mode), main(mode) if mode["lines_c"] == "auto" else mode["lines_c"], mode["lines_w"], mode["lines_s"]) if kind == "lines" else dressed(what, mode)
+                done[key] = line(what, "#232629" if light else "#fcfcfc", mode["lines"] or main(mode), main(mode) if mode["lines_c"] == "auto" else mode["lines_c"], mode["lines_w"]) if kind == "lines" else dressed(what, mode)
             with open(os.path.join(fresh, kind, name + ".svg"), "w", encoding="utf-8") as file:
                 file.write(done[key])
+    os.makedirs(os.path.join(fresh, "symbols"))  # asked for by their name, the line icons stay line icons, however large
+    for name in names["lines"]:
+        plain = name.removesuffix("-symbolic") + "-symbolic"
+        if name == plain or plain not in names["lines"]:
+            os.symlink(os.path.join("..", "lines", name + ".svg"), os.path.join(fresh, "symbols", plain + ".svg"))
     if mode["programs"]:
         around = frame(mode)
         for name, picture in programs.logos({*names["apps"], *names["files"]}).items():
@@ -151,10 +156,10 @@ def write(folder_path, mode, light=False):
                 file.write(faint(programs.framed(around, picture, 56 * (mode["plate_s"] or 64) / 100), mode["icons_o"]))
     first = "breeze,breeze-dark" if light else "breeze-dark,breeze"
     sections = "".join(f"\n[{kind}]\nSize={size}\nMinSize={least}\nMaxSize={most}\nType=Scalable\nContext={context}\n"
-                       for kind, size, least, most, context in (("apps", 48, 8, 512, "Applications"), ("lines", 22, 8, 30, "Actions"), ("files", 64, 31, 512, "Places")))
+                       for kind, size, least, most, context in (("apps", 48, 8, 512, "Applications"), ("lines", 22, 8, 30, "Actions"), ("files", 64, 31, 512, "Places"), ("symbols", 48, 8, 512, "Actions")))
     with open(os.path.join(fresh, "index.theme"), "w", encoding="utf-8") as file:
         file.write(f"[Icon Theme]\nName=TuxStyle: {mode['name']}\nComment=Made by TuxStyle\nInherits={first},Adwaita,hicolor\nExample=folder\nFollowsColorScheme=true\n"
-                   "DesktopDefault=48\nToolbarDefault=22\nMainToolbarDefault=22\nSmallDefault=16\nPanelDefault=48\nDialogDefault=32\nDirectories=apps,lines,files\n" + sections)
+                   "DesktopDefault=48\nToolbarDefault=22\nMainToolbarDefault=22\nSmallDefault=16\nPanelDefault=48\nDialogDefault=32\nDirectories=apps,lines,symbols,files\n" + sections)
     shutil.copy(os.path.join(HERE, "LICENSE-tabler"), os.path.join(fresh, "LICENSE-tabler"))
     shutil.rmtree(folder_path, ignore_errors=True)
     os.replace(fresh, folder_path)

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.0 (2026-12-31)
+
+- One slider for the size of everything on the bar, on KDE Plasma: programs, start menu, icons next to the clock, weather, clock and widgets grow and shrink together. Another one for the space between them. Both are with the thickness, in Bar, Position.
+- Hide the bar, always or only under windows: a thin line stays at its edge, and the mouse, or a finger from the edge to the middle, calls it back, on any side. The line is of KDE Plasma; hiding also works on GNOME with Dash to Dock, Cinnamon, MATE, Budgie, Xfce and LXQt.
+- The bar floats or is attached to the edge, on any side, on KDE Plasma.
+- What shows the desktop, beside the clock, is an icon, a line, a dot or nothing, on KDE Plasma.
+- The preview shows the menus and the bar while they are changed, with their opacity, background and border.
+- Sliders move freely, without steps, and go lower.
+- Fixed: on KDE Plasma, icons, lines and clock stopped changing after a few times "Apply" was used.
+- Fixed: line icons became coloured ones when they were large.
+- An update shows at once on the bar, without logging in again.
+- The weather forecast is not offered where it is not installed.
+
 ## 0.7.1 (2026-12-31)
 
 - Fixed: with the icons in the middle of a full bar, on KDE Plasma, the programs were tiny while there was still room beside them. They use that room first, and give it back when something else needs it. After an update, it shows the next time you log in.

@@ -1,12 +1,14 @@
 """Where things are: the edge of the bar, its thickness, where the icons and the start menu sit. For KDE it is a script that Plasma
 runs in itself, so that nothing has to close; for the others, what goes in their settings."""
+import hashlib
 import json
 import os
 import shutil
 
-KEYS = ("edge", "align", "start", "thick", "size", "weather")
+KEYS = ("edge", "align", "start", "thick", "size", "weather", "hide", "float")
+HIDING = {"no": "none", "on": "autohide", "windows": "dodgewindows"}  # the names Plasma has for them
 MENU = ("menu_w", "menu_h")
-SIZES = ("tray", "launch", "apps", "clock", "cols", "rows")  # only where the desktop has a size of its own for them
+SIZES = ("launch", "apps", "gap", "cols", "rows", "peek")  # only where the desktop has a size of its own for them
 DESK = (22, 32, 48, 64, 96, 128, 256)  # the sizes the KDE desktop knows
 HELP = """
 const isStart = w => /kickoff|kicker|startmenu|start\\.menu|menu\\.?11|simplemenu|tiledmenu|launchpad|andromeda/i.test(w.type), isTasks = w => /taskmanager|icontasks/i.test(w.type);
@@ -22,7 +24,7 @@ const place = list => { list.forEach((w, i) => { if (w.index !== i) w.index = i;
 """
 READ = HELP + """
 print(JSON.stringify({
-  bar: bar ? { id: bar.id, edge: bar.location, thick: bar.height, order: inOrder(bar).map(w => [w.id, wide(w)]), fill: bar.widgets().filter(isTasks).map(w => [w.id, get(w, "fill")]) } : null,
+  bar: bar ? { id: bar.id, edge: bar.location, thick: bar.height, hiding: bar.hiding, floating: bar.floating, order: inOrder(bar).map(w => [w.id, wide(w)]), fill: bar.widgets().filter(isTasks).map(w => [w.id, get(w, "fill")]) } : null,
   launch: bar ? bar.widgets().filter(isStart).map(w => [w.id, get(w, "compactMode"), get(w, "applicationsDisplay"), get(w, "favoritesDisplay")]) : [], tray: bar ? trays(bar).map(t => [t.id, get(t, "scaleIconsToFit")]) : [],
   clock: bar ? bar.widgets().filter(isClock).map(w => [w.id, get(w, "autoFontAndSize", "Appearance"), get(w, "fontSize", "Appearance")]) : [],
   apart: panels().map(p => [p.id, p.floatingApplets]), desks: desktops().map(d => [d.id, get(d, "iconSize")]) }));
@@ -32,14 +34,15 @@ const sky = bar && bar.widgets().filter(isWeather) || [];
 print(sky.length ? sky.every(w => get(w, "tuxstyle") === "true") ? "ours" : "on" : bar && knownWidgetTypes.includes(SKY) ? "off" : "missing");
 """
 CHANGE = HELP + """
-if (bar && (M.edge || M.thick !== null)) {
-  const thick = M.thick === null ? bar.height : M.thick;
+if (bar && (M.edge || M.thick !== null || M.apps !== null)) {
+  const thick = M.thick === null ? Math.max(bar.height, (M.apps || 0) + 8) : M.thick;  // icons that do not fit make the bar larger
   if (M.edge && bar.location !== M.edge) {
     panels().filter(p => p.id !== bar.id && p.screen === bar.screen && p.location === M.edge).forEach(p => { p.location = bar.location; });
     bar.location = M.edge;
   }
   bar.height = thick;
 }
+if (bar && M.float && bar.floating !== (M.float === "yes")) bar.floating = M.float === "yes";
 const tasks = bar && bar.widgets().find(isTasks);
 if (tasks && (M.align || M.start)) {
   let all = inOrder(bar), spaces = all.filter(wide);
@@ -66,22 +69,28 @@ if (bar && M.weather) {
   const at = { start: 0, side: all.findIndex(isTasks) + 1, end: all.length - all.slice().reverse().findIndex(w => isClock(w)) - 1 }[M.weather];
   if (sky.length) { all.splice(at >= 0 && at <= all.length ? at : all.length, 0, ...sky); place(all); }
 }
-if (bar && (M.launch !== null || M.tray !== null || M.apps !== null || M.cols !== null || M.rows !== null || M.align === "center")) {  // the sizes that Plasma has no setting for
+if (bar && (M.launch !== null || M.apps !== null || M.gap !== null || M.peek || M.cols !== null || M.rows !== null || M.align === "center")) {  // the sizes that Plasma has no setting for
   const helper = bar.widgets().find(isHelper) || bar.addWidget("io.github.ramosbiro.tuxstyle.sizes");
-  if (helper) for (const key of ["launch", "tray", "apps", "cols", "rows"]) put(helper, key, M[key] || 0);
+  if (helper) { for (const key of ["launch", "apps", "cols", "rows"]) put(helper, key, M[key] || 0); put(helper, "gap", M.gap === null ? -1 : M.gap); put(helper, "peek", M.peek || ""); }
   if (helper) for (const [key, value] of [["wide", M.cols && M.wide], ["high", M.rows && M.high]]) put(helper, key, value || 0);
   if (M.cols !== null || M.rows !== null) bar.widgets().filter(isStart).forEach(w => { put(w, "applicationsDisplay", 0); put(w, "favoritesDisplay", 0); });  // a grid, not a list
   if (M.launch !== null) bar.widgets().filter(isStart).forEach(w => put(w, "compactMode", false));
-  if (M.tray !== null) trays(bar).forEach(t => put(t, "scaleIconsToFit", true));
+  if (M.apps !== null || M.gap !== null) trays(bar).forEach(t => put(t, "scaleIconsToFit", true));
 }
-if (bar && M.clock !== null) bar.widgets().filter(isClock).forEach(w => { put(w, "fontSize", M.clock, "Appearance"); put(w, "autoFontAndSize", false, "Appearance"); });
 if (M.apart) panels().forEach(p => { if (p.floatingApplets === false) p.floatingApplets = true; });  // what opens from a bar leaves it a little: only so its four corners are round
 if (M.desk !== null) desktops().forEach(d => put(d, "iconSize", M.desk));
 print(bar ? bar.location : "");
 """
+# Plasma ties a hidden bar to the edge where it was: to change its side it comes out first, and only hides again once it is there.
+OUT = HELP + """
+if (bar && M.edge && bar.location !== M.edge) { const was = bar.hiding; if (was !== "none") bar.hiding = "none"; print(was); }
+"""
+HIDE = HELP + """
+if (bar && M.hide && bar.hiding !== M.hide) bar.hiding = M.hide;
+"""
 BACK = HELP + """
 const mine = panels().some(p => p.widgets().some(isHelper));
-if (mine && !M.last) { panels().forEach(p => p.widgets().filter(isHelper).forEach(w => ["launch", "tray", "apps", "cols", "rows", "wide", "high"].forEach(key => put(w, key, 0)))); print("again"); }  // first the sizes go back, then who changed them goes
+if (mine && !M.last) { panels().forEach(p => p.widgets().filter(isHelper).forEach(w => ["launch", "apps", "cols", "rows", "wide", "high", "gap", "peek"].forEach(key => put(w, key, key === "gap" ? -1 : key === "peek" ? "" : 0)))); print("again"); }  // first the sizes go back, then who changed them goes
 else {
 if (mine) panels().forEach(p => p.widgets().filter(isHelper).forEach(w => w.remove()));
 const was = M.bar && panels().find(p => p.id === M.bar.id);
@@ -91,6 +100,8 @@ if (was) {
     was.location = M.bar.edge;
   }
   was.height = M.bar.thick;
+  if (M.bar.hiding ? was.hiding !== M.bar.hiding : M.hid) was.hiding = M.bar.hiding || "none";
+  if (typeof M.bar.floating === "boolean" && was.floating !== M.bar.floating) was.floating = M.bar.floating;
   const known = M.bar.order.map(one => one[0]), have = was.widgets();
   have.filter(w => !known.includes(w.id) && (wide(w) || !M.sky && isWeather(w) && get(w, "tuxstyle") === "true")).forEach(w => w.remove());
   const order = [];
@@ -147,6 +158,69 @@ def menu(mode):
 
 def desk_size(pixels):
     return min(range(len(DESK)), key=lambda i: abs(DESK[i] - pixels))
+
+
+# A bar that is hidden leaves a small line at its edge, where the mouse, or the finger, calls it back.
+LINE, LINE_QML = "tuxstyle-line", """// Made by TuxStyle: the line of a hidden bar. SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtQuick.Window as Q
+import org.kde.kwin
+
+Item {
+    id: root
+    property var bars: []
+    function look() { const now = Workspace.windows.filter(one => one.dock); if (now.length !== root.bars.length || now.some((one, i) => one !== root.bars[i])) root.bars = now; }
+    Component.onCompleted: look()
+    Connections { target: Workspace; function onWindowAdded() { root.look(); } function onWindowRemoved() { root.look(); } }
+    // A finger never "leaves" the bar as the mouse does, and Plasma would keep it there: after a while with nothing open it goes away.
+    DBusCall { id: again; service: "org.kde.plasmashell"; path: "/PlasmaShell"; dbusInterface: "org.kde.PlasmaShell"; method: "evaluateScript"
+        arguments: ["panels().forEach(p => { const was = p.hiding; if (was === 'autohide' || was === 'dodgewindows') { p.hiding = 'windowsgobelow'; p.hiding = was; } })"] }
+    Instantiator {
+        model: root.bars
+        delegate: Q.Window {
+            id: strip
+            required property var modelData
+            readonly property rect all: modelData.output ? modelData.output.geometry : Qt.rect(0, 0, 0, 0)
+            readonly property string edge: "/*EDGE*/"
+            readonly property bool up: edge === "left" || edge === "right"
+            readonly property int far: 2
+            width: up ? 5 : Math.min(180, all.width * .16); height: up ? Math.min(180, all.height * .24) : 5
+            x: edge === "left" ? all.x + far : edge === "right" ? all.x + all.width - width - far : all.x + (all.width - width) / 2
+            y: edge === "top" ? all.y + far : edge === "bottom" ? all.y + all.height - height - far : all.y + (all.height - height) / 2
+            flags: Qt.BypassWindowManagerHint | Qt.FramelessWindowHint | Qt.WindowTransparentForInput
+            color: "transparent"
+            visible: modelData.hidden && !(Workspace.activeWindow && Workspace.activeWindow.fullScreen)
+            property bool asked: false
+            readonly property bool out: !modelData.hidden
+            onOutChanged: asked = false
+            Timer {
+                interval: 3000; repeat: true; running: strip.out && !strip.asked
+                onTriggered: {
+                    const p = Workspace.cursorPos, g = strip.modelData.frameGeometry;
+                    if (Workspace.windows.some(one => one.appletPopup && !one.hidden) || p.x >= g.x && p.x < g.x + g.width && p.y >= g.y && p.y < g.y + g.height) return;
+                    strip.asked = true; again.call();
+                }
+            }
+            Rectangle { anchors.fill: parent; radius: 2.5; color: "/*COLOUR*/"; border.color: "#60000000"; border.width: 1 }
+        }
+    }
+}
+"""
+
+
+def write_line(folder, colour, edge):
+    """KWin opens main.qml when the session starts; while it runs it keeps what it has read by its path, so each look also has a folder of its own."""
+    text = LINE_QML.replace("/*COLOUR*/", colour).replace("/*EDGE*/", edge)
+    ui = os.path.join(folder, "contents", "ui")
+    now = os.path.join(ui, hashlib.sha256(text.encode()).hexdigest()[:8])
+    drop_script(folder)
+    os.makedirs(now)
+    for place in (ui, now):
+        with open(os.path.join(place, "main.qml"), "w", encoding="utf-8") as file:
+            file.write(text)
+    with open(os.path.join(folder, "metadata.json"), "w", encoding="utf-8") as file:
+        json.dump({"KPackageStructure": "KWin/Script", "KPlugin": {"Id": os.path.basename(folder), "Name": "TuxStyle: line of the hidden bar", "License": "GPL-3.0-or-later"}, "X-Plasma-API": "declarativescript", "X-Plasma-MainScript": "ui/main.qml"}, file)
+    return os.path.join(now, "main.qml")
 
 
 def write_script(folder, title, text):

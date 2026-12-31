@@ -5,6 +5,7 @@ import glob
 import hashlib
 import json
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -29,6 +30,9 @@ def _run(*words):
         return subprocess.run(words, capture_output=True, text=True, timeout=40, check=False)
     except (OSError, subprocess.SubprocessError):
         return None
+
+
+def _knows(settings, key): return settings.props.settings_schema.has_key(key)  # asking for one that is not there closes the program
 
 
 def _value(settings, key):
@@ -76,7 +80,7 @@ class Desktop:
     def moves(self, mode, before): pass
     def haze(self, mode): pass
     def restore(self, before): pass
-    def settled(self): pass
+    def settled(self, exact=False): pass
     def drawn(self): return ""
     def renew(self, config): pass
     def weather(self): return "on"  # "ours": put on the bar by us; "off": it can be put there; "missing": it is not installed
@@ -142,11 +146,25 @@ class Desktop:
 
     def back(self, before):
         self.restore(before)
-        self.settled()
+        self.settled(exact=True)
         self._sweep(os.path.join(self.data, "icons"))
 
 
 WORDS = ("tx", "tx_o", "ts", "ts_p", "ts_d", "ts_s", "tg", "tg_p", "tg_r", "te", "te_o", "te_w")  # the writing: colour, shadow, glow and edge
+
+
+def shifted(colour, tone):
+    """"r,g,b" in one of 64 tones so near that they look the same."""
+    parts = colour.split(",")
+    if len(parts) < 3 or not all(part.strip().isdigit() for part in parts[:3]):
+        return colour
+    return ",".join([*(str(int(part) & 252 | tone >> 2 * i & 3) for i, part in enumerate(parts[:3])), *parts[3:]])
+
+
+def toned(colours):
+    """The colours of the bar, with the ones of the writing in a tone not used lately: see Plasma.settled()."""
+    tone = random.randrange(64)
+    return re.sub(r"(?m)^(Foreground\w+=)(.+)$", lambda found: found[1] + shifted(found[2], tone), colours)
 
 
 class Plasma(Desktop):
@@ -244,14 +262,16 @@ class Plasma(Desktop):
             self.set("kdeglobals", "Icons", "Theme", theme)
         return self.get("kdeglobals", "Icons", "Theme") == theme
 
-    def settled(self):
+    def settled(self, exact=False):
         """An open program only paints its icons again when a colour changes; the message of the icons alone leaves the ones of
-        before. So one that is hardly used takes a step that nobody sees, and comes back: the second time is for the title bars."""
+        before. And Plasma keeps the picture of each icon by the colours it was painted with: with colours it has already seen, the old
+        picture comes back. So the ones that are hardly used go to a tone that was not used lately, at most 3 in 255 away, that nobody
+        sees. The second time is for the title bars. exact: the colours of the person stay as they are, letter by letter."""
         was = [(area, key, self.get("kdeglobals", "Colors:" + area, key)) for area, key, _plain in self.STEP]
+        tone = random.randrange(1, 64)
         for step in (1, 0):
             for (area, key, value), (_area, _key, plain) in zip(was, self.STEP):
-                parts = (value or plain).split(",")
-                self.set("kdeglobals", "Colors:" + area, key, ",".join([*parts[:2], str(int(parts[2]) ^ 1), *parts[3:]]) if step and len(parts) > 2 and parts[2].isdigit() else value)
+                self.set("kdeglobals", "Colors:" + area, key, value if exact and not step else shifted(value or plain, tone ^ step))
             self._say("/KGlobalSettings", "org.kde.KGlobalSettings", "notifyChange", GLib.Variant("(ii)", (0, 0)))
             time.sleep(.5)
 
@@ -279,7 +299,7 @@ class Plasma(Desktop):
         base = os.path.join(self.styles, used) if used else None
         folder, found = os.path.join(self.styles, PREFIX + code), around(mode)
         plasma.write(folder, mode["name"], base if base and os.path.isdir(base) else None, mode["curve"], mode["menus"], mode["bar"],
-                     found["skin"], found["hem"], mode["hem_w"], found["strip"], windows.scheme(self._scheme_parts(), found["skin"], "", words(mode)[0]) if found["skin"] or mode["tx"] else "", mode["hem_o"], mode["strip_o"])
+                     found["skin"], found["hem"], mode["hem_w"], found["strip"], toned(windows.scheme(self._scheme_parts(), found["skin"], "", words(mode)[0])) if found["skin"] or mode["tx"] else "", mode["hem_o"], mode["strip_o"])
         _run("plasma-apply-desktoptheme", PREFIX + code)
         if self.get("plasmarc", "Theme", "name") == PREFIX + code:
             self._sweep(self.styles, PREFIX + code)
@@ -314,11 +334,23 @@ class Plasma(Desktop):
         """The start menu in the middle of the screen, and its size, by a small script of the window manager. how: (centred, width, height)."""
         self._script(layout.SCRIPT, "start menu", layout.MIDDLE.replace("/*HOW*/", json.dumps(how)[1:-1]) if how and any(how) else "")
 
-    def _load(self, name, path):
+    def _trace(self, colour, edge="bottom"):
+        """The line that a hidden bar leaves at the edge."""
+        folder = os.path.join(self.data, "kwin", "scripts", layout.LINE)
+        if colour:
+            path = layout.write_line(folder, colour, edge if edge in ("top", "left", "right") else "bottom")
+            self.set("kwinrc", "Plugins", layout.LINE + "Enabled", "true")
+            self._load(layout.LINE, path, "loadDeclarativeScript")
+        elif os.path.isdir(folder):
+            self.set("kwinrc", "Plugins", layout.LINE + "Enabled", None)
+            self._load(layout.LINE, None)
+            layout.drop_script(folder)
+
+    def _load(self, name, path, how="loadScript"):
         where = ("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting")
         self._bus(*where, "unloadScript", GLib.Variant("(s)", (name,)))
         if path:
-            self._bus(*where, "loadScript", GLib.Variant("(ss)", (path, name)))
+            self._bus(*where, how, GLib.Variant("(ss)", (path, name)))
             self._bus(*where, "start")
 
     def _script(self, name, title, text):
@@ -567,7 +599,8 @@ class Plasma(Desktop):
         if not before or before.get("desktop") != self.name or before.get("drawn") == self.drawn():
             return
         if os.path.isdir(self._helper()):
-            sizes.write(self._helper())  # Plasma reads it the next time it starts
+            if sizes.write(self._helper()):
+                self._reload()
         mode = clean(before.get("mode") or config["mode"])  # until 0.5.0 the mode in use was not noted
         if self.get("kwinrc", "Plugins", overlays.AIR + "Enabled") or self._ours() or mode["frame"] and "frame" in before.get("applied", ()):
             self.frames(mode, hashlib.sha256((__version__ + json.dumps(mode, sort_keys=True) + str(self.light())).encode()).hexdigest()[:8])
@@ -665,13 +698,43 @@ class Plasma(Desktop):
             self._glass(None)
         self._sweep(os.path.join(self.data, "aurorae", "themes"))
 
+    def _reload(self):
+        """Plasma reads a widget only when it starts: the bar starts again, by itself, in a few seconds. The programs stay open."""
+        service = "plasma-plasmashell.service"
+        found = _run("systemctl", "--user", "is-active", service)
+        if not found or found.stdout.strip() != "active":
+            return
+        _run("systemctl", "--user", "restart", service)
+        for _again in range(40):
+            time.sleep(.25)
+            if self._plasma("print(panels().length)").strip() not in ("", "0"):
+                break
+
     def _helper(self): return os.path.join(self.data, "plasma", "plasmoids", sizes.NAME)
+
+    def _come_out(self, edge):
+        """How the bar hides, when it is about to change its side: "" when it stays."""
+        was = self._plasma(layout.ask(layout.OUT, {"edge": edge})).strip()
+        if was not in ("", "none"):
+            time.sleep(.8)
+        return was
+
+    def _hide(self, how, moved):
+        if how:
+            if moved and how != "none":
+                time.sleep(.8)
+            self._plasma(layout.ask(layout.HIDE, {"hide": how}))
 
     def arrange(self, mode):
         size = mode["size"]
-        if any(mode[key] is not None for key in ("launch", "tray", "apps", "cols", "rows")) or mode["align"] == "center":
-            sizes.write(self._helper())
-        edge = self._plasma(layout.ask(layout.CHANGE, {**{key: mode[key] for key in (*layout.KEYS, *layout.SIZES)}, "wide": mode["menu_w"], "high": mode["menu_h"], "apart": any(mode[key] not in ("", None) for key in ("curve", "menus", "hem", "hem_w")), "desk": layout.desk_size(size) if size else None}))
+        if any(mode[key] is not None for key in ("launch", "apps", "gap", "cols", "rows")) or mode["peek"] or mode["align"] == "center":
+            there = os.path.isdir(self._helper())
+            if sizes.write(self._helper()) and there:
+                self._reload()
+        was = self._come_out(mode["edge"])
+        edge = self._plasma(layout.ask(layout.CHANGE, {**{key: mode[key] for key in (*layout.KEYS, *layout.SIZES)}, "float": mode["float"], "wide": mode["menu_w"], "high": mode["menu_h"], "apart": any(mode[key] not in ("", None) for key in ("curve", "menus", "hem", "hem_w")), "desk": layout.desk_size(size) if size else None}))
+        self._hide(layout.HIDING.get(mode["hide"], was), was)
+        self._trace(main(mode) if mode["hide"] in ("on", "windows") else "", mode["edge"] or edge.strip())
         mode = {**mode, **layout.menu(mode)}
         if mode["start"] or mode["menu_w"] or mode["menu_h"]:
             self._middle((mode["start"] == "center" and (mode["edge"] or edge.strip()) in ("top", "bottom"), *((0, 0) if mode["start"] == "end" else (mode["menu_w"] or 0, mode["menu_h"] or 0))))  # beside a bar on the side, the menu stays with its button
@@ -682,17 +745,22 @@ class Plasma(Desktop):
         now, had = self.read(), before.get("scheme")
         if before.get("layout") and before["layout"] != now["layout"]:
             try:
-                had_ = {**json.loads(before["layout"]), "sky": bool(self.coming and self.coming["weather"])}
+                had_ = {**json.loads(before["layout"]), "sky": bool(self.coming and self.coming["weather"]), "hid": bool((before.get("mode") or {}).get("hide"))}
+                was = self._come_out((had_.get("bar") or {}).get("edge"))
                 if self._plasma(layout.ask(layout.BACK, had_)).strip() == "again":
                     time.sleep(.5)
                     self._plasma(layout.ask(layout.BACK, {**had_, "last": True}))
                     sizes.drop(self._helper())
+                if was and (had_["bar"].get("hiding") or "none") != "none":
+                    self._hide("none", was)
+                    self._hide(had_["bar"]["hiding"], was)
             except ValueError:
                 pass
         self._dress_back(before, now)
         if self.get("kwinrc", "Plugins", effects.NAME + "Enabled") or before.get("effects", now["effects"]) != now["effects"]:
             self._no_moves()
             self._put_effects(before.get("effects", now["effects"]), now["effects"])
+        self._trace("")
         if now["middle"] and not before.get("middle"):
             self._middle(None)
         if before.get("haze", now["haze"]) != now["haze"]:
@@ -859,7 +927,7 @@ class Gnome(Settings):
             self.can += ("bar", "strip", "strip_o")
         self._dock = self._find_dock()
         if self._dock:
-            self.can += ("edge", "thick", "align", "start")
+            self.can += ("edge", "thick", "align", "start", "hide")
 
     def _find_dock(self):
         """Dash to Dock, or the one of Ubuntu, that is the same: GNOME has no bar with the programs of its own."""
@@ -877,12 +945,13 @@ class Gnome(Settings):
         super().arrange(mode)
         if self._dock:
             for key, value in (("dock-position", mode["edge"].upper() and GLib.Variant("s", mode["edge"].upper())), ("dash-max-icon-size", mode["thick"] and GLib.Variant("i", max(16, mode["thick"] - 8))),
+                               *((key, mode["hide"] and GLib.Variant("b", on)) for key, on in (("dock-fixed", mode["hide"] == "no"), ("autohide", True), ("intellihide", mode["hide"] == "windows"))),
                                ("always-center-icons", mode["align"] and GLib.Variant("b", mode["align"] == "center")), ("show-apps-at-top", mode["start"] and GLib.Variant("b", True))):
                 if value:
                     self._dock.set_value(key, value)
             Gio.Settings.sync()
 
-    DOCK = ("dock-position", "dash-max-icon-size", "always-center-icons", "show-apps-at-top")
+    DOCK = ("dock-position", "dash-max-icon-size", "always-center-icons", "show-apps-at-top", "dock-fixed", "autohide", "intellihide")
 
     def read(self):
         return {**super().read(), **({"dock": {key: self._dock.get_user_value(key) and self._dock.get_user_value(key).print_(True) for key in self.DOCK}} if self._dock else {}), **({"shell": _value(self._theme, "name"), "extensions": self._shell.get_strv("enabled-extensions")} if "bar" in self.can else {})}
@@ -920,7 +989,7 @@ class Gnome(Settings):
 class Cinnamon(Settings):
     own = ("paper",)
     files, sizes = "org.nemo.icon-view", ("smaller", "small", "standard", "large", "larger")
-    PANELS = ("panels-enabled", "panels-height", "enabled-applets")
+    PANELS = ("panels-enabled", "panels-height", "enabled-applets", "panels-autohide")
 
     def __init__(self):
         super().__init__("Cinnamon", "org.cinnamon.desktop.interface")
@@ -930,7 +999,7 @@ class Cinnamon(Settings):
             self.can += ("bar",)
         self._panels, keys = self._open("org.cinnamon")
         if set(self.PANELS) <= keys:
-            self.can += ("edge", "thick", "align", "start", "align_end")
+            self.can += ("edge", "thick", "align", "start", "align_end", "hide")
         else:
             self._panels = None
 
@@ -951,6 +1020,9 @@ class Cinnamon(Settings):
         if mode["thick"]:
             others = [row for row in self._panels.get_strv("panels-height") if row.split(":")[0] != main]
             self._panels.set_strv("panels-height", [*others, f"{main}:{mode['thick']}"])
+        if mode["hide"]:
+            others = [row for row in self._panels.get_strv("panels-autohide") if row.split(":")[0] != main]
+            self._panels.set_strv("panels-autohide", [*others, f"{main}:" + {"no": "false", "on": "true", "windows": "intel"}[mode["hide"]]])
         if mode["align"] or mode["start"]:
             self._panels.set_strv("enabled-applets", layout.cinnamon(applets, mode["align"], mode["start"]))
         Gio.Settings.sync()
@@ -1001,7 +1073,7 @@ class Mate(Settings):
         super().__init__("MATE", "org.mate.interface")
         self._general, keys = self._open("org.mate.panel")
         if self._general and "toplevel-id-list" in keys:
-            self.can += ("bar", "edge", "thick")
+            self.can += ("bar", "edge", "thick", "hide")
 
     def _tops(self):
         """[(the panel, its settings)], the one with the list of windows first."""
@@ -1024,6 +1096,9 @@ class Mate(Settings):
             tops[0][1].set_string("orientation", mode["edge"])
         for _one, top in tops if mode["thick"] else ():
             top.set_int("size", mode["thick"])
+        for _one, top in tops[:1] if mode["hide"] else ():
+            if _knows(top, "auto-hide"):
+                top.set_boolean("auto-hide", mode["hide"] != "no")
         Gio.Settings.sync()
 
     def _bars(self):
@@ -1034,7 +1109,7 @@ class Mate(Settings):
 
     def read(self):
         return {**super().read(), "bars": {one: [_value(bar, "type"), _value(bar, "color")] for one, bar in self._bars()},
-                "tops": {one: [_value(top, "orientation"), top.get_int("size") if top.get_user_value("size") else None] for one, top in self._tops()}}
+                "tops": {one: [_value(top, "orientation"), top.get_int("size") if top.get_user_value("size") else None, top.get_boolean("auto-hide") if _knows(top, "auto-hide") and top.get_user_value("auto-hide") else None] for one, top in self._tops()}}
 
     def shape(self, mode, code):
         for _one, bar in self._bars() if mode["bar"] is not None else ():
@@ -1050,7 +1125,9 @@ class Mate(Settings):
                 _choose(bar, "color", before["bars"][one][1])
         for one, top in self._tops():
             if one in before.get("tops", {}):
-                edge, size = before["tops"][one]
+                edge, size, *hidden = before["tops"][one]
+                if hidden and _knows(top, "auto-hide"):
+                    top.reset("auto-hide") if hidden[0] is None else top.set_boolean("auto-hide", hidden[0])
                 _choose(top, "orientation", edge)
                 top.reset("size") if size is None else top.set_int("size", size)
         Gio.Settings.sync()
@@ -1064,7 +1141,7 @@ class Budgie(Settings):
         self.can += ("bar",)
         self._general, keys = self._open("com.solus-project.budgie-panel")
         if self._general and "panels" in keys:
-            self.can += ("edge", "thick", "align", "start", "align_end")
+            self.can += ("edge", "thick", "align", "start", "align_end", "hide")
 
     def _pieces(self):
         """(the settings of the panel with the list of windows, {applet: its settings})."""
@@ -1084,6 +1161,8 @@ class Budgie(Settings):
             panel.set_string("location", mode["edge"])
         if mode["thick"]:
             panel.set_int("size", mode["thick"])
+        if mode["hide"] and _knows(panel, "autohide"):
+            panel.set_string("autohide", {"no": "none", "on": "automatic", "windows": "intelligent"}[mode["hide"]])
         if mode["align"] or mode["start"]:
             tasks = next(a for a in applets.values() if "Task List" in a.get_string("name"))
             menu = next((a for a in applets.values() if "Menu" in a.get_string("name")), None)
@@ -1110,7 +1189,7 @@ class Budgie(Settings):
 
     def _places(self):
         panel, applets = self._pieces()
-        return {"panel": [_value(panel, "location"), panel.get_int("size")], "applets": {name: [a.get_string("alignment"), a.get_int("position")] for name, a in applets.items()}} if panel else {}
+        return {"panel": [_value(panel, "location"), panel.get_int("size"), *([_value(panel, "autohide")] if _knows(panel, "autohide") else [])], "applets": {name: [a.get_string("alignment"), a.get_int("position")] for name, a in applets.items()}} if panel else {}
 
     def read(self): return {**super().read(), "places": self._places()}
 
@@ -1121,6 +1200,8 @@ class Budgie(Settings):
             panel, applets = self._pieces()
             _choose(panel, "location", was["panel"][0])
             panel.set_int("size", was["panel"][1])
+            if len(was["panel"]) > 2:
+                _choose(panel, "autohide", was["panel"][2])
             for name, (side, position) in was["applets"].items():
                 if name in applets:
                     applets[name].set_string("alignment", side)
@@ -1129,7 +1210,7 @@ class Budgie(Settings):
 
 
 class Xfce(Gtk):
-    name, can = "Xfce", ("icons", "accent", "scheme", "curve", "bar", "menus", "skin", "hem", "hem_w", "paper", *(key for key in layout.KEYS if key != "weather"), "align_end")
+    name, can = "Xfce", ("icons", "accent", "scheme", "curve", "bar", "menus", "skin", "hem", "hem_w", "paper", *(key for key in layout.KEYS if key not in ("weather", "float")), "align_end")
     EDGES = {"top": ("6", "9", "0"), "bottom": ("8", "10", "0"), "left": ("6", "7", "2"), "right": ("2", "3", "2")}  # where Xfce snaps a long bar and a short one, and its mode
     ZOOM = tuple(f"THUNAR_ZOOM_LEVEL_{n}_PERCENT" for n in (50, 75, 100, 150, 200))
 
@@ -1149,7 +1230,7 @@ class Xfce(Gtk):
 
     def read(self):
         return {"icons": self._get("xsettings", "/Net/IconThemeName"), "theme": self._get("xsettings", "/Net/ThemeName"),
-                "places": {key: self._get("xfce4-panel", key) for bar in self._bars() for key in (bar + "/position", bar + "/mode", bar + "/size", bar + "/icon-size")},
+                "places": {key: self._get("xfce4-panel", key) for bar in self._bars() for key in (bar + "/position", bar + "/mode", bar + "/size", bar + "/icon-size", bar + "/autohide-behavior")},
                 "row": self._row(), "zoom": self._get("thunar", "/last-icon-view-zoom-level"), "desk": self._get("xfce4-desktop", "/desktop-icons/icon-size"),
                 "bars": {bar: [self._get("xfce4-panel", bar + "/background-style"), re.findall(r"^[\d.,]+$", self._get("xfce4-panel", bar + "/background-rgba") or "", re.M)] for bar in self._bars()}}
 
@@ -1203,6 +1284,8 @@ class Xfce(Gtk):
         if bar and mode["thick"]:
             self._write("xfce4-panel", bar + "/size", "uint", mode["thick"])
             self._write("xfce4-panel", bar + "/icon-size", "uint", 0)
+        if bar and mode["hide"]:
+            self._write("xfce4-panel", bar + "/autohide-behavior", "uint", {"no": 0, "windows": 1, "on": 2}[mode["hide"]])
         if bar and (mode["align"] or mode["start"]):
             self._centre(bar, row, mode["align"], mode["start"])
             _run("xfce4-panel", "-r")
@@ -1284,7 +1367,7 @@ class Files(Gtk):
         if name == "LXQt":
             self._files.append((os.path.join(config, "lxqt", "lxqt.conf"), "General", "icon_theme"))
             self._panel, self._look = os.path.join(config, "lxqt", "panel.conf"), os.path.join(config, "lxqt", "lxqt.conf")
-            self.can = ("icons", "accent", "curve", "menus", "skin", "hem", "hem_w", "paper", "bar", "scheme", "edge", "thick", "size")
+            self.can = ("icons", "accent", "curve", "menus", "skin", "hem", "hem_w", "paper", "bar", "scheme", "edge", "thick", "size", "hide")
             self._view = os.path.join(config, "pcmanfm-qt", "lxqt", "settings.conf")
         self._cosmic = os.path.join(config, "cosmic", "com.system76.CosmicTk", "v1", "icon_theme") if name == "COSMIC" else None
 
@@ -1381,7 +1464,7 @@ class Files(Gtk):
             self._panels(lambda text: self._bar(text, **{"opacity": mode["bar"], "background-color": self.ground(mode) or ("#fafbfc" if self.light() else "#0a0a0a")}))
 
     def arrange(self, mode):
-        lines = {**({"position": mode["edge"].capitalize()} if mode["edge"] else {}), **({"panelSize": mode["thick"], "iconSize": max(16, round(mode["thick"] * .7))} if mode["thick"] else {})}
+        lines = {**({"position": mode["edge"].capitalize()} if mode["edge"] else {}), **({"panelSize": mode["thick"], "iconSize": max(16, round(mode["thick"] * .7))} if mode["thick"] else {}), **({"hidable": str(mode["hide"] != "no").lower(), "visible-margin": "true"} if mode["hide"] else {})}
         if lines:
             self._panels(lambda text: self._bar(text, **lines))
         if mode["size"]:
