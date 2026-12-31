@@ -166,8 +166,17 @@ PlasmoidItem {
             const pen = getContext("2d");
             pen.clearRect(0, 0, 64, 64); pen.drawImage(now.picture.url, -now.x, -now.y, now.wide, now.high);
             const data = pen.getImageData(0, 0, 64, 64).data;
-            let left = 64, top = 64, right = -1, bottom = -1;
-            for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) if (data[(y * 64 + x) * 4 + 3] > 60) { left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y); }
+            const under = root.ground ? Qt.color(root.ground) : Kirigami.Theme.backgroundColor, ground = [under.r * 255, under.g * 255, under.b * 255];
+            let left, top, right, bottom;
+            for (const plain of [false, true]) {  // a dark plate on a dark bar is not seen; when nothing else is there, all of it counts
+                left = 64; top = 64; right = -1; bottom = -1;
+                for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+                    const at = (y * 64 + x) * 4;
+                    if (data[at + 3] <= 60 || !plain && Math.max(...ground.map((one, i) => Math.abs(one - data[at + i]))) < 48) continue;
+                    left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
+                }
+                if (right - left > 12 || bottom - top > 12) break;
+            }
             unloadImage(now.picture.url);
             const known = root.shares.get(now.icon);
             if (known) { if (right >= left) known.part = Math.max(right - left + 1, bottom - top + 1) / 64; else if (known.tries++ < 3) root.queue.push(now.icon); }  // not drawn yet: later
@@ -175,7 +184,8 @@ PlasmoidItem {
             if (root.queue.length) Qt.callLater(root.measure); else root.all();
         }
     }
-    readonly property string inks: "" + Kirigami.Theme.textColor + Kirigami.Theme.highlightColor + Kirigami.Theme.backgroundColor  // they change with the mode, and the icons with them
+    readonly property string ground: Plasmoid.configuration.ground  // the colour the mode gave to the bar
+    readonly property string inks: ground + Kirigami.Theme.textColor + Kirigami.Theme.highlightColor + Kirigami.Theme.backgroundColor  // they change with the mode, and the icons with them
     onInksChanged: again.restart()
     Timer { id: again; interval: 1200; onTriggered: { root.queue = []; root.asking = null; for (const known of root.shares.values()) known.name = ""; root.all(); } }
     function inLayout(item) { const up = item.parent; return up?.layoutDirection !== undefined && up.padding === undefined; }
@@ -224,7 +234,11 @@ PlasmoidItem {
             const size = root.size * much(icon);
             if (icon.anchors.fill) { keep(icon, "anchors.leftMargin", (icon.anchors.fill.width - size) / 2); keep(icon, "anchors.rightMargin", (icon.anchors.fill.width - size) / 2); keep(icon, "anchors.topMargin", (icon.anchors.fill.height - size) / 2); keep(icon, "anchors.bottomMargin", (icon.anchors.fill.height - size) / 2); }
             else if (inLayout(icon)) laid(icon, size);
-            else { keep(icon, "width", size); keep(icon, "height", size); }
+            else {
+                keep(icon, "width", size); keep(icon, "height", size);
+                const up = icon.parent, mid = icon.anchors;  // one that filled its place without being tied to it would stay in the corner
+                if (up && !mid.centerIn && (held.get(icon)?.x || Math.abs(icon.x) < 1 && Math.abs(icon.y) < 1)) { keep(icon, "x", (up.width - size) / 2); keep(icon, "y", (up.height - size) / 2); }
+            }
         }
         for (const [box, icons] of others) for (const icon of icons) { put(icon, "roundToIconSize", false); if (inLayout(icon)) laid(icon); }
         if (tasks.iconsOnly) { let n = 0; each(tasks, one => { if (one.inPopup === false && one.smartLauncherItem !== undefined) { if (one.visible) n++; return false; } }); for (const key of ["minimum", "preferred", "maximum"]) keep(boxOf(tasks), "Layout." + key + (up ? "Height" : "Width"), Math.ceil(n * cell)); }
@@ -272,7 +286,7 @@ PlasmoidItem {
 }
 """
 CONFIG = """<?xml version="1.0" encoding="UTF-8"?>
-<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"><kcfgfile name=""/><group name="General"><entry name="launch" type="Int"><default>0</default></entry><entry name="apps" type="Int"><default>0</default></entry><entry name="wide" type="Int"><default>0</default></entry><entry name="high" type="Int"><default>0</default></entry><entry name="cols" type="Int"><default>0</default></entry><entry name="rows" type="Int"><default>0</default></entry><entry name="peek" type="String"><default></default></entry><entry name="gap" type="Int"><default>-1</default></entry></group></kcfg>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"><kcfgfile name=""/><group name="General"><entry name="launch" type="Int"><default>0</default></entry><entry name="apps" type="Int"><default>0</default></entry><entry name="wide" type="Int"><default>0</default></entry><entry name="high" type="Int"><default>0</default></entry><entry name="cols" type="Int"><default>0</default></entry><entry name="rows" type="Int"><default>0</default></entry><entry name="ground" type="String"><default></default></entry><entry name="peek" type="String"><default></default></entry><entry name="gap" type="Int"><default>-1</default></entry></group></kcfg>
 """
 
 

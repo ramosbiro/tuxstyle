@@ -629,6 +629,7 @@ class Plasma(Desktop):
 
     def _stay(self, mode):
         edge = self._plasma(layout.ask(layout.CHANGE, {**dict.fromkeys(layout.KEYS, ""), **dict.fromkeys(layout.SIZES), "thick": None, "size": None, "desk": None, "ours": "", "wide": None, "high": None, "apart": False})).strip()
+        self._plasma(layout.ask(layout.GROUND, {"ground": around(mode)["skin"] or ""}))
         self._trace(main(mode) if mode["hide"] in ("on", "windows") else "", edge)
 
     def _shaders(self): return os.path.join(self.data, "kwin", "shaders")
@@ -757,7 +758,7 @@ class Plasma(Desktop):
             if sizes.write(self._helper()) and there:
                 self._reload()
         was = self._come_out(mode["edge"])
-        edge = self._plasma(layout.ask(layout.CHANGE, {**{key: mode[key] for key in (*layout.KEYS, *layout.SIZES)}, "ours": forecast.NAME if os.path.isdir(self._forecast()) else "", "float": mode["float"], "wide": mode["menu_w"], "high": mode["menu_h"], "apart": any(mode[key] not in ("", None) for key in ("curve", "menus", "hem", "hem_w")), "desk": layout.desk_size(size) if size else None}))
+        edge = self._plasma(layout.ask(layout.CHANGE, {**{key: mode[key] for key in (*layout.KEYS, *layout.SIZES)}, "ground": around(mode)["skin"] or "", "ours": forecast.NAME if os.path.isdir(self._forecast()) else "", "float": mode["float"], "wide": mode["menu_w"], "high": mode["menu_h"], "apart": any(mode[key] not in ("", None) for key in ("curve", "menus", "hem", "hem_w")), "desk": layout.desk_size(size) if size else None}))
         self._hide(layout.HIDING.get(mode["hide"], was), was)
         self._trace(main(mode) if mode["hide"] in ("on", "windows") else "", mode["edge"] or edge.strip())
         mode = {**mode, **layout.menu(mode)}

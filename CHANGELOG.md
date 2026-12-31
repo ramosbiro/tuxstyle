@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1 (2026-12-31)
+
+- An icon with a dark plate, on a dark bar, has the size of the others too: what blends with the bar does not count, on KDE Plasma.
+
 ## 0.9.0 (2026-12-31)
 
 - A weather forecast of our own, for KDE Plasma systems that come without one: one press installs it, without a password. It begins with the city of the clock of the system, another one can be searched in it, and it shows now and the next five days. The forecast is from Open-Meteo, without an account.

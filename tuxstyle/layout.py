@@ -73,6 +73,7 @@ if (bar && M.weather) {
 if (bar && (M.launch !== null || M.apps !== null || M.gap !== null || M.peek || M.cols !== null || M.rows !== null || M.align === "center")) {  // the sizes that Plasma has no setting for
   const helper = bar.widgets().find(isHelper) || bar.addWidget("io.github.ramosbiro.tuxstyle.sizes");
   if (helper) { for (const key of ["launch", "apps", "cols", "rows"]) put(helper, key, M[key] || 0); put(helper, "gap", M.gap === null ? -1 : M.gap); put(helper, "peek", M.peek || ""); }
+  if (helper) put(helper, "ground", M.ground || "");
   if (helper) for (const [key, value] of [["wide", M.cols && M.wide], ["high", M.rows && M.high]]) put(helper, key, value || 0);
   if (M.cols !== null || M.rows !== null) bar.widgets().filter(isStart).forEach(w => { put(w, "applicationsDisplay", 0); put(w, "favoritesDisplay", 0); });  // a grid, not a list
   if (M.launch !== null) bar.widgets().filter(isStart).forEach(w => put(w, "compactMode", false));
@@ -88,6 +89,9 @@ if (bar && M.edge && bar.location !== M.edge) { const was = bar.hiding; if (was 
 """
 HIDE = HELP + """
 if (bar && M.hide && bar.hiding !== M.hide) bar.hiding = M.hide;
+"""
+GROUND = HELP + """
+panels().forEach(p => p.widgets().filter(isHelper).forEach(w => put(w, "ground", M.ground)));
 """
 BACK = HELP + """
 const mine = panels().some(p => p.widgets().some(isHelper));
