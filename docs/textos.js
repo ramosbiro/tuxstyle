@@ -1,5 +1,6 @@
 // The texts of the page in the other languages, in the order of EN. English and Portuguese are in the page itself; the menu is /idiomas/pagina.js
 const EN = [
+"TuxStyle: change the whole look of your Linux desktop",
 "Effects",
 "Try it",
 "Install",
@@ -61,6 +62,7 @@ const EN = [
 "I want to support"]
 const T = {
 es: [
+"TuxStyle: cambia todo el aspecto de tu escritorio Linux",
 "Efectos",
 "Probar",
 "Instalar",
@@ -121,6 +123,7 @@ es: [
 "Si alguno te facilitó el día, tu apoyo ayuda a mantenerlos todos.",
 "Quiero apoyar"],
 fr: [
+"TuxStyle : changez toute l’apparence de votre bureau Linux",
 "Effets",
 "Essayer",
 "Installer",
@@ -181,6 +184,7 @@ fr: [
 "Si l’un d’eux a simplifié votre journée, votre soutien aide à tous les maintenir.",
 "Je veux soutenir"],
 de: [
+"TuxStyle: das ganze Aussehen Ihres Linux-Desktops ändern",
 "Effekte",
 "Ausprobieren",
 "Installieren",
@@ -241,6 +245,7 @@ de: [
 "Wenn eines davon Ihren Tag erleichtert hat, hilft Ihre Unterstützung, alle zu erhalten.",
 "Ich möchte unterstützen"],
 it: [
+"TuxStyle: cambia tutto l’aspetto del tuo desktop Linux",
 "Effetti",
 "Prova",
 "Installa",
@@ -301,6 +306,7 @@ it: [
 "Se uno di questi ti ha semplificato la giornata, il tuo sostegno aiuta a mantenerli tutti.",
 "Voglio sostenere"],
 nl: [
+"TuxStyle: verander het hele uiterlijk van je Linux-desktop",
 "Effecten",
 "Probeer het",
 "Installeren",
@@ -361,6 +367,7 @@ nl: [
 "Heeft een ervan je dag makkelijker gemaakt? Dan helpt jouw steun ze allemaal te onderhouden.",
 "Ik wil steunen"],
 pl: [
+"TuxStyle: zmień cały wygląd pulpitu Linux",
 "Efekty",
 "Wypróbuj",
 "Zainstaluj",
@@ -421,6 +428,7 @@ pl: [
 "Jeśli któryś z nich ułatwił Ci dzień, Twoje wsparcie pomaga utrzymać wszystkie.",
 "Chcę wesprzeć"],
 tr: [
+"TuxStyle: Linux masaüstünüzün tüm görünümünü değiştirin",
 "Efektler",
 "Dene",
 "Kur",
@@ -481,6 +489,7 @@ tr: [
 "Biri gününüzü kolaylaştırdıysa desteğiniz hepsinin sürmesine yardım eder.",
 "Desteklemek istiyorum"],
 id: [
+"TuxStyle: ubah seluruh tampilan desktop Linux Anda",
 "Efek",
 "Coba",
 "Pasang",
@@ -541,6 +550,7 @@ id: [
 "Jika salah satunya memudahkan hari Anda, dukungan Anda membantu merawat semuanya.",
 "Saya ingin mendukung"],
 vi: [
+"TuxStyle: thay đổi toàn bộ giao diện máy tính Linux",
 "Hiệu ứng",
 "Dùng thử",
 "Cài đặt",
@@ -601,6 +611,7 @@ vi: [
 "Nếu một chương trình đã giúp ngày của bạn dễ dàng hơn, sự ủng hộ của bạn giúp duy trì tất cả.",
 "Tôi muốn ủng hộ"],
 ru: [
+"TuxStyle: измените весь вид рабочего стола Linux",
 "Эффекты",
 "Попробовать",
 "Установить",
@@ -661,6 +672,7 @@ ru: [
 "Если одна из них облегчила ваш день, ваша поддержка помогает сохранить их все.",
 "Хочу поддержать"],
 uk: [
+"TuxStyle: змініть увесь вигляд робочого столу Linux",
 "Ефекти",
 "Спробувати",
 "Встановити",
@@ -721,6 +733,7 @@ uk: [
 "Якщо одна з них полегшила ваш день, ваша підтримка допомагає зберегти їх усі.",
 "Хочу підтримати"],
 ar: [
+"TuxStyle: غيّر مظهر سطح مكتب Linux بالكامل",
 "التأثيرات",
 "جرّبه",
 "تثبيت",
@@ -781,6 +794,7 @@ ar: [
 "إذا سهّل أحدها يومك، فدعمك يساعد على استمرارها جميعًا.",
 "أريد أن أدعم"],
 hi: [
+"TuxStyle: अपने Linux डेस्कटॉप का पूरा रूप बदलें",
 "प्रभाव",
 "आज़माएँ",
 "इंस्टॉल करें",
@@ -841,6 +855,7 @@ hi: [
 "अगर इनमें से किसी ने आपका दिन आसान किया, तो आपका सहयोग सभी को बनाए रखने में मदद करता है।",
 "सहयोग दें"],
 zh: [
+"TuxStyle：改变 Linux 桌面的整个外观",
 "特效",
 "试用",
 "安装",
@@ -901,6 +916,7 @@ zh: [
 "如果其中一个让你的一天更轻松，你的支持有助于维护所有程序。",
 "我要支持"],
 ja: [
+"TuxStyle：Linux デスクトップの見た目をまるごと変える",
 "効果",
 "試す",
 "インストール",
@@ -961,6 +977,7 @@ ja: [
 "どれかが一日を楽にしたなら、あなたの応援がすべての維持につながります。",
 "応援する"],
 ko: [
+"TuxStyle: Linux 데스크톱의 모습을 통째로 바꾸기",
 "효과",
 "써 보기",
 "설치",
