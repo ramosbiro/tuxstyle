@@ -33,6 +33,17 @@ WEATHER = HELP + """
 const sky = bar && bar.widgets().filter(isWeather) || [];
 print(sky.length ? sky.every(w => get(w, "tuxstyle") === "true") ? "ours" : "on" : bar && knownWidgetTypes.includes(SKY) ? "off" : "missing");
 """
+# The bar writes the order of its widgets again once it has put them all in place, without what is not there: so a number of nobody,
+# left in it, tells when it is ready. A widget that changes before that leaves the bar empty.
+WAIT = """
+panels().forEach(p => { p.currentConfigGroup = ["General"]; const order = String(p.readConfig("AppletOrder") || ""); if (order) { p.writeConfig("AppletOrder", order + ";999999999"); } });
+"""
+READY = """
+print(panels().length && panels().every(p => { p.currentConfigGroup = ["General"]; return !/999999999/.test(String(p.readConfig("AppletOrder"))); }) ? "yes" : "no");
+"""
+WHOLE = """
+print(panels().every(p => p.widgets().every(w => w.index >= 0)) ? "yes" : "no");
+"""
 CHANGE = HELP + """
 if (bar && (M.edge || M.thick !== null || M.apps !== null)) {
   const thick = M.thick === null ? Math.max(bar.height, (M.apps || 0) + 8) : M.thick;  // icons that do not fit make the bar larger

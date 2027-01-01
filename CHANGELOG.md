@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.1 (2027-01-01)
+
+- Fixed: turning on the start menu of TuxStyle could leave the bar empty. The bar does not start again for it any more, and when an update needs that, TuxStyle waits until every widget is in its place. If the bar is still empty, sign out and in, or run `systemctl --user restart plasma-plasmashell`.
+
 ## 0.12.0 (2027-01-01)
 
 - **A start menu of our own, on KDE Plasma.** Turn it on in Menus, Start menu: it takes the place of the one of Plasma, keeps its icon and its favorites, and one button gives the old one back, as it was.

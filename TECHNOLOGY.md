@@ -50,7 +50,7 @@ The page and the program exchange small JSON messages. The page never touches th
 
 ## Numbers
 
-Counted in this repository, version 0.12.0.
+Counted in this repository, version 0.12.1.
 
 | What | Count |
 |---|---|

@@ -770,7 +770,8 @@ class Plasma(Desktop):
     def start(self, on=None, was=None, change=None, mode=None):
         """Our own start menu: what it shows now. on: it takes the place of the one of Plasma, or gives it back; told: what left."""
         told = None
-        if on and start.write(self._start()):
+        known = os.path.isdir(self._start())
+        if on and start.write(self._start()) and known:  # a new one is found at once; only another version needs the bar to start again
             self._reload()
         if on is not None:
             dressed = self._started(mode) if on and mode else {}
@@ -778,6 +779,9 @@ class Plasma(Desktop):
                 told = json.loads(self._plasma(layout.ask(start.SWAP, {**(was or {}), "on": on, "set": dressed})) or "null")
             except ValueError:
                 pass
+            time.sleep(.6)
+            if told and self._plasma(layout.WHOLE).strip() == "no":
+                self._reload()
         elif change:
             self._plasma(layout.ask(start.SET, change))
         try:
@@ -796,11 +800,17 @@ class Plasma(Desktop):
         found = _run("systemctl", "--user", "is-active", service)
         if not found or found.stdout.strip() != "active":
             return
+        self._plasma(layout.WAIT)
         _run("systemctl", "--user", "restart", service)
-        for _again in range(40):
+        self._settled()
+
+    def _settled(self):
+        """The bar answers before its widgets are in place, and one that changes then leaves it empty: wait for all of them."""
+        for _again in range(80):
             time.sleep(.25)
-            if self._plasma("print(panels().length)").strip() not in ("", "0"):
-                break
+            if self._plasma(layout.READY).strip() == "yes":
+                time.sleep(.5)
+                return
 
     def _helper(self): return os.path.join(self.data, "plasma", "plasmoids", sizes.NAME)
 
