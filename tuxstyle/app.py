@@ -51,14 +51,14 @@ class App(Gtk.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID)
         GLib.set_prgname(APP_ID)  # by which Wayland finds the icon
-        self.window, self._ready, self._busy, self._leave = None, False, False, False
+        self.window, self._ready, self._busy, self._leave, self._page = None, False, False, False, ""
 
     def do_startup(self):
         Gtk.Application.do_startup(self)
         self.config = Config()
         i18n.chosen = self.config["language"]
         self.desktop = desktop.find()
-        for name, act in (("wear", self._wear), ("undress", lambda _name: self._do_back(None))):  # asked by the icon in the notification area
+        for name, act in (("wear", self._wear), ("undress", lambda _name: self._do_back(None)), ("page", self._turn)):  # asked by the icon in the notification area
             action = Gio.SimpleAction.new(name, GLib.VariantType.new("s"))
             action.connect("activate", lambda _a, value, act=act: act(value.unpack()))
             self.add_action(action)
@@ -69,6 +69,17 @@ class App(Gtk.Application):
         command = os.path.realpath(sys.argv[0])
         if os.path.basename(command) == "tuxstyle" and lasting(command):
             threading.Thread(target=timer, args=(self.config["updates"], command), daemon=True).start()
+
+    def at(self, page, words):
+        """Opens the window in that page, also when it is already open."""
+        self.register(None)
+        self.activate_action("page", GLib.Variant("s", page))
+        return self.run(words)
+
+    def _turn(self, page):
+        self._page = page if re.fullmatch(r"[a-z]+(/[a-z]+)?", page) else ""
+        if self._ready:
+            self.tell(page=self._page)
 
     def do_activate(self):
         if not self.window:
@@ -165,6 +176,8 @@ class App(Gtk.Application):
         self.tell(hello={"version": __version__, "texts": i18n.texts(), "language": i18n.language(), "languages": i18n.names(), "chosen": self.config["language"], "updates": self.config["updates"], "tray": tray.enabled(), "gnome": tray.needs_extension(),
                          "ready": {key: modes.clean(what) for key, what in modes.READY.items()}, "modes": self.config["modes"], "mode": self.config["mode"],
                          "desktop": self.desktop.name, "can": self.desktop.can, "changed": bool(self.config["before"]), "light": self.desktop.light(), "fonts": self._fonts(), "drawings": icons.drawings(), "glyphs": icons.glyphs(), "weather": self.desktop.weather(), "live": self.config["live"], "effects": effects.for_page(), "colors": self.config["colors"], "invite": self._invite()})
+        if self._page:
+            self.tell(page=self._page)
         threading.Thread(target=self._logos, daemon=True).start()
         self._in_back(lambda: self.desktop.renew(self.config), lambda _found: None)
         self._updating()
@@ -244,12 +257,12 @@ class App(Gtk.Application):
 
     def _do_start(self, what):
         """Our own start menu: on, off, or one of its parts. What left the bar is remembered, and comes back with its settings."""
-        on, change = what.get("on") if isinstance(what.get("on"), bool) else None, start.clean(what.get("key"), what.get("value"))
+        on, change = what.get("on") if isinstance(what.get("on"), bool) else None, dict(filter(None, (start.clean(*one) for one in (what.get("set") or {}).items())))
 
         def work():
             if on is not None:
                 return start.swap(self.config, self.desktop, on, self.config["worn"] or None)
-            return self.desktop.start(change=dict([change]) if change else None) or {"on": False, "some": False}
+            return self.desktop.start(change=change or None) or {"on": False, "some": False}
         if not self._in_back(work, lambda found: self.tell(start=found or {"on": False, "some": False})):
             GLib.timeout_add(300, lambda: self._do_start(what) and False)
 

@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import org.kde.coreaddons as KCore
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PC
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import "shelf.js" as Shelf
 import "icons.js" as Drawings
@@ -21,11 +22,18 @@ FocusScope {
     readonly property int icon: conf.launch || 40
     readonly property int cellWide: Math.max(72, icon + 40)
     readonly property int cellHigh: Math.max(76, icon + 42)
-    readonly property int sideWide: conf.side ? 176 : 0
+    // the column: as wide as the person left it, or only with the drawings
+    property int pulled: -1         // while its edge is being pulled
+    readonly property int asked: pulled >= 0 ? pulled : conf.narrow ? 0 : conf.across
+    readonly property bool slim: asked < 104
+    readonly property int sideWide: !conf.side ? 0 : slim ? 54 : Math.min(asked, width - 190)
     Layout.minimumWidth: 340; Layout.minimumHeight: 300
-    Layout.preferredWidth: conf.wide || Math.max(420, (conf.cols || 5) * cellWide + sideWide + 24)
+    Layout.preferredWidth: conf.wide || Math.max(420, (conf.cols || 5) * cellWide + (conf.side ? 200 : 24))
     Layout.preferredHeight: conf.high || Math.max(360, (conf.rows || 4) * cellHigh + 112)
     focus: true
+
+    // the distance from the bar, only where Plasma leaves one
+    Binding { target: menu.Window.window; property: "margin"; when: !!menu.Window.window && menu.Window.window.margin !== undefined; value: Plasmoid.containmentDisplayHints & PlasmaCore.Types.ContainmentPrefersFloatingApplets ? menu.conf.space : 0 }
 
     // ---- the pages
     readonly property var tabs: [["liked", "bookmarks"], ["programs", "view-app-grid-symbolic"], ["places", "compass"]].filter(one => conf[one[0]])
@@ -35,7 +43,7 @@ FocusScope {
     readonly property string shown: finding ? "find" : tabs.some(one => one[0] === page) ? page : tabs.length ? tabs[0][0] : "programs"
     onShownChanged: { kind = -1; likes.currentIndex = -1; }
     readonly property var view: group.open ? inside : shown === "find" ? results : shown === "places" ? places : shown === "liked" ? likes : grid.visible ? grid : letters
-    Connections { target: menu.start; function onExpandedChanged() { if (menu.start.expanded) { search.text = ""; menu.page = menu.conf.first; menu.kind = -1; for (const one of [likes, letters, grid, places]) { one.currentIndex = -1; one.positionViewAtBeginning(); } search.forceActiveFocus(); } else { menu.letGo(); for (const one of [group, sheet, naming, picker, jump]) one.open = false; } } }
+    Connections { target: menu.start; function onExpandedChanged() { if (menu.start.expanded) { search.text = ""; menu.page = menu.conf.first; menu.kind = -1; for (const one of [likes, letters, grid, places]) { one.currentIndex = -1; one.positionViewAtBeginning(); } keys.forceActiveFocus(); } else { menu.letGo(); for (const one of [group, sheet, naming, picker, jump, chooser]) one.open = false; } } }
 
     // ---- what is carried by the finger, or by the mouse
     property string carried: ""
@@ -100,7 +108,12 @@ FocusScope {
     // ---- the options of each one
     function options(key, from, at) {
         const id = key.slice(6), isGroup = key.startsWith("group:"), rows = [], sep = { sep: true };
-        if (isGroup) {
+        if (from === "tools") {
+            const all = foot.buttons, i = all.indexOf(key), go = by => () => start.arrange(s => { const a = s.tools.indexOf(key), b = s.tools.indexOf(all[i + by]); s.tools[a] = s.tools[b]; s.tools[b] = key; });
+            if (i > 0) rows.push({ text: t("left"), icon: "go-previous", act: go(-1) });
+            if (i < all.length - 1) rows.push({ text: t("right"), icon: "go-next", act: go(1) });
+            rows.push({ text: t("icon"), icon: "preferences-desktop-icons", act: () => pickIcon(key) }, { text: t("untool"), icon: "list-remove", act: () => start.arrange(s => { s.tools = s.tools.filter(one => one !== key); }) }, sep, { text: t("tools"), icon: "window-pin", act: () => { chooser.word = ""; chooser.open = true; } });
+        } else if (isGroup) {
             rows.push({ text: t("open"), icon: "folder-open", act: () => openGroup(id) }, { text: t("rename"), icon: "edit-rename", act: () => rename(key) }, { text: t("icon"), icon: "preferences-desktop-icons", act: () => pickIcon(key) },
                 { text: t("colour"), icon: "color-picker", more: ["", "#3daee9", "#5b8cff", "#8b5cf6", "#ec4899", "#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6"].map(c => ({ text: c ? "" : t("none"), tint: c || "none", on: start.shelf.groups[id].tint === c, act: () => start.arrange(s => { s.groups[id].tint = c; }) })) }, sep,
                 { text: t("ungroup"), icon: "object-ungroup", act: () => start.arrange(s => { const at = s.items.indexOf(key), all = s.groups[id].items.filter(one => !s.items.includes(one)); delete s.groups[id]; s.items.splice(at, 1, ...all); }) },
@@ -121,25 +134,56 @@ FocusScope {
         sheet.show(rows, at);
     }
     function system(key, all) { return all.map(one => one.type === "separator" ? { sep: true } : { text: one.actionId === "editApplication" ? t("more") : one.text || "", icon: one.icon || "", more: one.subActions?.length ? system(key, one.subActions) : undefined, act: () => start.act(key, one.actionId, one.actionArgument) }).filter(one => one.sep || one.text); }
-    function powerOptions(at) {
-        const rows = [], want = ["lock-screen", "switch-user", "logout", "suspend", "hibernate", "reboot", "shutdown"];
-        for (const id of Object.keys(start.known)) if (/gamescope|gaming-?mode|return.*gaming|modo.*(gamer|jogo)/i.test(id + " " + start.known[id].name)) rows.push({ text: start.nameOf(id), icon: start.iconOf(id), act: () => start.run(id) });
-        for (let i = 0; i < ends.count; i++) { const one = ends.objectAt(i), id = String(one.model.favoriteId); if (want.includes(id) && !one.model.disabled) rows.push({ rank: want.indexOf(id), text: String(one.model.display), icon: one.model.decoration, act: () => { start.expanded = false; start.session.trigger(one.index, "", null); } }); }
-        sheet.show(rows.sort((a, b) => (a.rank ?? -1) - (b.rank ?? -1)), at);
+    /** What the button of power may offer: leaving, and the way back to the game mode where there is one. */
+    function powers() {
+        const out = Object.keys(start.known).filter(id => /gamescope|gaming-?mode|gamemode|return.*gaming|modo.*(gamer|jogo)/i.test(id + " " + start.known[id].name)).map(id => ({ kind: "game", id }));
+        return [...out, ...start.leaving.map(one => ({ kind: one, id: "session:" + one })).filter(one => start.ends[one.id])];
     }
-    Instantiator { id: ends; model: menu.start.session; delegate: QtObject { required property var model; required property int index } }
-    /** What the menu shows, changed where it is seen. */
-    function arrangeMenu(at) {
-        const on = (key, icon) => ({ text: t("show_" + key), icon, tick: conf[key], stay: true, act: () => { if (["liked", "programs", "places"].includes(key) && conf[key] && tabs.length === 1) return; conf[key] = !conf[key]; arrangeMenu(at); } });
-        sheet.show([on("side", "sidebar-collapse-left"), on("liked", "bookmarks"), on("programs", "view-app-grid-symbolic"), on("places", "compass"), on("person", "user-identity"), on("power", "system-shutdown-symbolic"), { sep: true },
-            { text: t("first"), icon: "go-home", more: tabs.map(one => ({ text: t(one[0]), tick: conf.first === one[0], act: () => { conf.first = one[0]; } })) }], at);
+    function powerOptions(at) { const want = conf.powers.split(","); sheet.show(powers().filter(one => want.includes(one.kind)).map(one => ({ text: start.nameOf(one.id), icon: start.iconOf(one.id), act: () => start.run(one.id) })), at); }
+    /** What the menu shows, changed where it is seen: a short list, and each line says how it is now. */
+    function arrangeRows() {
+        const again = make => { sheet.above = [arrangeRows()]; sheet.rows = make(); }, tick = (key, make, text = "show_" + key, icon = "") => ({ text: t(text), icon, tick: conf[key], stay: true, act: () => { conf[key] = !conf[key]; make ? again(make) : sheet.rows = arrangeRows(); } });
+        const shape = !conf.side ? "column_off" : conf.narrow ? "column_icons" : "column_full";
+        const column = () => [["column_full", "sidebar-collapse-left"], ["column_icons", "view-list-icons"], ["column_off", "view-hidden"]].map(([one, icon]) => ({ text: t(one), icon, tick: one === (!conf.side ? "column_off" : conf.narrow ? "column_icons" : "column_full"), stay: true, act: () => { conf.side = one !== "column_off"; conf.narrow = one === "column_icons"; if (one !== "column_off" && conf.programs) page = "programs"; again(column); } }));
+        const pages = () => [["liked", "bookmarks"], ["programs", "view-app-grid-symbolic"], ["places", "compass"]].map(([key, icon]) => { const row = tick(key, pages, "show_" + key, icon), act = row.act; row.act = () => { if (!conf[key] || tabs.length > 1) act(); }; return row; });
+        const first = () => tabs.map(one => ({ text: t(one[0]), icon: one[1], tick: conf.first === one[0], stay: true, act: () => { conf.first = one[0]; again(first); } }));
+        const power = () => [tick("power", power, "show_power", "system-shutdown-symbolic"), ...(conf.power ? [{ sep: true }, ...powers().map(one => ({ text: start.nameOf(one.id), icon: start.iconOf(one.id), tick: conf.powers.split(",").includes(one.kind), stay: true, act: () => {
+            const want = conf.powers.split(","), now = want.includes(one.kind) ? want.filter(x => x !== one.kind) : [...want, one.kind];
+            if (powers().some(x => now.includes(x.kind))) conf.powers = now.join(",");
+            again(power);
+        } }))] : [])];
+        return [{ text: t("column"), icon: "sidebar-collapse-left", value: t(shape), more: column() },
+            { text: t("pages"), icon: "view-app-grid-symbolic", value: tabs.length + " / 3", more: pages() },
+            { text: t("first"), icon: "go-home", value: t(tabs.some(one => one[0] === conf.first) ? conf.first : tabs[0][0]), more: first() },
+            { text: t("tools"), icon: "window-pin", value: String(foot.buttons.length), act: () => { chooser.word = ""; chooser.open = true; } },
+            { text: t("show_power"), icon: "system-shutdown-symbolic", value: conf.power ? "" : t("column_off"), more: power() },
+            tick("person", null, "show_person", "user-identity"), { sep: true },
+            { text: t("settings"), icon: "configure", act: () => start.settings() }];
     }
+    function arrangeMenu(at) { sheet.show(arrangeRows(), at); }
     function kindIds() { if (kind <= 0) return start.order; const out = []; for (let i = 0; i < ofKind.count; i++) { const id = start.plain(ofKind.objectAt(i)?.model.favoriteId); if (start.known[id] && !out.includes(id)) out.push(id); } return out; }
-    function pickIcon(key) { picker.key = key; picker.open = true; filter.text = ""; filter.forceActiveFocus(); }
+    function pickIcon(key) { picker.key = key; picker.open = true; filter.text = ""; keys.forceActiveFocus(); }
     function setIcon(name) {
         const key = picker.key;
         start.arrange(s => { if (key.startsWith("group:")) s.groups[key.slice(6)].icon = name; else if (name || s.names[key]) s.names[key] = { name: s.names[key]?.name || "", icon: name }; });
         picker.close();
+    }
+
+    // What is typed goes to the search without a touch on its field: the field itself would bring up the keyboard of the screen each time the menu opens.
+    Item {
+        id: keys
+        focus: true
+        Keys.onPressed: event => {
+            const field = picker.open ? filter : chooser.open ? null : search;
+            menu.keyed(event);
+            if (event.accepted || !field) return;
+            event.accepted = true;
+            if (event.matches(StandardKey.Paste)) { field.forceActiveFocus(); field.paste(); }
+            else if (event.key === Qt.Key_Backspace) field.text = field.text.slice(0, -1);
+            else if (event.key >= 0x01001250 && event.key <= 0x010012ff) field.forceActiveFocus();   // an accent, that only a field knows how to put together
+            else if (!(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) && /^[^\x00-\x1f\x7f]+$/.test(event.text) && (field.text || event.text !== " ")) field.text += event.text;
+            else event.accepted = false;
+        }
     }
 
     // ---- the top
@@ -155,7 +199,7 @@ FocusScope {
         }
         PC.TextField {
             id: search
-            Layout.fillWidth: true; focus: true; placeholderText: menu.t("search"); leftPadding: 34; inputMethodHints: Qt.ImhNoPredictiveText
+            Layout.fillWidth: true; placeholderText: menu.t("search"); leftPadding: 34; inputMethodHints: Qt.ImhNoPredictiveText
             onTextChanged: { menu.start.finder.query = text; results.currentIndex = 0; }
             Kirigami.Icon { x: 9; anchors.verticalCenter: parent.verticalCenter; width: 17; height: 17; source: "search" }
             Keys.onPressed: event => menu.keyed(event)
@@ -166,7 +210,7 @@ FocusScope {
     function keyed(event) {
         const v = view, empty = search.text === "";
         event.accepted = true;
-        if (event.key === Qt.Key_Escape) { for (const one of [jump, picker, naming, sheet, group]) if (one.open) return one.close(); if (!empty) search.text = ""; else start.expanded = false; }
+        if (event.key === Qt.Key_Escape) { for (const one of [jump, picker, naming, sheet, chooser, group]) if (one.open) return one.close(); if (!empty) search.text = ""; else start.expanded = false; }
         else if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) { if (v.currentIndex < 0) v.currentIndex = 0; else if (v.moveCurrentIndexDown) event.key === Qt.Key_Down ? v.moveCurrentIndexDown() : v.moveCurrentIndexUp(); else event.key === Qt.Key_Down ? v.incrementCurrentIndex() : v.decrementCurrentIndex(); }
         else if (empty && v.moveCurrentIndexLeft && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)) { if (v.currentIndex < 0) v.currentIndex = 0; else event.key === Qt.Key_Right ? v.moveCurrentIndexRight() : v.moveCurrentIndexLeft(); }
         else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) v.currentItem?.open?.();
@@ -179,28 +223,38 @@ FocusScope {
     Item {
         id: middle
         anchors { left: parent.left; right: parent.right; top: head.bottom; bottom: foot.top; margins: 4 }
-        // the column: the groups beside the favorites, the categories beside the programs
+        // the column: the categories beside the programs
         ListView {
             id: column
-            readonly property bool on: menu.conf.side && ["liked", "programs"].includes(menu.shown)
+            readonly property bool on: menu.conf.side && menu.shown === "programs"
             visible: on; width: menu.sideWide - 8; anchors { top: parent.top; bottom: parent.bottom } clip: true; boundsBehavior: Flickable.StopAtBounds
-            model: !on ? [] : menu.shown === "liked" ? [{ name: menu.t("liked"), icon: "bookmarks", at: -1 }, ...menu.start.shelf.items.filter(one => one.startsWith("group:")).map(one => ({ group: one.slice(6) }))] : [{ name: menu.t("all"), icon: "view-app-grid-symbolic", at: -1 }, ...menu.start.kinds.map(one => ({ name: one.name, icon: one.icon, at: one.row }))]
+            model: !on ? [] : [{ name: menu.t("all"), icon: "view-app-grid-symbolic", at: -1 }, ...menu.start.kinds.map(one => ({ name: one.name, icon: one.icon, at: one.row }))]
             delegate: Mark {
                 required property var modelData
-                readonly property var mine: modelData.group ? menu.start.shelf.groups[modelData.group] : null
-                width: column.width; height: 38; word: true; size: 22; acceptedButtons: Qt.LeftButton | Qt.RightButton
-                icon: mine ? mine.icon || "folder" : modelData.icon; text: mine ? mine.name || menu.t("group") : modelData.name; on: !mine && menu.kind === modelData.at
-                onClicked: event => { if (event.button === Qt.RightButton) ask(event); else if (mine) menu.openGroup(modelData.group); else menu.kind = modelData.at; }
+                width: column.width; height: 38; word: !menu.slim; size: 22; acceptedButtons: Qt.LeftButton | Qt.RightButton
+                icon: modelData.icon; text: modelData.name; on: menu.kind === modelData.at
+                onClicked: event => { if (event.button === Qt.RightButton) ask(event); else menu.kind = modelData.at; }
                 onPressAndHold: event => ask(event)
                 function ask(event) {
                     const at = mapToItem(menu, event.x, event.y);
-                    if (mine) menu.options("group:" + modelData.group, "liked", at);
-                    else if (modelData.at > 0) { const row = modelData.at, name = modelData.name, icon = modelData.icon; menu.kind = row; sheet.show([{ text: menu.t("kind_group"), icon: "bookmark-new", act: () => Qt.callLater(() => { const ids = menu.kindIds(); menu.start.arrange(s => { const id = Shelf.group(s, name, ids); if (typeof icon === "string" && !/^applications-/.test(icon)) s.groups[id].icon = icon; }); menu.page = "liked"; }) }], at); }
+                    if (modelData.at > 0) { const row = modelData.at, name = modelData.name, icon = modelData.icon; menu.kind = row; sheet.show([{ text: menu.t("kind_group"), icon: "bookmark-new", act: () => Qt.callLater(() => { const ids = menu.kindIds(); menu.start.arrange(s => { const id = Shelf.group(s, name, ids); if (typeof icon === "string" && !/^applications-/.test(icon)) s.groups[id].icon = icon; }); menu.page = "liked"; }) }], at); }
                 }
             }
-            PC.ScrollBar.vertical: PC.ScrollBar {}
+            PC.ScrollBar.vertical: PC.ScrollBar { visible: !menu.slim && size < 1 }
         }
-        Rectangle { visible: column.on; x: menu.sideWide - 4; width: 1; anchors { top: parent.top; bottom: parent.bottom } color: Kirigami.Theme.textColor; opacity: .16 }
+        Rectangle { visible: column.on; x: menu.sideWide - 4 - (width - 1) / 2; width: edge_.pressed || edge_.containsMouse ? 3 : 1; anchors { top: parent.top; bottom: parent.bottom } color: edge_.pressed || edge_.containsMouse ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor; opacity: edge_.pressed || edge_.containsMouse ? .8 : .16 }
+        // its edge: pulled, it changes the width; two touches leave only the drawings, and two more bring the names back
+        MouseArea {
+            id: edge_
+            property real from
+            visible: column.on; z: 4; x: menu.sideWide - 4 - width / 2; width: 18; anchors { top: parent.top; bottom: parent.bottom }
+            hoverEnabled: true; preventStealing: true; cursorShape: Qt.SplitHCursor
+            onPressed: event => from = mapToItem(middle, event.x, 0).x
+            onPositionChanged: event => { if (!pressed) return; const now = mapToItem(middle, event.x, 0).x; if (menu.pulled >= 0 || Math.abs(now - from) > 5) menu.pulled = Math.max(0, Math.min(Math.min(420, menu.width - 190), now + 4)); }
+            onReleased: { if (menu.pulled >= 0) { menu.conf.narrow = menu.slim; if (!menu.slim) menu.conf.across = menu.pulled; } menu.pulled = -1; }
+            onCanceled: menu.pulled = -1
+            onDoubleClicked: { menu.pulled = -1; menu.conf.narrow = !menu.conf.narrow; }
+        }
         Item {
             id: area
             anchors { fill: parent; leftMargin: column.on ? menu.sideWide : 0 }
@@ -288,18 +342,24 @@ FocusScope {
     Item {
         id: foot
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 4 } height: 42
+        // the names of the pages give their place to the buttons
+        readonly property var buttons: menu.start.shelf.tools.filter(one => menu.start.has(one))
+        readonly property real free: width - (buttons.length + (menu.conf.power ? 1 : 0)) * 35 - 12
+        readonly property var long: menu.tabs.map(one => Math.ceil(face_.advanceWidth(menu.t(one[0]))) + 52)
+        readonly property int words: menu.tabs.length < 2 ? 2 : long.reduce((a, b) => a + b, 0) <= free ? 2 : Math.max(...long) + (long.length - 1) * 36 <= free ? 1 : 0
+        FontMetrics { id: face_; font: Kirigami.Theme.defaultFont }
         Rectangle { width: parent.width; height: 1; color: Kirigami.Theme.textColor; opacity: .16 }
         Row {
             id: tabRow
             y: 5; spacing: 2; visible: menu.tabs.length > 1
-            Repeater { model: menu.tabs; Mark { required property var modelData; readonly property string page: modelData[0]; word: menu.width > 430 || menu.shown === page; height: 36; icon: modelData[1]; text: menu.t(page); on: menu.shown === page; onClicked: { search.text = ""; menu.page = page; } } }
+            Repeater { model: menu.tabs; Mark { required property var modelData; readonly property string page: modelData[0]; word: foot.words === 2 || foot.words === 1 && menu.shown === page; height: 36; icon: modelData[1]; text: menu.t(page); on: menu.shown === page; onClicked: { search.text = ""; menu.page = page; keys.forceActiveFocus(); } } }
         }
         Row {
             id: tools
             anchors.right: parent.right; y: 6; spacing: 1
             Rectangle { visible: !!menu.aim?.tool; width: 3; height: 32; radius: 2; color: Kirigami.Theme.highlightColor }
             Repeater {
-                model: menu.start.shelf.tools.filter(one => menu.start.known[one]).slice(0, Math.max(0, Math.floor((foot.width - tabRow.width - 50) / 36)))
+                model: foot.buttons.slice(0, Math.max(0, Math.floor((foot.width - (menu.tabs.length > 1 ? menu.tabs.length * 36 : 0) - 50) / 35)))
                 Mark { required property string modelData; acceptedButtons: Qt.LeftButton | Qt.RightButton; icon: menu.start.iconOf(modelData); text: menu.nameOf(modelData)
                     onClicked: event => event.button === Qt.RightButton ? menu.options(modelData, "tools", mapToItem(menu, event.x, event.y)) : menu.start.run(modelData); onPressAndHold: event => menu.options(modelData, "tools", mapToItem(menu, event.x, event.y)) }
             }
@@ -337,8 +397,9 @@ FocusScope {
         menu: menu_.it
         property var rows: []
         property var above: []
+        property string title        // of the line that was opened
         function show(list, at) { rows = list; above = []; spot = at; open = list.length > 0; roll.contentY = 0; }
-        wide: 268; high: roll.contentHeight + 16
+        wide: 300; high: roll.contentHeight + 16
         body: Flickable {
             id: roll
             anchors { fill: parent; margins: 8 } contentHeight: lines.height; clip: true; boundsBehavior: Flickable.StopAtBounds
@@ -346,7 +407,7 @@ FocusScope {
             Column {
                 id: lines
                 width: parent.width - (roll.contentHeight > roll.height ? 12 : 0)
-                Mark { visible: sheet.above.length > 0; width: parent.width; height: 38; word: true; icon: "go-previous"; text: menu.t("back"); onClicked: { const all = sheet.above.slice(); sheet.rows = all.pop(); sheet.above = all; } }
+                Mark { visible: sheet.above.length > 0; width: parent.width; height: 38; word: true; icon: "go-previous"; text: sheet.title || menu.t("back"); onClicked: { const all = sheet.above.slice(); sheet.rows = all.pop(); sheet.above = all; } }
                 Repeater {
                     model: sheet.rows
                     Item {
@@ -356,7 +417,8 @@ FocusScope {
                         Rectangle { visible: !!modelData.tint && modelData.tint !== "none"; z: 1; x: 9; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 18; height: 22; radius: 8; color: modelData.tint && modelData.tint !== "none" ? modelData.tint : "transparent"; border.width: modelData.on ? 2 : 0; border.color: Kirigami.Theme.textColor }
                         Mark {
                             anchors.fill: parent; visible: !modelData.sep; word: true; icon: modelData.icon || ""; text: modelData.text || ""
-                            onClicked: { const one = modelData; if (one.more) { sheet.above = [...sheet.above, sheet.rows]; sheet.rows = one.more; roll.contentY = 0; } else { if (!one.stay) sheet.open = false; one.act(); } }
+                            onClicked: { const one = modelData; if (one.more) { roll.contentY = 0; sheet.title = one.text; sheet.above = [...sheet.above, sheet.rows]; sheet.rows = one.more; } else { if (!one.stay) sheet.open = false; one.act(); } }
+                            PC.Label { anchors { right: parent.right; rightMargin: modelData.more ? 30 : 10; verticalCenter: parent.verticalCenter } text: modelData.value || ""; opacity: .6 }
                             Kirigami.Icon { anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } width: 16; height: 16; visible: !!modelData.more || modelData.tick === true; source: modelData.more ? "go-next" : "checkmark" }
                         }
                     }
@@ -374,7 +436,7 @@ FocusScope {
             menu.start.arrange(s => { if (one.startsWith("group:")) { if (s.groups[one.slice(6)]) s.groups[one.slice(6)].name = word; } else s.names[one] = { name: word === menu.start.known[one]?.name ? "" : word, icon: s.names[one]?.icon || "" }; });
             close();
         }
-        onClosed: search.forceActiveFocus()
+        onClosed: keys.forceActiveFocus()
         body: [
             PC.TextField { id: name_; x: 14; y: 16; width: parent.width - 28; placeholderText: menu.t("group_name"); maximumLength: 60; onAccepted: naming.keep(); Keys.onEscapePressed: naming.close() },
             Row { anchors { right: parent.right; bottom: parent.bottom; margins: 12 } spacing: 6
@@ -388,7 +450,7 @@ FocusScope {
         property string key
         property bool programs: false
         wide: 560; high: 460
-        onClosed: search.forceActiveFocus()
+        onClosed: keys.forceActiveFocus()
         readonly property var found: { const word = filter.text.trim().toLowerCase(); return programs ? menu.start.order.filter(id => !word || menu.start.nameOf(id).toLowerCase().includes(word)) : Drawings.all.filter(one => !word || one.includes(word)); }
         body: [
             RowLayout { id: bar; x: 12; y: 12; width: parent.width - 24; height: 36; spacing: 6
@@ -403,6 +465,37 @@ FocusScope {
                 PC.ScrollBar.vertical: PC.ScrollBar {}
                 delegate: Mark { required property string modelData; width: pictures.cellWidth; height: 60; size: 36; quiet: !picker.programs; icon: picker.programs ? menu.start.iconOf(modelData) : modelData; text: picker.programs ? menu.start.nameOf(modelData) : modelData
                     onClicked: menu.setIcon(picker.programs ? (typeof icon === "string" ? icon : "") : modelData) }
+            }
+        ]
+    }
+    Pane {
+        id: chooser
+        menu: menu_.it
+        property string word
+        property var chosen: []      // as they were when it opened: nothing jumps under the finger
+        onOpenChanged: if (open) chosen = menu.start.shelf.tools.slice()
+        wide: 420; high: 520
+        readonly property var found: {
+            if (!open) return [];
+            const asked = word.trim().toLowerCase(), ends = menu.start.leaving.map(one => "session:" + one).filter(one => menu.start.ends[one]);
+            return [...chosen.filter(one => menu.start.has(one)), ...[...ends, ...menu.start.order].filter(one => !chosen.includes(one))].filter(one => !asked || menu.start.nameOf(one).toLowerCase().includes(asked));
+        }
+        onClosed: { find_.text = ""; keys.forceActiveFocus(); }
+        body: [
+            PC.Label { x: 16; y: 14; width: parent.width - 64; text: menu.t("tools"); font.weight: Font.DemiBold; elide: Text.ElideRight },
+            Mark { x: parent.width - 44; y: 8; icon: "window-close"; text: menu.t("ok"); onClicked: chooser.close() },
+            PC.TextField { id: find_; x: 12; y: 46; width: parent.width - 24; placeholderText: menu.t("search"); onTextChanged: chooser.word = text; Keys.onEscapePressed: chooser.close() },
+            ListView {
+                id: choices
+                anchors { fill: parent; topMargin: 90; leftMargin: 10; rightMargin: 6; bottomMargin: 10 } clip: true; boundsBehavior: Flickable.StopAtBounds; model: chooser.found
+                PC.ScrollBar.vertical: PC.ScrollBar {}
+                delegate: Mark {
+                    required property string modelData
+                    readonly property bool there: menu.start.shelf.tools.includes(modelData)
+                    width: choices.width - 12; height: 42; word: true; size: 26; icon: menu.start.iconOf(modelData); text: menu.nameOf(modelData); on: there
+                    onClicked: { const id = modelData, y = choices.contentY; menu.start.arrange(s => { if (s.tools.includes(id)) s.tools = s.tools.filter(one => one !== id); else if (s.tools.length < 12) s.tools.push(id); }); choices.contentY = Math.min(y, Math.max(0, choices.contentHeight - choices.height)); }
+                    Kirigami.Icon { anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } width: 16; height: 16; visible: parent.there; source: "checkmark" }
+                }
             }
         ]
     }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.0 (2027-01-01)
+
+- **The buttons at the bottom of the start menu are chosen in a list**: programs and also lock, sign out, restart and the like. Hold one to move it, change its icon or take it out. Keyboard, settings, files, terminal and system monitor come first.
+- **The button of power has its own options**, and restarts to the settings of the firmware where there are some.
+- **The column has three shapes: full, icons only and hidden.** Pull its edge to change the width, and touch it twice to change between the names and only the icons. It goes along with the programs; the favorites have the whole menu for themselves.
+- **The settings of the menu are short**: each line says how it is now and opens its own options. *Open in TuxStyle* goes right to the page of the menu, and `tuxstyle --page menus/start` does the same.
+- The menu no longer calls the keyboard of the screen when it opens. What is typed still goes to the search.
+- The menu is closer to the bar, and the distance can be changed.
+- The tab of the bar has a drawing of a bar.
+
 ## 0.12.1 (2027-01-01)
 
 - Fixed: turning on the start menu of TuxStyle could leave the bar empty. The bar does not start again for it any more, and when an update needs that, TuxStyle waits until every widget is in its place. If the bar is still empty, sign out and in, or run `systemctl --user restart plasma-plasmashell`.

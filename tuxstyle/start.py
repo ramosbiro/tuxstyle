@@ -9,7 +9,7 @@ from . import i18n, icons, layout
 
 NAME = "io.github.ramosbiro.tuxstyle.startmenu"
 FROM = os.path.join(os.path.dirname(os.path.abspath(__file__)), "start")
-SWITCHES = ("side", "liked", "programs", "places", "person", "power")
+SWITCHES = ("side", "liked", "programs", "places", "narrow", "person", "power")
 PAGES = ("liked", "programs", "places")
 OWN = layout.HELP + f"""
 const ours = [], plain = []; panels().forEach(p => p.widgets().forEach(w => {{ if (w.type === "{NAME}") ours.push([p, w]); else if (isStart(w)) plain.push([p, w]); }}));
@@ -17,7 +17,7 @@ const ours = [], plain = []; panels().forEach(p => p.widgets().forEach(w => {{ i
 READ = OWN + f"""
 const w = ours.length ? ours[0][1] : null;
 const now = {{ on: !!w, some: ours.length + plain.length > 0 }};
-if (w) {{ now.first = get(w, "first") || "liked"; for (const key of {json.dumps(SWITCHES)}) now[key] = (get(w, key) || String(key !== "side")) === "true"; }}  // Plasma answers nothing for what was never changed
+if (w) {{ now.first = get(w, "first") || "liked"; for (const key of {json.dumps(SWITCHES)}) now[key] = (get(w, key) || String(key !== "narrow")) === "true"; const space = parseInt(get(w, "space")); now.space = isNaN(space) ? 4 : space; }}  // Plasma answers nothing for what was never changed
 print(JSON.stringify(now));
 """
 # The one of Plasma is remembered by its name and its settings, and comes back to the same place.
@@ -136,6 +136,6 @@ def swap(config, desk, on, worn=None):
 
 def clean(key, value):
     """What the page may change: (key, value), or None."""
-    if key in SWITCHES and isinstance(value, bool) or key == "first" and value in PAGES:
+    if key in SWITCHES and isinstance(value, bool) or key == "first" and value in PAGES or key == "space" and type(value) is int and 0 <= value <= 24:
         return key, value
     return None

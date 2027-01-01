@@ -407,6 +407,13 @@ class Writing(unittest.TestCase):
         self.assertEqual([modes.clean({"name": "x", key: 1.5})[key] for key in ("ts_d", "ts_s", "tg_r", "te_w")], [1.5] * 4)  # halves stay halves
         self.assertEqual(modes.clean({"name": "x", "font_s": 10.3})["font_s"], 10.3)
 
+    def test_every_line_drawing_that_is_asked_for_exists(self):
+        names, glyphs = icons.tables()
+        for name, asked in names["lines"].items():
+            for one in [asked] if isinstance(asked, str) else asked:
+                self.assertIn(one, glyphs["lines"], name)
+        self.assertEqual(set(icons.LINES) - set(glyphs["lines"]), set())
+
     def test_the_start_menu_is_written_only_when_it_is_another(self):
         from tuxstyle import start
         with tempfile.TemporaryDirectory() as folder:
@@ -432,7 +439,7 @@ class Writing(unittest.TestCase):
         self.assertEqual(now["launch"][0][0], 9)
         self.assertEqual(start.moved("", {"from": 3, "to": 9}), "")
         self.assertEqual(start.clean("side", True), ("side", True))
-        for wrong in (("side", 1), ("first", "x"), ("shelf", "{}"), (None, None)):
+        for wrong in (("side", 1), ("first", "x"), ("space", 99), ("space", True), ("shelf", "{}"), (None, None)):
             self.assertIsNone(start.clean(*wrong))
 
     def test_swapping_the_start_menu_keeps_what_left(self):

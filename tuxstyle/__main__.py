@@ -7,6 +7,7 @@ tuxstyle --apply MODE    colorful, dark, light or the name of one of yours, with
 tuxstyle --back          the system goes back to how it was
 tuxstyle --list          the modes
 tuxstyle --start on|off  the start menu of TuxStyle, or the one of Plasma
+tuxstyle --page PAGE     opens the window in a page, such as menus/start
 tuxstyle --tray          the icon in the notification area
 tuxstyle --update        looks for a new version
 tuxstyle --version"""
@@ -82,7 +83,10 @@ def main():
         config.change(before=before, worn=mode, mode=mode if mode in config["modes"] else {**mode, "name": ""})  # a ready one has no name of its own
         return 0 if worked else 1
     from .app import App
-    return App().run(sys.argv[:1])
+    app = App()
+    if words[:1] == ["--page"]:
+        return app.at(" ".join(words[1:]), sys.argv[:1])
+    return app.run(sys.argv[:1])
 
 
 if __name__ == "__main__":

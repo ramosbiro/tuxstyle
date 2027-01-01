@@ -23,7 +23,7 @@ SHOWN = ("folder", "folder-documents", "folder-pictures", "user-trash", "x-offic
          "audio-x-generic", "video-x-generic", "image-x-generic", "application-zip", "text-plain", "text-html", "drive-harddisk", "drive-removable-media",
          "preferences-system", "utilities-terminal", "plasmadiscover", "accessories-calculator", "spectacle", "kdeconnect", "input-gamepad", "printer")
 
-LINES = ("palette", "folder", "device-desktop", "menu-2", "layout-dashboard", "folder-open", "copy", "clipboard", "trash", "cut", "edit", "settings", "plus", "file-import", "external-link", "info-circle", "search", "power", "check", "wifi",
+LINES = ("palette", "folder", "device-desktop", "menu-2", "desktop-bar", "folder-open", "copy", "clipboard", "trash", "cut", "edit", "settings", "plus", "file-import", "external-link", "info-circle", "search", "power", "check", "wifi",
          "volume", "battery-3", "device-floppy", "x", "refresh", "chevron-down", "chevron-up", "chevron-left", "adjustments-horizontal", "arrow-back-up", "arrow-forward-up", "player-play", "arrows-exchange", "repeat", "arrows-shuffle",
          "bookmark", "layout-grid", "terminal-2", "activity", "typography", "language", "keyboard", "history", "code", "bug", "world", "heart")
 

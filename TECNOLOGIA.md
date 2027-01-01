@@ -50,12 +50,12 @@ A página e o programa trocam pequenas mensagens em JSON. A página nunca mexe n
 
 ## Números
 
-Contados neste repositório, versão 0.12.1.
+Contados neste repositório, versão 0.13.0.
 
 | O quê | Quantidade |
 |---|---|
 | Python, em `tuxstyle/` (com o QML e os scripts que ele carrega) | 5.863 linhas em 26 arquivos |
-| QML e JavaScript do menu iniciar | 674 linhas |
+| QML e JavaScript do menu iniciar | 799 linhas |
 | JavaScript da página (`app.js`, `dress.js`, `motion.js`) | 1.121 linhas |
 | Efeitos de janela | 43, dos quais 33 desenhados por shader |
 | `effects.glsl` | 397 linhas |

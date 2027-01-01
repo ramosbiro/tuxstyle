@@ -1,10 +1,10 @@
 .pragma library
-// What the person arranged: {ready, items: [program or "group:x"], groups: {x: {name, icon, tint, items}}, names: {program: {name, icon}}, tools: [program]}
+// What the person arranged: {ready, items: [program or "group:x"], groups: {x: {name, icon, tint, items}}, names: {program: {name, icon}}, tools: [program or "session:x"], tooled: whether the first ones were already put there}
 function text(value, most) { return typeof value === "string" ? value.slice(0, most) : ""; }
 function list(value) { return Array.isArray(value) ? [...new Set(value.filter(one => typeof one === "string" && one.length < 300))].slice(0, 500) : []; }
 function read(given) {
     let was = {}; try { was = JSON.parse(given || "{}") || {}; } catch (bad) {}
-    const out = { ready: was.ready === true, items: list(was.items), groups: {}, names: {}, tools: list(was.tools).slice(0, 12) };
+    const out = { ready: was.ready === true, tooled: was.tooled === true, items: list(was.items), groups: {}, names: {}, tools: list(was.tools).slice(0, 12) };
     for (const [id, one] of Object.entries(was.groups || {})) if (one && /^[a-z0-9]{1,16}$/.test(id)) out.groups[id] = { name: text(one.name, 60), icon: text(one.icon, 200), tint: /^#[0-9a-f]{6}$/i.test(one.tint) ? one.tint : "", items: list(one.items).filter(x => !x.startsWith("group:")) };
     for (const [id, one] of Object.entries(was.names || {})) if (one) { const name = text(one.name, 80), icon = text(one.icon, 300); if (name || icon) out.names[id] = { name, icon }; }
     return tidy(out);

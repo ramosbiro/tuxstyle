@@ -430,12 +430,16 @@ function ownStart() {
   if (!S.begin) { if (!S.beginning) { S.beginning = true; ask({ do: "start" }); } return null; }
   if (!S.begin.some) return null;
   const busy = S.beginning, go = make("button", { type: "button", className: "wide", disabled: busy, textContent: t(S.begin.on ? "st_own_plain" : "st_own_use"), onclick: () => { S.beginning = true; go.disabled = true; ask({ do: "start", on: !S.begin.on }); } });
-  const pages = ["liked", "programs", "places"], parts = S.begin.on ? [["side", "st_show_side"], ...pages.map(one => [one, "st_show_" + one]), ["person", "st_show_person"], ["power", "st_show_power"]].map(([key, text]) => {
-    const box = make("input", { type: "checkbox", checked: S.begin[key], disabled: S.begin[key] && pages.includes(key) && pages.filter(one => S.begin[one]).length === 1, onchange: () => { S.begin[key] = box.checked; ask({ do: "start", key, value: box.checked }); } });
-    return make("label", { className: "switch" }, make("span", { textContent: t(text) }), box); }) : [];
+  const parts = [], pages = ["liked", "programs", "places"], set = now => { Object.assign(S.begin, now); ask({ do: "start", set: now }); };
   if (S.begin.on) {
-    const pick = make("select", { ariaLabel: t("st_first"), onchange: () => { S.begin.first = pick.value; ask({ do: "start", key: "first", value: pick.value }); } }, ...pages.filter(one => S.begin[one]).map(one => make("option", { value: one, textContent: t("st_" + one) })));
-    pick.value = S.begin.first; parts.push(make("label", { className: "switch" }, make("span", { textContent: t("st_first") }), pick));
+    // one line for each subject, with what it shows now
+    const line = (text, options, now, take) => { const pick = make("select", { ariaLabel: t(text), onchange: () => take(pick.value) }, ...options.map(([value, name]) => make("option", { value, textContent: t(name) }))); pick.value = now; parts.push(make("label", { className: "switch" }, make("span", { textContent: t(text) }), pick)); };
+    const several = keys => make("div", { className: "several" }, ...keys.map(key => { const b = make("button", { type: "button", className: "word", textContent: t("st_show_" + key), onclick: () => { if (pages.includes(key) && S.begin[key] && pages.filter(one => S.begin[one]).length === 1) return; set({ [key]: !S.begin[key] }); controls(); } }); b.ariaPressed = !!S.begin[key]; return b; }));
+    line("st_column", ["full", "icons", "off"].map(one => [one, "st_column_" + one]), !S.begin.side ? "off" : S.begin.narrow ? "icons" : "full", value => set({ side: value !== "off", narrow: value === "icons" }));
+    line("st_first", pages.filter(one => S.begin[one]).map(one => [one, "st_" + one]), S.begin.first, value => set({ first: value }));
+    parts.push(several(pages), several(["person", "power"]));
+    const told = make("output", { textContent: S.begin.space + " px" }), space = make("input", { type: "range", min: 0, max: 24, step: 1, value: S.begin.space, ariaLabel: t("st_space"), oninput: () => { told.textContent = space.value + " px"; }, onchange: () => set({ space: +space.value }) });
+    parts.push(make("div", { className: "head" }, make("span", { textContent: t("st_space") }), told), space);
   }
   return card(t("st_own"), make("small", { textContent: t(S.begin.on ? "st_own_where" : "st_own_note") }), ...parts, go);
 }
@@ -482,7 +486,7 @@ const TABS = {
     context: ["context", () => [slider("ctx_o", t("opacity"), 0, 100, 1, 100, "%", "opaque"), haze("gl_menu", "ctx_o", "context")]],
     border: ["s_edge", () => pick2(colours("hem", t("hem"), [["", t("sys")], ["none", t("none")], ["auto", t("same")]]), S.mode.hem !== "none" && slider("hem_w", t("width"), 1, 6, 1, 1, " px"), S.mode.hem !== "none" && slider("hem_o", t("opacity"), 0, 100, 1, 100, "%", "reset"))],
     curve: ["curve", () => [slider("curve", t("curve"), 0, 28, 1, 16, " px")]] }],
-  bar: ["layout-dashboard", "t_bar", {
+  bar: ["desktop-bar", "t_bar", {
     place: ["s_place", () => [slider("thick", t("thick"), 16, 128, 1, 44, " px"), slider("apps", t("apps"), 8, 120, 1, 32, " px"), slider("gap", t("gap"), 0, 60, 1, 10, " px"),
       choices("edge", t("edge"), [["", t("sys"), SMALL[""]], ...["bottom", "top", "left", "right"].map(e => [e, t("e_" + e), SMALL[e]])]), choices("float", t("float"), [["", t("sys"), SMALL[""]], ["yes", t("f_yes"), SMALL.f_yes], ["no", t("f_no"), SMALL.f_no]]), choices("align", t("align"), sides("a_")),
       choices("hide", t("hide"), [["", t("sys"), SMALL[""]], ["no", t("h_no"), SMALL.bottom], ["on", t("h_on"), SMALL.h_on], ["windows", t("h_windows"), SMALL.h_windows]]), choices("peek", t("peek"), [["", t("p_icon"), SMALL.p_icon], ["line", t("p_line"), SMALL.p_line], ["dot", t("p_dot"), SMALL.p_dot], ["none", t("none"), SMALL.p_none]]), sky()].filter(Boolean)],
@@ -807,6 +811,7 @@ window.tuxstyle = { receive(what) {
   if (what.texts) { S.texts = what.texts; S.language = what.language; S.languages = what.languages; words(); controls(); list(); $("desk").replaceChildren(); seen = new Set(); look(); foot(); if ($("settings").open) { S.chosen = $("settings").querySelector("select").value; settings(); } }
   if (what.modes) { S.modes = what.modes; controls(); list(); }
   if (what.open) use(what.open);
+  if (what.page) { const [tab, part] = what.page.split("/"); if (TABS[tab]) open(tab, TABS[tab][2]?.[part] ? part : undefined); }
   if (what.closing) { ask({ do: "asking" }); leaving(() => ask({ do: "quit" })); }
   if ("changed" in what) S.changed = what.changed;
   if (what.state) { S.said = what.state; }

@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
+import org.kde.plasma.plasma5support as P5Support
 import org.kde.plasma.private.kicker as Kicker
 import "texts.js" as Texts
 import "shelf.js" as Shelf
@@ -58,24 +59,55 @@ PlasmoidItem {
         for (let i = 1; i < roots.count; i++) { const one = roots.objectAt(i); if (one && one.model.display) sorted.push({ row: i, name: String(one.model.display), icon: Shelf.kindIcon(String(one.model.display), one.model.decoration) }); }
         start.known = found; start.kinds = sorted;
         start.order = list.sort((a, b) => start.nameOf(a).localeCompare(start.nameOf(b)));
-        if (!start.shelf.ready && list.length) start.bring();
+        if (!(start.shelf.ready && start.shelf.tooled) && list.length) start.bring();
     } }
     /** The first time, the favorites of the menu of Plasma come along. */
     function bring() {
         const ids = [];
         for (let i = 0; i < before.count; i++) { const m = before.objectAt(i)?.model; if (!m) continue; let id = plain(m.favoriteId); if (!known[id]) id = String(m.url || "").split("/").pop(); if (known[id] && !ids.includes(id)) ids.push(id); }
-        arrange(s => { s.ready = true; if (!s.items.length) s.items = ids; });
+        const first = ["io.github.ramosbiro.TuxKeys.desktop", known["systemsettings.desktop"] ? "systemsettings.desktop" : "kdesystemsettings.desktop", "org.kde.dolphin.desktop", "org.kde.konsole.desktop", "org.kde.plasma-systemmonitor.desktop"].filter(id => known[id]);
+        arrange(s => { if (!s.ready && !s.items.length) s.items = ids; if (!s.tooled) s.tools = [...new Set([...first, ...s.tools])]; s.ready = s.tooled = true; });
     }
-    function nameOf(id) { return shelf.names[id]?.name || known[id]?.name || id.replace(/\.desktop$/, ""); }
-    function iconOf(id) { return shelf.names[id]?.icon || known[id]?.icon || "application-x-executable"; }
+    function nameOf(id) { return shelf.names[id]?.name || known[id]?.name || ends[id]?.name || id.replace(/\.desktop$/, ""); }
+    function iconOf(id) { return shelf.names[id]?.icon || known[id]?.icon || ends[id]?.icon || "application-x-executable"; }
     function away() { if (!conf.pin) expanded = false; }
-    function run(id) { const one = known[id]; if (one && allModel) { allModel.trigger(one.row, "", null); away(); } }
+    function has(id) { return !!known[id] || !!ends[id]; }
+    function run(id) { if (ends[id]) return end(id.slice(8)); const one = known[id]; if (one && allModel) { allModel.trigger(one.row, "", null); away(); } }
     function actions(id) { const one = known[id]; return one ? Array.from(every.objectAt(one.row)?.model.actionList || []) : []; }
     function act(id, action, argument) { const one = known[id]; if (one && allModel && allModel.trigger(one.row, action, argument)) away(); }
 
     readonly property Kicker.RunnerModel finder: Kicker.RunnerModel { appletInterface: start; mergeResults: true; favoritesModel: start.tree.favoritesModel }
     readonly property Kicker.ComputerModel spots: Kicker.ComputerModel { appletInterface: start; favoritesModel: start.tree.favoritesModel; systemApplications: [] }
+    // ---- leaving: what the system offers, with the ids "session:reboot", and the settings of the firmware where there are some
     readonly property Kicker.SystemModel session: Kicker.SystemModel { favoritesModel: start.tree.systemFavoritesModel }
+    readonly property var leaving: ["lock-screen", "switch-user", "logout", "suspend", "hibernate", "reboot", "uefi", "shutdown"]
+    property bool firmware: false
+    property var ends: ({})
+    Instantiator { id: ways; model: start.session; delegate: QtObject { required property var model; required property int index } onObjectAdded: count_.restart(); onObjectRemoved: count_.restart() }
+    onFirmwareChanged: count_.restart()
+    Timer { id: count_; interval: 60; onTriggered: {
+        const found = {};
+        for (let i = 0; i < ways.count; i++) { const one = ways.objectAt(i), id = String(one?.model.favoriteId); if (start.leaving.includes(id) && !one.model.disabled) found["session:" + id] = { row: one.index, name: String(one.model.display), icon: one.model.decoration }; }
+        if (start.firmware && found["session:reboot"]) found["session:uefi"] = { row: found["session:reboot"].row, name: start.t("uefi"), icon: "system-reboot-update" };
+        start.ends = found;
+    } }
+    readonly property string login: "busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager "
+    P5Support.DataSource {
+        id: shell
+        engine: "executable"
+        onNewData: (source, data) => {
+            disconnectSource(source);
+            if (source.includes("CanRebootToFirmwareSetup")) start.firmware = /yes|challenge/.test(data.stdout || "");
+            else if (source.includes("SetRebootToFirmwareSetup") && data["exit code"] === 0 && start.ends["session:reboot"]) start.session.trigger(start.ends["session:reboot"].row, "", null);
+        }
+        Component.onCompleted: connectSource(start.login + "CanRebootToFirmwareSetup")
+    }
+    function end(id) {
+        expanded = false;
+        if (id === "uefi") shell.connectSource(login + "SetRebootToFirmwareSetup b true"); else session.trigger(ends["session:" + id].row, "", null);
+    }
+    /** The window of TuxStyle, in the page of this menu. One kept in the home folder may not be where the bar looks. */
+    function settings() { away(); shell.connectSource("PATH=\"$HOME/.local/bin:$PATH\" tuxstyle --page menus/start"); }
 
     compactRepresentation: MouseArea {
         property bool was
