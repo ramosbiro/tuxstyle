@@ -265,5 +265,14 @@
  "sup_yes": "Steunen",
  "sup_no": "Nee, bedankt",
  "tray": "Pictogram in het systeemvak",
- "tray_note": "Raak het pictogram naast de klok aan om TuxStyle te openen. De rechterknop wisselt de modus."
+ "tray_note": "Raak het pictogram naast de klok aan om TuxStyle te openen. De rechterknop wisselt de modus.",
+ "corner": "Systeemvak",
+ "c_note": "Kies wat naast de klok staat, wat alleen in het venster van de pijl staat en wat niet verschijnt. De wijziging geldt meteen.",
+ "c_auto": "Automatisch",
+ "c_bar": "Op de balk",
+ "c_popup": "In het venster",
+ "c_off": "Verborgen",
+ "c_back": "Herstellen zoals het was",
+ "c_wait": "Balk wordt gelezen…",
+ "c_none": "De balk kon niet worden gelezen."
 }

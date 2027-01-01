@@ -60,8 +60,10 @@ def main():
             return 1
         if words[0] == "--back":
             if config["before"]:
+                if config["corner"]:
+                    desktop.find().corner(None, config["corner"])
                 desktop.find().back(config["before"])
-                config.change(before={}, worn={})
+                config.change(before={}, worn={}, corner={})
             return 0
         mode = ready.get(" ".join(words[1:]))
         if not mode:

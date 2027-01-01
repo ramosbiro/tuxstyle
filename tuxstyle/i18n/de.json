@@ -265,5 +265,14 @@
  "sup_yes": "Unterstützen",
  "sup_no": "Nein, danke",
  "tray": "Symbol im Benachrichtigungsbereich",
- "tray_note": "Das Symbol neben der Uhr antippen, um TuxStyle zu öffnen. Die rechte Taste wechselt den Modus."
+ "tray_note": "Das Symbol neben der Uhr antippen, um TuxStyle zu öffnen. Die rechte Taste wechselt den Modus.",
+ "corner": "Infobereich",
+ "c_note": "Wählen Sie, was neben der Uhr erscheint, was nur im Aufklappfenster des Pfeils bleibt und was nicht erscheint. Die Änderung gilt sofort.",
+ "c_auto": "Automatisch",
+ "c_bar": "In der Leiste",
+ "c_popup": "Im Aufklappfenster",
+ "c_off": "Ausgeblendet",
+ "c_back": "Vorherigen Zustand wiederherstellen",
+ "c_wait": "Leiste wird gelesen…",
+ "c_none": "Die Leiste konnte nicht gelesen werden."
 }

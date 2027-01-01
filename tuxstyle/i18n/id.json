@@ -265,5 +265,14 @@
  "sup_yes": "Dukung",
  "sup_no": "Tidak, terima kasih",
  "tray": "Ikon di area notifikasi",
- "tray_note": "Sentuh ikon di samping jam untuk membuka TuxStyle. Tombol kanan mengganti mode."
+ "tray_note": "Sentuh ikon di samping jam untuk membuka TuxStyle. Tombol kanan mengganti mode.",
+ "corner": "Area notifikasi",
+ "c_note": "Pilih yang tampil di samping jam, yang hanya ada di jendela panah, dan yang tidak tampil. Perubahan langsung berlaku.",
+ "c_auto": "Otomatis",
+ "c_bar": "Di bilah",
+ "c_popup": "Di jendela panah",
+ "c_off": "Tersembunyi",
+ "c_back": "Kembalikan seperti semula",
+ "c_wait": "Membaca bilah…",
+ "c_none": "Bilah tidak dapat dibaca."
 }

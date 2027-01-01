@@ -41,7 +41,7 @@ A página e o programa trocam pequenas mensagens em JSON. A página nunca mexe n
 ## Decisões de engenharia
 
 1. **O mesmo shader na prévia e no desktop.** Uma prévia escrita à parte logo deixaria de corresponder ao efeito real. Todos os desenhos por shader ficam em [effects.glsl](tuxstyle/web/effects.glsl), que a página compila com WebGL e o [effects.py](tuxstyle/effects.py) transforma em efeito do KWin. As escolhas são escritas como constantes em um shader para cada momento (abrir, fechar e assim por diante). O que aparece na prévia é o código que roda, e dois momentos nunca dividem valores.
-2. **Medir o que se vê, e não a imagem.** Ícones do mesmo tamanho parecem diferentes quando o desenho tem espaço vazio em volta. Um widget invisível, em [sizes.py](tuxstyle/sizes.py), captura cada ícone da barra, lê os pixels em uma tela de 64 por 64 e encontra a caixa realmente pintada. Pixels muito próximos da cor da barra não contam. O ícone então aumenta ou diminui, dentro de limites, para que todos pareçam do mesmo tamanho.
+2. **Medir o que se vê, e não a imagem.** Ícones do mesmo tamanho parecem diferentes quando o desenho tem espaço vazio em volta. Um widget invisível, em [sizes.py](tuxstyle/sizes.py), encontra o arquivo de cada ícone da barra, lê os pixels em uma tela de 64 por 64 e encontra a caixa realmente pintada. Pixels muito próximos da cor da barra não contam. O ícone então aumenta ou diminui, dentro de limites, para que todos pareçam do mesmo tamanho.
 3. **A volta projetada primeiro.** Na primeira vez, o estado do sistema é anotado, inclusive quais ajustes não tinham valor, para que voltem a não ter. Ao aplicar outro modo, o que só o anterior havia mudado é restaurado antes. No `gtk.css` o programa só mexe em um trecho marcado, em [gtk.py](tuxstyle/gtk.py), e as linhas da pessoa ficam como estavam.
 4. **Contornar o cache de ícones do Plasma.** Programas abertos só repintam os ícones quando uma cor muda, e o Plasma guarda cada imagem pelas cores com que foi pintada. O `settled()`, em [desktop.py](tuxstyle/desktop.py), desloca algumas cores em no máximo 3 de 255, para um tom não usado há pouco. Os ícones mudam na hora, e ninguém percebe a diferença. Na volta, as cores originais retornam exatamente.
 5. **Estender o shader de outro efeito, só quando ele é reconhecido.** Um fundo translúcido desenhado como efeito separado esticava a imagem enquanto a janela mudava de tamanho. Quando o efeito *Rounded Corners* está instalado, o [overlays.py](tuxstyle/overlays.py) acrescenta o desenho a uma cópia do shader dele, na pasta pessoal. Se o texto não é um que ele conhece, ou se outra pessoa colocou um arquivo ali, nada é mudado e um efeito separado é usado.
@@ -50,7 +50,7 @@ A página e o programa trocam pequenas mensagens em JSON. A página nunca mexe n
 
 ## Números
 
-Contados neste repositório, versão 0.9.7.
+Contados neste repositório, versão 0.11.0.
 
 | O quê | Quantidade |
 |---|---|
@@ -61,7 +61,7 @@ Contados neste repositório, versão 0.9.7.
 | Desenhos de ícone / nomes de ícone diferentes que eles atendem | 174 / 2.768 |
 | Campos de um modo | 89 |
 | Idiomas / textos em cada um | 18 / 260 |
-| Testes automatizados | 46 |
+| Testes automatizados | 60 |
 
 ## Qualidade e publicação
 

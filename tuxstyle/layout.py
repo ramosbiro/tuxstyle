@@ -73,7 +73,7 @@ if (bar && M.weather) {
 if (bar && (M.launch !== null || M.apps !== null || M.gap !== null || M.peek || M.cols !== null || M.rows !== null || M.align === "center" || M.apart)) {  // the sizes that Plasma has no setting for
   const helper = bar.widgets().find(isHelper) || bar.addWidget("io.github.ramosbiro.tuxstyle.sizes");
   if (helper) { for (const key of ["launch", "apps", "cols", "rows"]) put(helper, key, M[key] || 0); put(helper, "gap", M.gap === null ? -1 : M.gap); put(helper, "peek", M.peek || ""); }
-  if (helper) { put(helper, "ground", M.ground || ""); put(helper, "round", !!M.apart); }
+  if (helper) { put(helper, "names", M.names || "{}"); put(helper, "ground", M.ground || ""); put(helper, "round", !!M.apart); }
   if (helper) for (const [key, value] of [["wide", M.cols && M.wide], ["high", M.rows && M.high]]) put(helper, key, value || 0);
   if (M.cols !== null || M.rows !== null) bar.widgets().filter(isStart).forEach(w => { put(w, "applicationsDisplay", 0); put(w, "favoritesDisplay", 0); });  // a grid, not a list
   if (M.launch !== null) bar.widgets().filter(isStart).forEach(w => put(w, "compactMode", false));
@@ -91,13 +91,15 @@ HIDE = HELP + """
 if (bar && M.hide && bar.hiding !== M.hide) bar.hiding = M.hide;
 """
 GROUND = HELP + """
+if (M.round && bar && !panels().some(p => p.widgets().some(isHelper))) bar.addWidget("io.github.ramosbiro.tuxstyle.sizes");  // a mode from before there was one
+panels().forEach(p => p.widgets().filter(isHelper).forEach(w => { put(w, "round", !!M.round); put(w, "names", M.names || "{}"); }));
 panels().forEach(p => p.widgets().filter(isHelper).forEach(w => put(w, "ground", M.ground)));
 """
 BACK = HELP + """
 const mine = panels().some(p => p.widgets().some(isHelper));
 if (mine && !M.last) { panels().forEach(p => p.widgets().filter(isHelper).forEach(w => ["launch", "apps", "cols", "rows", "wide", "high", "gap", "peek", "round"].forEach(key => put(w, key, key === "gap" ? -1 : key === "peek" ? "" : key === "round" ? false : 0)))); print("again"); }  // first the sizes go back, then who changed them goes
 else {
-if (mine) panels().forEach(p => p.widgets().filter(isHelper).forEach(w => w.remove()));
+if (mine) panels().forEach(p => p.widgets().filter(isHelper).forEach(w => { if (!get(w, "away")) w.remove(); }));  // what the person took from the bar stays away from it
 const was = M.bar && panels().find(p => p.id === M.bar.id);
 if (was) {
   if (was.location !== M.bar.edge) {
@@ -124,7 +126,7 @@ each(M.launch, (w, value, apps, liked) => { put(w, "compactMode", value === "tru
 each(M.clock, (w, auto, size) => { if (!none(size)) put(w, "fontSize", Number(size), "Appearance"); put(w, "autoFontAndSize", auto !== "false", "Appearance"); });
 (M.apart || []).forEach(([id, value]) => { const p = panels().find(one => one.id === id); if (p && typeof value === "boolean" && p.floatingApplets !== value) p.floatingApplets = value; });
 M.desks.forEach(([id, value]) => { const one = desktops().find(d => d.id === id); if (one) put(one, "iconSize", value === "" || value === "undefined" ? 3 : value); });
-print("done");
+print(panels().some(p => p.widgets().some(isHelper)) ? "kept" : "done");
 }
 """
 # Every popup of Plasma has the same name: the start menu is the wide one that opens on the left side or in the middle.

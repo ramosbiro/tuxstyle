@@ -20,7 +20,7 @@ Cerca de 170 desenhos próprios atendem quase 3 mil nomes de ícone. Os programa
 
 ## Cada visual é um modo com nome
 
-Colorido, escuro, claro ou o seu. Uma cor para tudo, e depois você troca só o que quiser: fundo, barra de título, botões, bordas, curva, opacidade, menu iniciar, barra e até o relógio. O modo vira um arquivo e vai para outro computador.
+Colorido, escuro, claro ou o seu. Uma cor para tudo, e depois você troca só o que quiser: fundo, barra de título, botões, bordas, curva, opacidade, menu iniciar, barra e até o relógio. O modo vira um arquivo e vai para outro computador. No KDE Plasma, também é possível escolher, item por item, o que aparece ao lado do relógio, o que fica no balão da seta e o que não aparece.
 
 ![Nove visuais: Colorido, Neon, Tangerina, Rubi, Oceano, Sakura, Ouro, Limão e Tinta](docs/img/looks.webp)
 

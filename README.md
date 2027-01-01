@@ -20,7 +20,7 @@ Around 170 drawings of our own behind almost 3,000 icon names. Programs keep the
 
 ## Each look is a mode with a name
 
-Colorful, dark, light, or yours. One color for everything, then change only what you want: background, title bar, buttons, borders, curve, opacity, start menu, bar and even the clock. A mode becomes a file and goes to another computer.
+Colorful, dark, light, or yours. One color for everything, then change only what you want: background, title bar, buttons, borders, curve, opacity, start menu, bar and even the clock. A mode becomes a file and goes to another computer. On KDE Plasma you also choose, one by one, what shows beside the clock, what stays in the popup of the arrow and what does not show.
 
 ![Nine looks: Colorful, Neon, Tangerine, Ruby, Ocean, Sakura, Gold, Lime and Ink](docs/img/looks.webp)
 

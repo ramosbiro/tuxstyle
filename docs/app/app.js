@@ -411,6 +411,19 @@ function drag(win, bar, d) {
 const pick2 = (...list) => list.filter(Boolean), menuSide = [["", "sys"], ["left", "e_left"], ["right", "e_right"]];
 /* Left, centre and right, only the ones this desktop can do. */
 const sides = kind => [["", t("sys"), SMALL[""]], ["start", t("e_left"), SMALL[kind + "start"]], ["center", t("a_center"), SMALL[kind + "center"]], ...(S.can.includes("align_end") ? [["end", t("e_right"), SMALL[kind + "end"]]] : [])];
+/* What is beside the clock, one by one. It changes at once: it belongs to this computer, and not to a mode. */
+const PLACE = { auto: "c_auto", bar: "c_bar", popup: "c_popup", off: "c_off" };
+function corner() {
+  if (!S.corner) { if (!S.cornering) { S.cornering = true; ask({ do: "corner" }); } return [card(t("corner"), make("small", { textContent: t("c_wait") }))]; }
+  if (!S.corner.length) return [card(t("corner"), make("small", { textContent: t("c_none") }))];
+  const list = make("div", { className: "beside" }, ...S.corner.map(one => {
+    const [id, name, icon, state, can] = one, pick = make("select", { ariaLabel: name, onchange: () => { one[3] = pick.value; line.dataset.state = pick.value; S.cornered = true; ask({ do: "corner", id, how: pick.value }); } }, ...can.map(how => make("option", { value: how, textContent: t(PLACE[how]) })));
+    pick.value = state;
+    const line = make("label", {}, icon ? make("img", { src: icon, alt: "" }) : make("i"), make("span", { textContent: name }), pick);
+    line.dataset.state = state;
+    return line; }));
+  return [card(t("corner"), make("small", { textContent: t("c_note") }), list, S.cornered && make("button", { type: "button", className: "wide", textContent: t("c_back"), onclick: () => { S.corner = null; S.cornering = true; controls(); ask({ do: "corner", back: true }); } }))];
+}
 /* The weather may not be on the bar: then it is said that it will be put there. Where there is none, ours is installed with one press. */
 function sky() {
   if (S.weather === "missing" && S.can.includes("weather")) {
@@ -459,6 +472,7 @@ const TABS = {
       choices("edge", t("edge"), [["", t("sys"), SMALL[""]], ...["bottom", "top", "left", "right"].map(e => [e, t("e_" + e), SMALL[e]])]), choices("float", t("float"), [["", t("sys"), SMALL[""]], ["yes", t("f_yes"), SMALL.f_yes], ["no", t("f_no"), SMALL.f_no]]), choices("align", t("align"), sides("a_")),
       choices("hide", t("hide"), [["", t("sys"), SMALL[""]], ["no", t("h_no"), SMALL.bottom], ["on", t("h_on"), SMALL.h_on], ["windows", t("h_windows"), SMALL.h_windows]]), choices("peek", t("peek"), [["", t("p_icon"), SMALL.p_icon], ["line", t("p_line"), SMALL.p_line], ["dot", t("p_dot"), SMALL.p_dot], ["none", t("none"), SMALL.p_none]]), sky()].filter(Boolean)],
     ground: ["ground", () => [slider("bar", t("bar"), 0, 100, 1, 85, "%"), haze("gl_bar", "bar", "t_bar"), colours("skin", t("skin"), [["", t("sys")], ["auto", t("same")]])]],
+    corner: ["corner", corner],
     border: ["s_edge", () => pick2(colours("strip", t("strip"), [["", t("sys")], ["none", t("none")], ["auto", t("same")]]), S.mode.strip !== "none" && slider("strip_o", t("opacity"), 0, 100, 1, 100, "%", "reset"))] }],
   text: ["typography", "t_text", {
     font: ["font", () => [fonts(), slider("font_s", t("font_s"), 5, 32, .1, 10, " pt"), toggles("font_b", t("font_b")), toggles("font_i", t("font_i"))]],
@@ -768,6 +782,7 @@ $("back").onclick = () => ask({ do: "back" });
 window.tuxstyle = { receive(what) {
   if (what.hello) {
     Object.assign(S, what.hello);
+    if (!S.can.includes("corner")) delete TABS.bar[2].corner;
     Motion.start(S.effects);
     S.mode.cast = cards(S.mode); S.came = canon(S.mode); $("gear").replaceChildren(glyph("settings")); $("love").replaceChildren(glyph("heart")); $("undo").replaceChildren(glyph("arrow-back-up")); $("redo").replaceChildren(glyph("arrow-forward-up"));
     words(); controls(); list(); look(); foot();
@@ -780,6 +795,9 @@ window.tuxstyle = { receive(what) {
   if (what.closing) { ask({ do: "asking" }); leaving(() => ask({ do: "quit" })); }
   if ("changed" in what) S.changed = what.changed;
   if (what.state) { S.said = what.state; }
+  if ("corner" in what) {
+    if (what.corner && S.corner) { const at = S.corner.map(one => one[0]); what.corner.sort((a, b) => (at.indexOf(a[0]) + 1 || 999) - (at.indexOf(b[0]) + 1 || 999)); }  // nothing jumps under the finger
+    S.corner = what.corner; S.cornered = what.cornered; S.cornering = false; if (S.tab === "bar" && partOf("bar") === "corner") controls(); }
   if (what.forecast) { S.sky = what.forecast; if (what.forecast === "ready" && !S.mode.weather) change({ weather: "end" }); if (S.tab === "bar") controls(); }
   if (what.weather && what.weather !== S.weather) { S.weather = what.weather; if (S.tab === "bar") controls(); }
   if (what.update) { S.update = what.update; news(); }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0 (2027-01-01)
+
+- **What shows beside the clock, one by one, on KDE Plasma.** Bar, Notification area: each icon stays on the bar, stays only in the popup of the arrow, or does not show. It also works for the widgets that are loose on the bar, where the setting of Plasma has no effect, and for the clock and the weather. It changes at once, and "Restore how it was" undoes it.
+- **All popups keep their four round corners, on KDE Plasma**, and touch the edge with no space: the one of the arrow, the clock, the weather, the start menu. Before, with a window filling the screen, the corners beside the edge were square. Who updated from before 0.9.6 had the corners of the start menu square too: now the update turns this on.
+- Fixed: Plasma could close and open again when a widget was added to the bar. The size of each icon is now read from its file, and not from a picture of the bar.
+
 ## 0.10.0 (2027-01-01)
 
 - **Icon in the notification area**, beside the clock: a touch opens TuxStyle, and the right button changes the mode, one of yours or a ready one, or puts the system back. Turn it on in the settings, Behavior. It is a small process of its own, so the window does not stay in memory.

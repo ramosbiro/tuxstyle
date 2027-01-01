@@ -101,20 +101,38 @@ PlasmoidItem {
         if (!(cols && wide)) keep(whole, "Layout.minimumWidth", null);
         else if (beside >= 0) keep(whole, "Layout.minimumWidth", Math.max(wide, Math.round(beside + cols * Math.max(74, Math.min(launch || 48, 48) + 36))));
     }
-    // What opens from a bar loses the corners on its side when it touches it, as with a window that fills the screen: here it keeps the four, a little away from the bar.
+    // What opens from a bar loses the corners on the sides that touch the bar or the edge of the screen, as when a window fills it: here it keeps the four, and they end right at the edge.
     readonly property bool round: Plasmoid.configuration.round
     property bool rounded: false
     function loose(whole) {
         const own = whole?.Window?.window;
         if (!own || own.removeBorderStrategy === undefined || own.margin === undefined) return;
-        keep(own, "removeBorderStrategy", round ? PlasmaCore.AppletPopup.Never : null); keep(own, "margin", round ? Kirigami.Units.largeSpacing : null);
+        keep(own, "removeBorderStrategy", round ? PlasmaCore.AppletPopup.Never : null);
+        // The line between it and the bar would go out through the round corners.
+        each(own.mainItem, one => { if (one.z === 999 && /^(horizontal|vertical)-line$/.test(one.elementId || "")) { keep(one, "opacity", round ? 0 : null); return false; } }, 57);
     }
     function roundAll() {
         if (!round && !rounded) return;
         rounded = round;
         loose(menu?.fullRepresentationItem);
+        loose(corner?.hiddenLayout);  // all that is beside the clock opens in one window
         for (const box of boxOf(menu || tasks || root)?.parent?.children || []) loose(box.applet?.fullRepresentationItem);
     }
+    // What the person took from the bar: it stays as it was, with its settings, only not shown.
+    readonly property var away: Plasmoid.configuration.away
+    function hideAway() { for (const box of boxOf(tasks || corner || root)?.parent?.children || []) if (box.applet && box !== boxOf(root)) keep(box, "visible", away.includes(box.applet.plasmoid?.pluginName) ? false : null); }
+    onAwayChanged: all()
+    // What there is on the bar and beside the clock, with the names and the icons Plasma has for them, for the list in the window of TuxStyle.
+    readonly property int asks: Plasmoid.configuration.asks
+    property bool listing: false
+    onAsksChanged: if (asks > 0) { find(); listing = true; tell.restart(); }
+    Instantiator { id: rows_; active: root.listing; model: root.corner?.plasmoid?.systemTrayModel ?? null; delegate: QtObject { required property var model } }
+    Timer { id: tell; interval: 250; onTriggered: {
+        const word = value => typeof value === "string" ? value : "", beside = [], bar = [];
+        for (let i = 0; i < rows_.count; i++) { const one = rows_.objectAt(i)?.model; if (one?.itemId) beside.push([one.itemId, word(one.displayText) || word(one.display), word(one.IconName) || word(one.applet?.plasmoid?.icon) || word(one.decoration), word(one.itemType)]); }
+        for (const box of root.boxOf(root.tasks || root.corner || root)?.parent?.children || []) { const own = box.applet?.plasmoid; if (own) bar.push([own.pluginName, word(own.metaData?.name) || word(own.title), word(own.icon)]); }
+        Plasmoid.configuration.seen = JSON.stringify({ asks: root.asks, beside, bar }); root.listing = false;
+    } }
     function sizeTray() {
         const grid = corner?.visibleLayout;
         if (!grid) return;
@@ -161,33 +179,42 @@ PlasmoidItem {
         }
         else all[key] = hold.createObject(root, { target: item, property: key, value, when: true });
     }
-    function letGo(whole = false) { for (const [item, all] of held) if (whole || item.removeBorderStrategy === undefined) for (const key of Object.keys(all)) keep(item, key, null); }
-    // Some drawings have room around them inside their own picture: what is made equal is what is seen, not the picture.
-    property var shares: new Map()  // of each icon: how much of its picture the drawing takes
+    function letGo(whole = false) { for (const [item, all] of held) if (whole || item.removeBorderStrategy === undefined) for (const key of Object.keys(all)) if (whole || key !== "visible") keep(item, key, null); }
+    // Some drawings have room around them inside their own picture: what is made equal is what is seen, not the picture. It is read from
+    // the file of the icon. (A picture of the icon on the bar, with grabToImage, brought Plasma down when the bar was changing.)
+    property var shares: new Map()  // of each name: how much of its picture the drawing takes
     property var queue: []
     property var asking: null
+    property int turn: 0  // another size each time the colours change, or the picture of before would come back
+    readonly property var names: { try { return JSON.parse(Plasmoid.configuration.names || "{}"); } catch (bad) { return {}; } }  // where the icons are, and which one each program has
+    function called(icon) {
+        if (typeof icon.source === "string" || /^(file|image|qrc):/.test(String(icon.source))) return String(icon.source);
+        for (let one = icon.parent, i = 0; one && i < 12; one = one.parent, i++) if (one.smartLauncherItem !== undefined) { const id = String(one.model?.AppId || "").replace(/\.desktop$/, ""); return names.apps?.[id.toLowerCase()] || id; }
+        return "";
+    }
     function seen(icon) {
-        const known = shares.get(icon), name = String(icon.source);
-        if (known && known.name === name) return known.part;
-        if (!known) icon.Component?.destruction.connect(() => { try { shares.delete(icon); } catch (gone) {} });
-        shares.set(icon, { name, part: known?.part || 0, tries: 0 }); queue.push(icon);
-        return known?.part || 0;
+        const name = called(icon);
+        if (!name) return 0;
+        if (!shares.has(name)) shares.set(name, { part: 0, fresh: false });
+        const known = shares.get(name);
+        if (!known.fresh) { known.fresh = true; queue.push(name); }
+        return known.part;
     }
     function much(icon) { const part = seen(icon); return part ? Math.max(.85, Math.min(1.5, .86 / part)) : 1; }
     function measure() {
-        while (!asking && queue.length) {
-            const icon = queue.shift(), known = shares.get(icon);
-            try {
-                if (!known || !icon.visible || !(icon.width > 4 && icon.height > 4)) { if (known) shares.delete(icon); continue; }
-                const least = Math.min(icon.width, icon.height), wide = Math.round(64 * icon.width / least), high = Math.round(64 * icon.height / least);
-                if (wide > 256 || high > 256) continue;
-                asking = { icon, wide, high, x: Math.round((wide - 64) / 2), y: Math.round((high - 64) / 2), picture: null };
-                if (!icon.grabToImage(got => { if (!asking || asking.icon !== icon) return; asking.picture = got; sheet.loadImage(got.url); sheet.ready(); }, Qt.size(wide, high))) asking = null;
-            } catch (gone) { asking = null; }
-        }
-        late.restart();
+        if (asking || !queue.length) return;
+        const name = queue.shift(), file = names.files?.[name];
+        asking = { name, url: "", more: /^(file|qrc):/.test(name) ? [name] : name[0] === "/" ? ["file://" + name] : [...(names.theme ? ["apps", "lines", "symbols", "files"].map(part => "file://" + names.theme + "/" + part + "/" + name + ".svg") : []), ...(file ? ["file://" + file] : [])] };
+        next();
     }
-    Timer { id: late; interval: 3000; onTriggered: { root.asking = null; if (root.queue.length) root.measure(); } }  // one that never answers does not hold the others
+    function skip(one) { if (one === asking) next(); }
+    function next() {
+        late.restart();
+        asking.url = asking.more.shift() || "";
+        if (asking.url) { sheet.loadImage(asking.url, Qt.size(64 + turn, 64 + turn)); sheet.ready(); }
+        else { asking = null; Qt.callLater(measure); }
+    }
+    Timer { id: late; interval: 1500; onTriggered: { root.asking = null; if (root.queue.length) root.measure(); } }  // one that never answers does not hold the others
     Canvas {
         id: sheet
         width: 64; height: 64; opacity: 0; z: -1
@@ -195,9 +222,11 @@ PlasmoidItem {
         onImageLoaded: ready()
         function ready() {
             const now = root.asking;
-            if (!now?.picture || !available || !isImageLoaded(now.picture.url)) return;
+            if (!now || !available) return;
+            if (isImageError(now.url)) { Qt.callLater(root.skip, now); return; }
+            if (!isImageLoaded(now.url)) return;
             const pen = getContext("2d");
-            pen.clearRect(0, 0, 64, 64); pen.drawImage(now.picture.url, -now.x, -now.y, now.wide, now.high);
+            pen.clearRect(0, 0, 64, 64); pen.drawImage(now.url, 0, 0, 64, 64);
             const data = pen.getImageData(0, 0, 64, 64).data;
             const under = root.ground ? Qt.color(root.ground) : Kirigami.Theme.backgroundColor, ground = [under.r * 255, under.g * 255, under.b * 255];
             let left, top, right, bottom;
@@ -210,9 +239,9 @@ PlasmoidItem {
                 }
                 if (right - left > 12 || bottom - top > 12) break;
             }
-            unloadImage(now.picture.url);
-            const known = root.shares.get(now.icon);
-            if (known) { if (right >= left) known.part = Math.max(right - left + 1, bottom - top + 1) / 64; else if (known.tries++ < 3) root.queue.push(now.icon); }  // not drawn yet: later
+            unloadImage(now.url);
+            const known = root.shares.get(now.name);
+            if (known && right >= left) known.part = Math.max(right - left + 1, bottom - top + 1) / 64;
             root.asking = null;
             if (root.queue.length) Qt.callLater(root.measure); else root.all();
         }
@@ -221,7 +250,7 @@ PlasmoidItem {
     readonly property string inks: ground + Kirigami.Theme.textColor + Kirigami.Theme.highlightColor + Kirigami.Theme.backgroundColor  // they change with the mode, and the icons with them
     onInksChanged: { again.interval = 1200; again.restart(); }
     Timer { id: again; onTriggered: { if (interval < 6000) { interval = 6000; Qt.callLater(restart); }  // the second time, when all of them have their new colours
-        root.queue = []; root.asking = null; for (const known of root.shares.values()) known.name = ""; root.all(); } }
+        root.queue = []; root.asking = null; root.turn = (root.turn + 1) % 32; for (const known of root.shares.values()) known.fresh = false; root.all(); } }
     function inLayout(item) { const up = item.parent; return up?.layoutDirection !== undefined && up.padding === undefined; }
     function laid(item, size = root.size) { for (const key of ["minimum", "preferred", "maximum"]) { keep(item, "Layout." + key + "Width", size); keep(item, "Layout." + key + "Height", size); } keep(item, "Layout.alignment", Qt.AlignCenter); }
     function boxOf(item) { let box = item; while (box && box.applet === undefined) box = box.parent; return box; }
@@ -311,8 +340,9 @@ PlasmoidItem {
     Timer { interval: 1500; running: true; repeat: true; onTriggered: root.widen() }
     function smallest(list) { let least = 0; each(list, one => { if (one.inPopup === false && one.smartLauncherItem !== undefined) { if (one.visible && one.width > 0) least = least ? Math.min(least, one.width) : one.width; return false; } }); return least; }
     Timer { interval: 5000; running: root.looked < 4; repeat: true; onTriggered: { root.looked++; if (!root.tasks) root.find(); root.mend(); } }
-    function all() { if (!menu || !corner || !tasks) find(); if (launch || cols || rows || was.size) sizeMenu(); roundAll(); sizeBar(); sizePeek(); if (tray || was.size) sizeTray(); if (even || was.size) sizeApps(); if (queue.length && !asking) measure(); }
+    function all() { if (!menu || !corner || !tasks) find(); if (launch || cols || rows || was.size) sizeMenu(); hideAway(); roundAll(); sizeBar(); sizePeek(); if (tray || was.size) sizeTray(); if (even || was.size) sizeApps(); if (queue.length && !asking) measure(); }
     onRoundChanged: all()
+    onNamesChanged: { for (const known of shares.values()) known.fresh = false; all(); }
     onAppsChanged: all()
     onGapChanged: all()
     onPeekChanged: all()
@@ -323,11 +353,11 @@ PlasmoidItem {
     onRowsChanged: all()
     Connections { target: root.menu; ignoreUnknownSignals: true; function onExpandedChanged() { root.all(); } }
     // The menu makes its icons as they come into sight; the rest of the time it is only looked at now and then.
-    Timer { interval: root.menu?.expanded ? 60 : 1500; running: root.launch > 0 || root.cols > 0 || root.rows > 0 || root.even || root.round || root.peek !== ""; repeat: true; triggeredOnStart: true; onTriggered: root.all() }
+    Timer { interval: root.menu?.expanded ? 60 : 1500; running: root.launch > 0 || root.cols > 0 || root.rows > 0 || root.even || root.round || root.away.length > 0 || root.peek !== ""; repeat: true; triggeredOnStart: true; onTriggered: root.all() }
 }
 """
 CONFIG = """<?xml version="1.0" encoding="UTF-8"?>
-<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"><kcfgfile name=""/><group name="General"><entry name="launch" type="Int"><default>0</default></entry><entry name="apps" type="Int"><default>0</default></entry><entry name="wide" type="Int"><default>0</default></entry><entry name="high" type="Int"><default>0</default></entry><entry name="cols" type="Int"><default>0</default></entry><entry name="rows" type="Int"><default>0</default></entry><entry name="ground" type="String"><default></default></entry><entry name="peek" type="String"><default></default></entry><entry name="round" type="Bool"><default>false</default></entry><entry name="gap" type="Int"><default>-1</default></entry></group></kcfg>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"><kcfgfile name=""/><group name="General"><entry name="launch" type="Int"><default>0</default></entry><entry name="apps" type="Int"><default>0</default></entry><entry name="wide" type="Int"><default>0</default></entry><entry name="high" type="Int"><default>0</default></entry><entry name="cols" type="Int"><default>0</default></entry><entry name="rows" type="Int"><default>0</default></entry><entry name="ground" type="String"><default></default></entry><entry name="peek" type="String"><default></default></entry><entry name="round" type="Bool"><default>false</default></entry><entry name="names" type="String"><default></default></entry><entry name="away" type="StringList"><default></default></entry><entry name="asks" type="Int"><default>0</default></entry><entry name="seen" type="String"><default></default></entry><entry name="gap" type="Int"><default>-1</default></entry></group></kcfg>
 """
 
 

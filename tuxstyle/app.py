@@ -1,5 +1,6 @@
 """The window, and what goes between the page in it (web/) and the system. The page comes from the program itself, by an
 address that only exists in this window: nothing listens on the network, and nothing from outside can be opened in it."""
+import base64
 import json
 import mimetypes
 import os
@@ -22,7 +23,7 @@ for version in ("4.1", "4.0"):
         continue
 from gi.repository import WebKit2  # noqa: E402
 
-from . import APP_ID, __version__, desktop, effects, i18n, icons, modes, tray, update  # noqa: E402
+from . import APP_ID, __version__, corner, desktop, effects, i18n, icons, modes, tray, update  # noqa: E402
 from .config import Config, colours  # noqa: E402
 from .update import Updater, lasting, timer  # noqa: E402
 
@@ -193,7 +194,7 @@ class App(Gtk.Application):
 
     def _in_back(self, work, done):
         if self._busy:
-            return
+            return False
         self._busy = True
 
         def run():
@@ -208,6 +209,7 @@ class App(Gtk.Application):
             self._busy = False
             done(found)
         threading.Thread(target=run, daemon=True).start()
+        return True
 
     def _do_apply(self, what):
         mode = modes.clean(what.get("mode"))
@@ -227,6 +229,29 @@ class App(Gtk.Application):
 
     def _do_tray(self, what): tray.enable(what.get("on") is True)
 
+    def _do_corner(self, what):
+        """The list of what is beside the clock, after one change, or as it was before the first one."""
+        change, was = (what.get("id"), what.get("how")) if what.get("id") else None, self.config["corner"] if what.get("back") else None
+
+        def done(found):
+            if found and change and not self.config["corner"]:
+                self.config.change(corner=found["was"])
+            elif found and was:
+                self.config.change(corner={})
+            self.tell(corner=[[*one[:2], self._picture(one[2]), *one[3:]] for one in corner.rows(found)] if found else [], cornered=bool(self.config["corner"]))
+        if not self._in_back(lambda: self.desktop.corner(change, was or None), done):
+            GLib.timeout_add(300, lambda: self._do_corner(what) and False)
+
+    def _picture(self, name):
+        """An icon of the system, by its name, for the page."""
+        light = self.desktop.light()
+        try:
+            info = Gtk.IconTheme.get_default().lookup_icon(name, 48, 0) if name else None
+            drawn = info and (info.load_symbolic(Gdk.RGBA(.1, .1, .1, 1) if light else Gdk.RGBA(.95, .95, .95, 1))[0] if info.is_symbolic() else info.load_icon())
+            return "data:image/png;base64," + base64.b64encode(drawn.save_to_bufferv("png", [], [])[1]).decode() if drawn else ""
+        except GLib.Error:
+            return ""
+
     def _do_forecast(self, _what):
         def done(found):
             self.tell(weather=self.desktop.weather(), forecast="ready" if found else "failed")
@@ -237,11 +262,14 @@ class App(Gtk.Application):
             return
         self.tell(state="applying")
 
+        was = self.config["corner"]
+
         def done(found):
             if found:
-                self.config.change(before={}, worn={})
+                self.config.change(before={}, worn={}, corner={})
+                self.tell(corner=None)
             self.tell(state="went_back" if found else "failed", changed=bool(self.config["before"]), weather=self.desktop.weather())
-        self._in_back(lambda: self.desktop.back(self.config["before"]) or True, done)
+        self._in_back(lambda: (was and self.desktop.corner(None, was), self.desktop.back(self.config["before"])) and True, done)
 
     def _do_export(self, what):
         mode = modes.clean(what.get("mode"), "TuxStyle")

@@ -265,5 +265,14 @@
  "sup_yes": "Wesprzyj",
  "sup_no": "Nie, dziękuję",
  "tray": "Ikona w obszarze powiadomień",
- "tray_note": "Dotknij ikony obok zegara, aby otworzyć TuxStyle. Prawy przycisk zmienia tryb."
+ "tray_note": "Dotknij ikony obok zegara, aby otworzyć TuxStyle. Prawy przycisk zmienia tryb.",
+ "corner": "Obszar powiadomień",
+ "c_note": "Wybierz, co widać obok zegara, co zostaje tylko w okienku strzałki, a czego nie widać. Zmiana działa od razu.",
+ "c_auto": "Automatycznie",
+ "c_bar": "Na pasku",
+ "c_popup": "W okienku",
+ "c_off": "Ukryte",
+ "c_back": "Przywróć poprzedni stan",
+ "c_wait": "Odczytywanie paska…",
+ "c_none": "Nie udało się odczytać paska."
 }

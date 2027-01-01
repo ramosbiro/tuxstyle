@@ -6,7 +6,7 @@ from gi.repository import GLib
 
 from .modes import COLOR, clean
 
-DEFAULTS = {"modes": [], "mode": {}, "worn": {}, "language": "", "updates": True, "update_checked": 0, "told": "", "size": [1180, 780], "before": {}, "live": False, "colors": [], "since": 0, "invited": False}
+DEFAULTS = {"modes": [], "mode": {}, "worn": {}, "language": "", "updates": True, "update_checked": 0, "told": "", "size": [1180, 780], "before": {}, "live": False, "colors": [], "since": 0, "invited": False, "corner": {}}
 
 
 def colours(given):

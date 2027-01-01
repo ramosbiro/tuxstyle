@@ -265,5 +265,14 @@
  "sup_yes": "Apoiar",
  "sup_no": "Não, obrigado",
  "tray": "Ícone na área de notificação",
- "tray_note": "Toque no ícone ao lado do relógio para abrir o TuxStyle. O botão direito troca o modo."
+ "tray_note": "Toque no ícone ao lado do relógio para abrir o TuxStyle. O botão direito troca o modo.",
+ "corner": "Área de notificação",
+ "c_note": "Escolha o que aparece ao lado do relógio, o que fica só no balão da seta e o que não aparece. A mudança vale na hora.",
+ "c_auto": "Automático",
+ "c_bar": "Na barra",
+ "c_popup": "No balão",
+ "c_off": "Oculto",
+ "c_back": "Restaurar como estava",
+ "c_wait": "Lendo a barra…",
+ "c_none": "Não foi possível ler a barra."
 }

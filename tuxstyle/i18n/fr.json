@@ -265,5 +265,14 @@
  "sup_yes": "Soutenir",
  "sup_no": "Non, merci",
  "tray": "Icône dans la zone de notification",
- "tray_note": "Touchez l’icône près de l’horloge pour ouvrir TuxStyle. Le bouton droit change le mode."
+ "tray_note": "Touchez l’icône près de l’horloge pour ouvrir TuxStyle. Le bouton droit change le mode.",
+ "corner": "Zone de notification",
+ "c_note": "Choisissez ce qui apparaît près de l’horloge, ce qui reste dans la bulle de la flèche et ce qui n’apparaît pas. Le changement est immédiat.",
+ "c_auto": "Automatique",
+ "c_bar": "Dans la barre",
+ "c_popup": "Dans la bulle",
+ "c_off": "Masqué",
+ "c_back": "Rétablir l’état précédent",
+ "c_wait": "Lecture de la barre…",
+ "c_none": "Impossible de lire la barre."
 }

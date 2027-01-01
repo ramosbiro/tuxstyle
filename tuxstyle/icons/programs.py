@@ -2,6 +2,7 @@
 all sit together. Nothing is taken from the program: it is read from the icons already installed in this computer."""
 import base64
 import glob
+import json
 import os
 import re
 
@@ -13,20 +14,37 @@ SIDE, NAME = 144, re.compile(r"[A-Za-z0-9][\w.+-]*")
 def _homes(): return [GLib.get_user_data_dir(), *GLib.get_system_data_dirs(), "/var/lib/flatpak/exports/share", os.path.join(GLib.get_user_data_dir(), "flatpak", "exports", "share")]
 
 
+def _entries():
+    """(name of the file, what is written in it) of each program of this computer, the ones of the user first."""
+    for home in dict.fromkeys(_homes()):
+        base = os.path.join(home, "applications")
+        for path in glob.glob(os.path.join(glob.escape(base), "**", "*.desktop"), recursive=True):
+            try:
+                with open(path, encoding="utf-8", errors="replace") as file:
+                    yield os.path.relpath(path, base).replace(os.sep, "-")[:-8], file.read(1 << 16).split("\n[Desktop Action")[0]
+            except OSError:
+                continue
+
+
 def _wanted(known):
     """The names of icon that the programs of this computer ask for and that have no drawing of ours."""
     found = set()
-    for home in dict.fromkeys(_homes()):
-        for path in glob.glob(os.path.join(glob.escape(home), "applications", "**", "*.desktop"), recursive=True):
-            try:
-                with open(path, encoding="utf-8", errors="replace") as file:
-                    entry = file.read(1 << 16).split("\n[Desktop Action")[0]
-            except OSError:
-                continue
-            icon = re.search(r"^Icon=(.+)$", entry, re.M)
-            if icon and NAME.fullmatch(icon[1].strip()) and icon[1].strip() not in known and not re.search(r"^NoDisplay=true", entry, re.M):
-                found.add(icon[1].strip())
+    for _name, entry in _entries():
+        icon = re.search(r"^Icon=(.+)$", entry, re.M)
+        if icon and NAME.fullmatch(icon[1].strip()) and icon[1].strip() not in known and not re.search(r"^NoDisplay=true", entry, re.M):
+            found.add(icon[1].strip())
     return sorted(found)
+
+
+def where(theme):
+    """JSON, for the bar, that only knows the program: its icon, where the two have not the same name, the folder of the theme, and the file of what is not in it."""
+    found = {}
+    for name, entry in _entries():
+        icon = re.search(r"^Icon=(.+)$", entry, re.M)
+        if icon and icon[1].strip():
+            found.setdefault(name.lower(), (name, icon[1].strip()))
+    files = _files({icon for _name, icon in found.values() if not os.path.exists(os.path.join(theme, "apps", icon + ".svg"))})
+    return json.dumps({"theme": theme, "apps": {key: icon for key, (name, icon) in found.items() if icon != name}, "files": files})
 
 
 def _files(names):

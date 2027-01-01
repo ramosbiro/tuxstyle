@@ -265,5 +265,14 @@
  "sup_yes": "Ủng hộ",
  "sup_no": "Không, cảm ơn",
  "tray": "Biểu tượng trong khu vực thông báo",
- "tray_note": "Chạm vào biểu tượng cạnh đồng hồ để mở TuxStyle. Nút phải đổi chế độ."
+ "tray_note": "Chạm vào biểu tượng cạnh đồng hồ để mở TuxStyle. Nút phải đổi chế độ.",
+ "corner": "Khu vực thông báo",
+ "c_note": "Chọn mục hiện cạnh đồng hồ, mục chỉ nằm trong cửa sổ mũi tên và mục không hiện. Thay đổi có hiệu lực ngay.",
+ "c_auto": "Tự động",
+ "c_bar": "Trên thanh",
+ "c_popup": "Trong cửa sổ mũi tên",
+ "c_off": "Ẩn",
+ "c_back": "Khôi phục như cũ",
+ "c_wait": "Đang đọc thanh…",
+ "c_none": "Không đọc được thanh."
 }

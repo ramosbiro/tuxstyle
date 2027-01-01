@@ -14,7 +14,7 @@ import time
 
 from gi.repository import Gio, GLib
 
-from . import __version__, effects, forecast, gtk, icons, layout, overlays, plasma, sizes, windows
+from . import __version__, corner, effects, forecast, gtk, icons, layout, overlays, plasma, sizes, windows
 from .modes import HAZE, clean, highlight, main, own_buttons
 from .modes import menus as around
 from .modes import windows as wanted
@@ -122,6 +122,7 @@ class Desktop:
     def forecast(self): pass  # puts our own forecast where there is none
     def weather(self): return "on"  # "ours": put on the bar by us; "off": it can be put there; "missing": it is not installed
 
+    theme = ""  # the folder of the icons that were just drawn
     coming = None  # the mode that takes the place of the one being taken away
 
     def light(self):
@@ -150,7 +151,8 @@ class Desktop:
         light = self.light()
         code = hashlib.sha256((__version__ + json.dumps(mode, sort_keys=True) + str(light)).encode()).hexdigest()[:8]
         theme, home = PREFIX + code, os.path.join(self.data, "icons")
-        icons.write(os.path.join(home, theme), mode, light)
+        self.theme = os.path.join(home, theme)
+        icons.write(self.theme, mode, light)
         worked = self.icons(theme)
         if highlight(mode) and "accent" in self.can:
             self.accent(highlight(mode))
@@ -211,7 +213,7 @@ class Plasma(Desktop):
         super().__init__()
         self._readc, self._writec = _tool("kreadconfig6", "kreadconfig5"), _tool("kwriteconfig6", "kwriteconfig5")
         self.styles = os.path.join(self.data, "plasma", "desktoptheme")
-        self.can = (*self.can, "ctx_o", *(HAZE if self._plugin(GLASSY) else HAZE[2:]))  # the blur of KWin itself only takes the menus and the bar
+        self.can = (*self.can, "corner", "ctx_o", *(HAZE if self._plugin(GLASSY) else HAZE[2:]))  # the blur of KWin itself only takes the menus and the bar
 
     def get(self, file, group, key):
         found = _run(self._readc, "--file", file, "--group", group, "--key", key) if self._readc else None
@@ -641,14 +643,15 @@ class Plasma(Desktop):
         """After an update, of TuxStyle or of the round corners, the windows are drawn again as they were asked for."""
         if os.path.isdir(self._forecast()) and forecast.write(self._forecast()) and not os.path.isdir(self._helper()):
             self._reload()
-        before = config["before"]
-        if before and before.get("desktop") == self.name and before.get("drawn") != self.drawn() and os.path.isdir(self._helper()) and sizes.write(self._helper()):
+        if os.path.isdir(self._helper()) and sizes.write(self._helper()):
             self._reload()
         super().renew(config)
 
     def _stay(self, mode):
-        edge = self._plasma(layout.ask(layout.CHANGE, {**dict.fromkeys(layout.KEYS, ""), **dict.fromkeys(layout.SIZES), "thick": None, "size": None, "desk": None, "ours": "", "wide": None, "high": None, "apart": False})).strip()
-        self._plasma(layout.ask(layout.GROUND, {"ground": around(mode)["skin"] or ""}))
+        edge = self._plasma(layout.ask(layout.CHANGE, {**dict.fromkeys(layout.KEYS, ""), **dict.fromkeys(layout.SIZES), "thick": None, "size": None, "desk": None, "ours": "", "wide": None, "high": None, "apart": False, "names": icons.programs.where(self.theme)})).strip()
+        if self._apart(mode):
+            sizes.write(self._helper())
+        self._plasma(layout.ask(layout.GROUND, {"ground": around(mode)["skin"] or "", "round": self._apart(mode), "names": icons.programs.where(self.theme)}))
         self._trace(main(mode) if mode["hide"] in ("on", "windows") else "", edge)
 
     def _shaders(self): return os.path.join(self.data, "kwin", "shaders")
@@ -743,6 +746,24 @@ class Plasma(Desktop):
             self._glass(None)
         self._sweep(os.path.join(self.data, "aurorae", "themes"))
 
+    def corner(self, change=None, was=None):
+        """What is on the bar and beside the clock, after one change; None: this Plasma did not tell."""
+        new = sizes.write(self._helper())
+        if new and self._plasma(corner.HAVE).strip() == "yes":
+            self._reload()
+        if was is not None:
+            self._plasma(layout.ask(corner.PUT, was))
+        number = self._plasma(corner.ASK).strip()
+        for _again in range(20):
+            time.sleep(.15)
+            found = corner.read(self._plasma(corner.READ), number)
+            if found:
+                found["was"] = corner.kept(found)
+                if change and corner.change(found, *change):
+                    self._plasma(layout.ask(corner.PUT, corner.kept(found)))
+                return found
+        return None
+
     def _reload(self):
         """Plasma reads a widget only when it starts: the bar starts again, by itself, in a few seconds. The programs stay open."""
         service = "plasma-plasmashell.service"
@@ -770,15 +791,18 @@ class Plasma(Desktop):
                 time.sleep(.8)
             self._plasma(layout.ask(layout.HIDE, {"hide": how}))
 
+    @staticmethod
+    def _apart(mode): return any(mode[key] not in ("", None) for key in ("curve", "menus", "hem", "hem_w"))
+
     def arrange(self, mode):
         size = mode["size"]
-        apart = any(mode[key] not in ("", None) for key in ("curve", "menus", "hem", "hem_w"))
+        apart = self._apart(mode)
         if apart or any(mode[key] is not None for key in ("launch", "apps", "gap", "cols", "rows")) or mode["peek"] or mode["align"] == "center":
             there = os.path.isdir(self._helper())
             if sizes.write(self._helper()) and there:
                 self._reload()
         was = self._come_out(mode["edge"])
-        edge = self._plasma(layout.ask(layout.CHANGE, {**{key: mode[key] for key in (*layout.KEYS, *layout.SIZES)}, "ground": around(mode)["skin"] or "", "ours": forecast.NAME if os.path.isdir(self._forecast()) else "", "float": mode["float"], "wide": mode["menu_w"], "high": mode["menu_h"], "apart": apart, "desk": layout.desk_size(size) if size else None}))
+        edge = self._plasma(layout.ask(layout.CHANGE, {**{key: mode[key] for key in (*layout.KEYS, *layout.SIZES)}, "ground": around(mode)["skin"] or "", "ours": forecast.NAME if os.path.isdir(self._forecast()) else "", "float": mode["float"], "wide": mode["menu_w"], "high": mode["menu_h"], "apart": apart, "names": icons.programs.where(self.theme), "desk": layout.desk_size(size) if size else None}))
         self._hide(layout.HIDING.get(mode["hide"], was), was)
         self._trace(main(mode) if mode["hide"] in ("on", "windows") else "", mode["edge"] or edge.strip())
         mode = {**mode, **layout.menu(mode)}
@@ -795,8 +819,8 @@ class Plasma(Desktop):
                 was = self._come_out((had_.get("bar") or {}).get("edge"))
                 if self._plasma(layout.ask(layout.BACK, had_)).strip() == "again":
                     time.sleep(.5)
-                    self._plasma(layout.ask(layout.BACK, {**had_, "last": True}))
-                    sizes.drop(self._helper())
+                    if self._plasma(layout.ask(layout.BACK, {**had_, "last": True})).strip() != "kept":
+                        sizes.drop(self._helper())
                 if was and (had_["bar"].get("hiding") or "none") != "none":
                     self._hide("none", was)
                     self._hide(had_["bar"]["hiding"], was)

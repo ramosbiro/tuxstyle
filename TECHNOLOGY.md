@@ -41,7 +41,7 @@ The page and the program exchange small JSON messages. The page never touches th
 ## Engineering decisions
 
 1. **The same shader in the preview and on the desktop.** A preview written apart would soon stop matching the real effect. All the shader drawings are in [effects.glsl](tuxstyle/web/effects.glsl), which the page compiles with WebGL and [effects.py](tuxstyle/effects.py) turns into a KWin effect. The choices are written as constants in one shader for each moment (open, close, and so on). What is seen in the preview is the code that runs, and two moments never share values.
-2. **Measuring what is seen, not the picture.** Icons of the same size look different when a drawing has empty room around it. A hidden widget, in [sizes.py](tuxstyle/sizes.py), takes a picture of each icon of the bar, reads its pixels on a 64 by 64 canvas and finds the box that is really painted. Pixels too close to the color of the bar do not count. The icon is then enlarged or reduced, within limits, so that all of them look the same size.
+2. **Measuring what is seen, not the picture.** Icons of the same size look different when a drawing has empty room around it. A hidden widget, in [sizes.py](tuxstyle/sizes.py), finds the file of each icon of the bar, reads its pixels on a 64 by 64 canvas and finds the box that is really painted. Pixels too close to the color of the bar do not count. The icon is then enlarged or reduced, within limits, so that all of them look the same size.
 3. **A way back designed first.** The first time, the state of the system is noted, including which settings had no value, so that they go back to having none. When another mode is applied, what only the old one had changed is restored before. In `gtk.css` the program only touches a marked block, in [gtk.py](tuxstyle/gtk.py), and the lines of the person stay as they were.
 4. **Getting past the icon cache of Plasma.** Open programs repaint their icons only when a color changes, and Plasma keeps each picture by the colors it was painted with. `settled()`, in [desktop.py](tuxstyle/desktop.py), moves a few colors by at most 3 in 255, to a tone not used lately. The icons change at once, and nobody sees the difference. On the way back, the original colors return exactly.
 5. **Extending the shader of another effect, only when it is recognized.** A translucent background drawn as a separate effect stretched the picture while a window was resized. When the *Rounded Corners* effect is installed, [overlays.py](tuxstyle/overlays.py) adds the drawing to a copy of its shader in the home folder. If the text is not one it knows, or somebody else put a file there, nothing is changed and a separate effect is used.
@@ -50,7 +50,7 @@ The page and the program exchange small JSON messages. The page never touches th
 
 ## Numbers
 
-Counted in this repository, version 0.9.7.
+Counted in this repository, version 0.11.0.
 
 | What | Count |
 |---|---|
@@ -61,7 +61,7 @@ Counted in this repository, version 0.9.7.
 | Drawings of icons / different icon names they serve | 174 / 2,768 |
 | Fields in a mode | 89 |
 | Languages / texts in each one | 18 / 260 |
-| Automated tests | 46 |
+| Automated tests | 60 |
 
 ## Quality and releases
 
