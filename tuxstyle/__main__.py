@@ -6,8 +6,28 @@ HELP = """tuxstyle                 opens the window
 tuxstyle --apply MODE    colorful, dark, light or the name of one of yours, without the window
 tuxstyle --back          the system goes back to how it was
 tuxstyle --list          the modes
+tuxstyle --tray          the icon in the notification area
 tuxstyle --update        looks for a new version
 tuxstyle --version"""
+
+
+def _tray():
+    """The icon in the notification area: a touch opens the window, and the menu changes the mode."""
+    from . import i18n, modes, tray
+    from .config import Config
+
+    def menu(start, leave):
+        config = Config()
+        i18n.chosen = config["language"]
+        worn = config["worn"] if config["before"] else {}
+
+        def wear(name):  # an open window does it itself, or it would forget how the system was before
+            return lambda: tray.ask_window("wear", name) if tray.window_open() else start("--apply", name)
+        ready = [(i18n._("m_" + name), wear(name), bool(worn) and {**modes.clean(what), "name": ""} == {**worn, "name": ""}) for name, what in modes.READY.items()]
+        own = [(one["name"], wear(one["name"]), one == worn) for one in config["modes"]]
+        back = [None, (i18n._("back"), lambda: tray.ask_window("undress", "") if tray.window_open() else start("--back"), None)] if config["before"] else []
+        return [*ready, *([None] if own else []), *own, *back, None, ("TuxStyle", start, None), (i18n._("close"), leave, None)]
+    return tray.run(menu)
 
 
 def main():
@@ -18,6 +38,8 @@ def main():
     if words[:1] in (["--help"], ["-h"]):
         print(HELP)
         return 0
+    if words[:1] == ["--tray"]:
+        return _tray()
     if words[:1] and words[0] in ("--apply", "--back", "--list", "--update", "--renew"):
         from . import desktop, modes, update
         from .config import Config

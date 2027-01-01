@@ -13,7 +13,7 @@ check:
 
 install:
 	install -d $(APP)/icons $(APP)/i18n $(APP)/web $(DESTDIR)$(PREFIX)/bin
-	install -m644 tuxstyle/*.py $(APP)/
+	install -m644 tuxstyle/*.py tuxstyle/*.svg $(APP)/
 	install -m644 tuxstyle/icons/*.py tuxstyle/icons/*.json tuxstyle/icons/LICENSE-tabler $(APP)/icons/
 	install -m644 tuxstyle/i18n/*.py tuxstyle/i18n/*.json $(APP)/i18n/
 	install -m644 tuxstyle/web/* $(APP)/web/
@@ -38,6 +38,7 @@ install-user:
 uninstall-user:
 	-$(HOME)/.local/bin/tuxstyle --back
 	-systemctl --user disable --now tuxstyle-update.timer
+	rm -f $(HOME)/.config/autostart/$(ID).Tray.desktop
 	rm -rf $(HOME)/.local/share/tuxstyle
 	rm -f $(HOME)/.local/bin/tuxstyle $(HOME)/.local/share/applications/$(ID).desktop $(HOME)/.local/share/icons/hicolor/scalable/apps/$(ID).svg \
 	      $(HOME)/.local/share/metainfo/$(ID).metainfo.xml $(HOME)/.local/share/man/man1/tuxstyle.1 $(HOME)/.config/systemd/user/tuxstyle-update.service $(HOME)/.config/systemd/user/tuxstyle-update.timer

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.0 (2027-01-01)
+
+- **Icon in the notification area**, beside the clock: a touch opens TuxStyle, and the right button changes the mode, one of yours or a ready one, or puts the system back. Turn it on in the settings, Behavior. It is a small process of its own, so the window does not stay in memory.
+- The icon follows the colors of the panel, in KDE Plasma and in the other desktops that show these icons. GNOME needs the AppIndicator extension, and the settings have the link there.
+
 ## 0.9.7 (2026-12-31)
 
 - In the border of the icons, "Color of each icon" is only words: the square beside it showed one colour, and each icon has its own.

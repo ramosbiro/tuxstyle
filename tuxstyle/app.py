@@ -22,13 +22,13 @@ for version in ("4.1", "4.0"):
         continue
 from gi.repository import WebKit2  # noqa: E402
 
-from . import APP_ID, __version__, desktop, effects, i18n, icons, modes, update  # noqa: E402
+from . import APP_ID, __version__, desktop, effects, i18n, icons, modes, tray, update  # noqa: E402
 from .config import Config, colours  # noqa: E402
 from .update import Updater, lasting, timer  # noqa: E402
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 WEB = os.path.join(HERE, "web")
-LINKS = {"support": "https://ramosbiro.github.io/apoio/", "whats_new": "https://github.com/ramosbiro/tuxstyle/releases", "website": "https://ramosbiro.github.io/tuxstyle/", "code": "https://github.com/ramosbiro/tuxstyle", "report": "https://github.com/ramosbiro/tuxstyle/issues/new/choose"}
+LINKS = {"appindicator": "https://extensions.gnome.org/extension/615/appindicator-support/", "support": "https://ramosbiro.github.io/apoio/", "whats_new": "https://github.com/ramosbiro/tuxstyle/releases", "website": "https://ramosbiro.github.io/tuxstyle/", "code": "https://github.com/ramosbiro/tuxstyle", "report": "https://github.com/ramosbiro/tuxstyle/issues/new/choose"}
 POLICY = "default-src tuxstyle:; style-src tuxstyle: 'unsafe-inline'; img-src tuxstyle: data:; object-src 'none'; base-uri 'none'; form-action 'none'"
 
 
@@ -57,6 +57,10 @@ class App(Gtk.Application):
         self.config = Config()
         i18n.chosen = self.config["language"]
         self.desktop = desktop.find()
+        for name, act in (("wear", self._wear), ("undress", lambda _name: self._do_back(None))):  # asked by the icon in the notification area
+            action = Gio.SimpleAction.new(name, GLib.VariantType.new("s"))
+            action.connect("activate", lambda _a, value, act=act: act(value.unpack()))
+            self.add_action(action)
         self.updater = Updater(self.config, self._unseen, lambda _v: None, self._restart)  # with the window in use it waits for the button, or for the end
         GLib.timeout_add_seconds(30, self._newer)
         self.updater.watch = self._updating
@@ -157,7 +161,7 @@ class App(Gtk.Application):
 
     def _do_hello(self, _what):
         self._ready = True
-        self.tell(hello={"version": __version__, "texts": i18n.texts(), "language": i18n.language(), "languages": i18n.names(), "chosen": self.config["language"], "updates": self.config["updates"],
+        self.tell(hello={"version": __version__, "texts": i18n.texts(), "language": i18n.language(), "languages": i18n.names(), "chosen": self.config["language"], "updates": self.config["updates"], "tray": tray.enabled(), "gnome": tray.needs_extension(),
                          "ready": {key: modes.clean(what) for key, what in modes.READY.items()}, "modes": self.config["modes"], "mode": self.config["mode"],
                          "desktop": self.desktop.name, "can": self.desktop.can, "changed": bool(self.config["before"]), "light": self.desktop.light(), "fonts": self._fonts(), "drawings": icons.drawings(), "glyphs": icons.glyphs(), "weather": self.desktop.weather(), "live": self.config["live"], "effects": effects.for_page(), "colors": self.config["colors"], "invite": self._invite()})
         threading.Thread(target=self._logos, daemon=True).start()
@@ -215,6 +219,13 @@ class App(Gtk.Application):
                 self.config.change(before=found[1], mode=mode, worn=mode)
             self.tell(state="applied" if found and found[0] else "failed", changed=bool(self.config["before"]), weather=self.desktop.weather())
         self._in_back(lambda: self.desktop.apply(mode, self.config["before"]), done)
+
+    def _wear(self, name):
+        mode = next((one for one in self.config["modes"] if one["name"] == name), None) or modes.READY.get(name)
+        if mode is not None:
+            self._do_apply({"mode": {"name": name, **mode}})
+
+    def _do_tray(self, what): tray.enable(what.get("on") is True)
 
     def _do_forecast(self, _what):
         def done(found):
