@@ -23,7 +23,7 @@ for version in ("4.1", "4.0"):
         continue
 from gi.repository import WebKit2  # noqa: E402
 
-from . import APP_ID, __version__, corner, desktop, effects, i18n, icons, modes, tray, update  # noqa: E402
+from . import APP_ID, __version__, corner, desktop, effects, i18n, icons, modes, start, tray, update  # noqa: E402
 from .config import Config, colours  # noqa: E402
 from .update import Updater, lasting, timer  # noqa: E402
 
@@ -242,6 +242,17 @@ class App(Gtk.Application):
         if not self._in_back(lambda: self.desktop.corner(change, was or None), done):
             GLib.timeout_add(300, lambda: self._do_corner(what) and False)
 
+    def _do_start(self, what):
+        """Our own start menu: on, off, or one of its parts. What left the bar is remembered, and comes back with its settings."""
+        on, change = what.get("on") if isinstance(what.get("on"), bool) else None, start.clean(what.get("key"), what.get("value"))
+
+        def work():
+            if on is not None:
+                return start.swap(self.config, self.desktop, on, self.config["worn"] or None)
+            return self.desktop.start(change=dict([change]) if change else None) or {"on": False, "some": False}
+        if not self._in_back(work, lambda found: self.tell(start=found or {"on": False, "some": False})):
+            GLib.timeout_add(300, lambda: self._do_start(what) and False)
+
     def _picture(self, name):
         """An icon of the system, by its name, for the page."""
         light = self.desktop.light()
@@ -264,12 +275,20 @@ class App(Gtk.Application):
 
         was = self.config["corner"]
 
+        def work():
+            if was:
+                self.desktop.corner(None, was)
+            if self.config["start"].get("on"):
+                start.swap(self.config, self.desktop, False)
+            self.desktop.back(self.config["before"])
+            return True
+
         def done(found):
             if found:
                 self.config.change(before={}, worn={}, corner={})
-                self.tell(corner=None)
+                self.tell(corner=None, start=None)
             self.tell(state="went_back" if found else "failed", changed=bool(self.config["before"]), weather=self.desktop.weather())
-        self._in_back(lambda: (was and self.desktop.corner(None, was), self.desktop.back(self.config["before"])) and True, done)
+        self._in_back(work, done)
 
     def _do_export(self, what):
         mode = modes.clean(what.get("mode"), "TuxStyle")

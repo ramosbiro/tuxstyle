@@ -1,0 +1,6 @@
+{
+ "KPackageStructure": "Plasma/Applet",
+ "KPlugin": { "Id": "io.github.ramosbiro.tuxstyle.startmenu", "Name": "TuxStyle: start menu", "Name[pt_BR]": "TuxStyle: menu iniciar", "Description": "Programs, groups and places", "Description[pt_BR]": "Programas, grupos e locais", "Category": "Application Launchers", "Icon": "start-here-kde", "License": "GPL-3.0-or-later", "Website": "https://github.com/ramosbiro/tuxstyle" },
+ "X-Plasma-API-Minimum-Version": "6.0",
+ "X-Plasma-Provides": ["org.kde.plasma.launchermenu"]
+}

@@ -424,6 +424,21 @@ function corner() {
     return line; }));
   return [card(t("corner"), make("small", { textContent: t("c_note") }), list, S.cornered && make("button", { type: "button", className: "wide", textContent: t("c_back"), onclick: () => { S.corner = null; S.cornering = true; controls(); ask({ do: "corner", back: true }); } }))];
 }
+/* Our own start menu. It changes at once, as what is beside the clock. */
+function ownStart() {
+  if (!S.can.includes("own_start")) return null;
+  if (!S.begin) { if (!S.beginning) { S.beginning = true; ask({ do: "start" }); } return null; }
+  if (!S.begin.some) return null;
+  const busy = S.beginning, go = make("button", { type: "button", className: "wide", disabled: busy, textContent: t(S.begin.on ? "st_own_plain" : "st_own_use"), onclick: () => { S.beginning = true; go.disabled = true; ask({ do: "start", on: !S.begin.on }); } });
+  const pages = ["liked", "programs", "places"], parts = S.begin.on ? [["side", "st_show_side"], ...pages.map(one => [one, "st_show_" + one]), ["person", "st_show_person"], ["power", "st_show_power"]].map(([key, text]) => {
+    const box = make("input", { type: "checkbox", checked: S.begin[key], disabled: S.begin[key] && pages.includes(key) && pages.filter(one => S.begin[one]).length === 1, onchange: () => { S.begin[key] = box.checked; ask({ do: "start", key, value: box.checked }); } });
+    return make("label", { className: "switch" }, make("span", { textContent: t(text) }), box); }) : [];
+  if (S.begin.on) {
+    const pick = make("select", { ariaLabel: t("st_first"), onchange: () => { S.begin.first = pick.value; ask({ do: "start", key: "first", value: pick.value }); } }, ...pages.filter(one => S.begin[one]).map(one => make("option", { value: one, textContent: t("st_" + one) })));
+    pick.value = S.begin.first; parts.push(make("label", { className: "switch" }, make("span", { textContent: t("st_first") }), pick));
+  }
+  return card(t("st_own"), make("small", { textContent: t(S.begin.on ? "st_own_where" : "st_own_note") }), ...parts, go);
+}
 /* The weather may not be on the bar: then it is said that it will be put there. Where there is none, ours is installed with one press. */
 function sky() {
   if (S.weather === "missing" && S.can.includes("weather")) {
@@ -462,7 +477,7 @@ const TABS = {
     buttons: ["buttons", () => pick2(choices("buttons", t("buttons"), [["", t("sys"), three("")], ...STYLES.map(one => [one, t("b_" + one), three(one)])]),
       ...(S.mode.buttons ? [["b_close", "shut"], ["b_min", "minimize"], ["b_max", "maximize"], ["b_sign", "b_sign"]].map(([field, text]) => colours(field, t(text), [["", t("reset")], ["auto", t("same")]])) : []), S.mode.buttons && slider("b_size", t("b_size"), 10, 48, 1, 24, " px", "reset"), S.mode.buttons && slider("b_o", t("opacity"), 0, 100, 1, 100, "%", "reset"), choices("b_side", t("b_side"), menuSide.map(([v, text]) => [v, t(text), v ? SMALL[v] : SMALL[""]])))] }],
   menus: ["menu-2", "t_menus", {
-    start: ["start", () => pick2(choices("start", t("start"), sides("s_")), S.mode.start !== "end" && slider("menu_w", t("menu_w"), 300, 1600, 1, 640, " px"), S.mode.start !== "end" && slider("menu_h", t("menu_h"), 260, 1200, 1, 560, " px"), S.can.includes("cols") && slider("cols", t("cols"), 2, 12, 1, 5, "", "reset"), S.can.includes("rows") && slider("rows", t("rows"), 2, 10, 1, 4, "", "reset"), slider("launch", t("launch"), 8, 128, 1, 48, " px"))],
+    start: ["start", () => pick2(ownStart(), choices("start", t("start"), sides("s_")), S.mode.start !== "end" && slider("menu_w", t("menu_w"), 300, 1600, 1, 640, " px"), S.mode.start !== "end" && slider("menu_h", t("menu_h"), 260, 1200, 1, 560, " px"), S.can.includes("cols") && slider("cols", t("cols"), 2, 12, 1, 5, "", "reset"), S.can.includes("rows") && slider("rows", t("rows"), 2, 10, 1, 4, "", "reset"), slider("launch", t("launch"), 8, 128, 1, 48, " px"))],
     ground: ["ground", () => [colours("skin", t("skin"), [["", t("sys")], ["auto", t("same")]]), slider("menus", t("menus"), 0, 100, 1, 85, "%"), haze("gl_start", "menus", "start")]],
     context: ["context", () => [slider("ctx_o", t("opacity"), 0, 100, 1, 100, "%", "opaque"), haze("gl_menu", "ctx_o", "context")]],
     border: ["s_edge", () => pick2(colours("hem", t("hem"), [["", t("sys")], ["none", t("none")], ["auto", t("same")]]), S.mode.hem !== "none" && slider("hem_w", t("width"), 1, 6, 1, 1, " px"), S.mode.hem !== "none" && slider("hem_o", t("opacity"), 0, 100, 1, 100, "%", "reset"))],
@@ -795,6 +810,7 @@ window.tuxstyle = { receive(what) {
   if (what.closing) { ask({ do: "asking" }); leaving(() => ask({ do: "quit" })); }
   if ("changed" in what) S.changed = what.changed;
   if (what.state) { S.said = what.state; }
+  if ("start" in what) { S.begin = what.start; S.beginning = false; if (S.tab === "menus" && partOf("menus") === "start") controls(); }
   if ("corner" in what) {
     if (what.corner && S.corner) { const at = S.corner.map(one => one[0]); what.corner.sort((a, b) => (at.indexOf(a[0]) + 1 || 999) - (at.indexOf(b[0]) + 1 || 999)); }  // nothing jumps under the finger
     S.corner = what.corner; S.cornered = what.cornered; S.cornering = false; if (S.tab === "bar" && partOf("bar") === "corner") controls(); }

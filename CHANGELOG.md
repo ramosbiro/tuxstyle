@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.0 (2027-01-01)
+
+- **A start menu of our own, on KDE Plasma.** Turn it on in Menus, Start menu: it takes the place of the one of Plasma, keeps its icon and its favorites, and one button gives the old one back, as it was.
+  - **Groups**: drag a program over another one, or hold it and choose *New group* or *Add to group*. A group opens over the menu, with the same border and curve, shows a small picture of what it has inside, and can have a name, an icon and a color.
+  - **Favorites, Programs and Places** in the bottom bar. The programs go from A to Z, and a touch on a letter jumps to another one. The side column, with the categories, stays hidden until it is turned on.
+  - **Made for touch**: hold to see the options, keep holding to take it along, and every list follows the finger, also the one of the icons.
+  - **Name and icon of each program** are changed in the menu, and the bottom bar takes any program as a shortcut.
+  - Each part turns on and off, in TuxStyle or in the button beside the search.
+- `tuxstyle --start on|off` does the same without the window.
+
 ## 0.11.0 (2027-01-01)
 
 - **What shows beside the clock, one by one, on KDE Plasma.** Bar, Notification area: each icon stays on the bar, stays only in the popup of the arrow, or does not show. It also works for the widgets that are loose on the bar, where the setting of Plasma has no effect, and for the clock and the weather. It changes at once, and "Restore how it was" undoes it.

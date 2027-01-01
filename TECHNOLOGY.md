@@ -50,18 +50,19 @@ The page and the program exchange small JSON messages. The page never touches th
 
 ## Numbers
 
-Counted in this repository, version 0.11.0.
+Counted in this repository, version 0.12.0.
 
 | What | Count |
 |---|---|
-| Python, in `tuxstyle/` (with the QML and scripts it carries) | 5,054 lines in 22 files |
-| JavaScript of the page (`app.js`, `dress.js`, `motion.js`) | 1,074 lines |
+| Python, in `tuxstyle/` (with the QML and scripts it carries) | 5,863 lines in 26 files |
+| QML and JavaScript of the start menu | 674 lines |
+| JavaScript of the page (`app.js`, `dress.js`, `motion.js`) | 1,121 lines |
 | Window effects | 43, of which 33 are drawn by shaders |
 | `effects.glsl` | 397 lines |
 | Drawings of icons / different icon names they serve | 174 / 2,768 |
 | Fields in a mode | 89 |
-| Languages / texts in each one | 18 / 260 |
-| Automated tests | 60 |
+| Languages / texts in each one | 18 / 322 |
+| Automated tests | 63 |
 
 ## Quality and releases
 
@@ -83,6 +84,7 @@ Counted in this repository, version 0.11.0.
 
 - KDE Plasma receives everything; the other desktops receive the part they allow. The [table in the README](README.md#on-each-desktop) shows each one.
 - Window effects exist only on KDE Plasma. Round window corners there need the *Rounded Corners* effect.
+- The start menu takes programs, categories and search from the model Plasma uses for its own menu, which is not a public interface and can change between versions.
 - The widget that sets sizes depends on the internal structure of Plasma 6, which can change between versions.
 - Programs that were already open may need to be opened again.
 - Pantheon, Unity, COSMIC and the window managers were checked only by the files the program writes.

@@ -24,6 +24,12 @@ Colorido, escuro, claro ou o seu. Uma cor para tudo, e depois você troca só o 
 
 ![Nove visuais: Colorido, Neon, Tangerina, Rubi, Oceano, Sakura, Ouro, Limão e Tinta](docs/img/looks.webp)
 
+## Um menu iniciar próprio
+
+No KDE Plasma, o TuxStyle traz o próprio menu iniciar. Um aplicativo arrastado sobre outro cria um grupo, que abre sobre o menu com a mesma borda e a mesma curva. Aplicativos de A a Z, coluna lateral que só aparece se for ligada, e nome e ícone de cada item alterados ali mesmo. Feito para o dedo tanto quanto para o mouse, e um botão devolve o menu do Plasma.
+
+![O menu iniciar do TuxStyle: favoritos com grupos, um grupo aberto, as opções de um aplicativo e a lista de A a Z](docs/img/start.webp)
+
 ## Texto, como num editor
 
 Fonte, tamanho, negrito e itálico. A cor e a opacidade das letras, a sombra, o brilho e o contorno, cada um com sua cor e intensidade. No KDE Plasma vale para todas as janelas, barras de título e menus.

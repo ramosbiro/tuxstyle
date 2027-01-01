@@ -407,6 +407,51 @@ class Writing(unittest.TestCase):
         self.assertEqual([modes.clean({"name": "x", key: 1.5})[key] for key in ("ts_d", "ts_s", "tg_r", "te_w")], [1.5] * 4)  # halves stay halves
         self.assertEqual(modes.clean({"name": "x", "font_s": 10.3})["font_s"], 10.3)
 
+    def test_the_start_menu_is_written_only_when_it_is_another(self):
+        from tuxstyle import start
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertTrue(start.write(folder))
+            self.assertFalse(start.write(folder))
+            self.assertTrue(os.path.exists(os.path.join(folder, "metadata.json")))
+        made, ui = start.files(), os.path.join("contents", "ui", "")
+        for name, text in made.items():
+            if name.endswith(".qml"):
+                self.assertEqual(text.count("{"), text.count("}"), name)
+        asked = set(re.findall(r'[^\w.]t\("(\w+)"\)|[^\w]menu\.t\("(\w+)"\)', made[ui + "Menu.qml"]))
+        for language in i18n.available():
+            with open(os.path.join(os.path.dirname(i18n.__file__), language + ".json"), encoding="utf-8") as file:
+                have = json.load(file)
+            for pair in asked:
+                self.assertIn("st_" + (pair[0] or pair[1]), have, language)
+
+    def test_the_menu_that_left_the_bar_is_remembered_in_its_place(self):
+        from tuxstyle import start
+        was = json.dumps({"bar": {"order": [[3, False], [5, False]]}, "launch": [[3, "", "", ""]]})
+        now = json.loads(start.moved(was, {"from": 3, "to": 9}))
+        self.assertEqual(now["bar"]["order"][0][0], 9)
+        self.assertEqual(now["launch"][0][0], 9)
+        self.assertEqual(start.moved("", {"from": 3, "to": 9}), "")
+        self.assertEqual(start.clean("side", True), ("side", True))
+        for wrong in (("side", 1), ("first", "x"), ("shelf", "{}"), (None, None)):
+            self.assertIsNone(start.clean(*wrong))
+
+    def test_swapping_the_start_menu_keeps_what_left(self):
+        from tuxstyle import start
+        asked = []
+
+        class Desk:
+            def start(self, on, was, change=None, mode=None):
+                asked.append((on, dict(was)))
+                return {"on": on, "told": {"type": "org.kde.plasma.kickoff", "was": {"icon": "a"}, "shelf": "s", "from": 3, "to": 9} if on else {"shelf": "s2", "from": 9, "to": 10}}
+        with tempfile.TemporaryDirectory() as folder:
+            config = Config(os.path.join(folder, "config.json"))
+            config.change(before={"layout": json.dumps({"bar": {"order": [[3, False]]}})})
+            self.assertTrue(start.swap(config, Desk(), True)["on"])
+            self.assertEqual(config["start"], {"type": "org.kde.plasma.kickoff", "was": {"icon": "a"}, "shelf": "s", "on": True})
+            start.swap(config, Desk(), False)
+            self.assertEqual(config["start"], {"shelf": "s2"})
+            self.assertEqual(json.loads(config["before"]["layout"])["bar"]["order"][0][0], 10)
+
     def test_the_widget_of_the_sizes_is_written_only_when_it_is_another(self):
         from tuxstyle import sizes
         with tempfile.TemporaryDirectory() as folder:

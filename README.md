@@ -24,6 +24,12 @@ Colorful, dark, light, or yours. One color for everything, then change only what
 
 ![Nine looks: Colorful, Neon, Tangerine, Ruby, Ocean, Sakura, Gold, Lime and Ink](docs/img/looks.webp)
 
+## A start menu of its own
+
+On KDE Plasma, TuxStyle brings its own start menu. Drag a program over another one and there is a group, which opens over the menu with the same border and curve. Programs from A to Z, a side column that only shows if wanted, and the name and the icon of anything changed right there. Made for a finger as much as for a mouse, and one button gives back the menu of Plasma.
+
+![The start menu of TuxStyle: favorites with groups, a group open, the options of a program and the list from A to Z](docs/img/start.webp)
+
 ## Writing, like in a word processor
 
 Font, size, bold and italic. The color and the opacity of the letters, their shadow, glow and outline, each one with its color and strength. On KDE Plasma it goes for every window, title bar and menu.

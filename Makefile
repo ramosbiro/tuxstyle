@@ -17,6 +17,10 @@ install:
 	install -m644 tuxstyle/icons/*.py tuxstyle/icons/*.json tuxstyle/icons/LICENSE-tabler $(APP)/icons/
 	install -m644 tuxstyle/i18n/*.py tuxstyle/i18n/*.json $(APP)/i18n/
 	install -m644 tuxstyle/web/* $(APP)/web/
+	install -d $(APP)/start/contents/ui $(APP)/start/contents/config
+	install -m644 tuxstyle/start/metadata.json $(APP)/start/
+	install -m644 tuxstyle/start/contents/ui/* $(APP)/start/contents/ui/
+	install -m644 tuxstyle/start/contents/config/* $(APP)/start/contents/config/
 	sed 's|@datadir@|$(DATADIR)|' data/tuxstyle.in > $(DESTDIR)$(PREFIX)/bin/tuxstyle
 	chmod 755 $(DESTDIR)$(PREFIX)/bin/tuxstyle
 	install -Dm644 data/$(ID).desktop $(DESTDIR)$(DATADIR)/applications/$(ID).desktop

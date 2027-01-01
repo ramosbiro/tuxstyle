@@ -50,18 +50,19 @@ A página e o programa trocam pequenas mensagens em JSON. A página nunca mexe n
 
 ## Números
 
-Contados neste repositório, versão 0.11.0.
+Contados neste repositório, versão 0.12.0.
 
 | O quê | Quantidade |
 |---|---|
-| Python, em `tuxstyle/` (com o QML e os scripts que ele carrega) | 5.054 linhas em 22 arquivos |
-| JavaScript da página (`app.js`, `dress.js`, `motion.js`) | 1.074 linhas |
+| Python, em `tuxstyle/` (com o QML e os scripts que ele carrega) | 5.863 linhas em 26 arquivos |
+| QML e JavaScript do menu iniciar | 674 linhas |
+| JavaScript da página (`app.js`, `dress.js`, `motion.js`) | 1.121 linhas |
 | Efeitos de janela | 43, dos quais 33 desenhados por shader |
 | `effects.glsl` | 397 linhas |
 | Desenhos de ícone / nomes de ícone diferentes que eles atendem | 174 / 2.768 |
 | Campos de um modo | 89 |
-| Idiomas / textos em cada um | 18 / 260 |
-| Testes automatizados | 60 |
+| Idiomas / textos em cada um | 18 / 322 |
+| Testes automatizados | 63 |
 
 ## Qualidade e publicação
 
@@ -83,6 +84,7 @@ Contados neste repositório, versão 0.11.0.
 
 - O KDE Plasma recebe tudo; os outros ambientes recebem a parte que permitem. A [tabela do README em inglês](README.md#on-each-desktop) mostra cada um.
 - Os efeitos de janela existem só no KDE Plasma. Nele, os cantos redondos das janelas precisam do efeito *Rounded Corners*.
+- O menu iniciar usa os aplicativos, as categorias e a busca do mesmo modelo que o Plasma usa no menu dele. Essa interface não é pública e pode mudar entre versões.
 - O widget que ajusta tamanhos depende da estrutura interna do Plasma 6, que pode mudar entre versões.
 - Programas que já estavam abertos podem precisar ser abertos de novo.
 - Pantheon, Unity, COSMIC e os gerenciadores de janelas foram conferidos só pelos arquivos que o programa grava.
