@@ -20,6 +20,8 @@ PlasmaCore.Dialog {
     function show(i) { const item = root.fullRepresentationItem?.task(i); if (!item) return; if (visible) visible = false; visualParent = item; row = i; visible = true; requestActivate(); }
     function windows(i) { if (row === i && !listing && Date.now() - shutAt < 350) return; listing = false; what.row = i; what.look(); show(i); }
     function options(i) { if (row === i && listing && Date.now() - shutAt < 350) return; listing = true; above = []; rows = make(i); show(i); }
+    /** The options of another button of the bar. */
+    function button(item, all) { if (visible) visible = false; listing = true; above = []; row = -2; rows = all; visualParent = item; visible = true; requestActivate(); }
     type: PlasmaCore.Dialog.PopupMenu; flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
     location: Plasmoid.location; floating: 4; hideOnWindowDeactivate: true; visible: false
     onVisibleChanged: if (!visible) { shutAt = Date.now(); what.row = -1; }

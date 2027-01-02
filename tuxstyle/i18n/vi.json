@@ -374,6 +374,8 @@
  "cm_own_note": "Menu của các chương trình dùng Qt 6, như các chương trình KDE, với viền, độ cong và nền của chế độ. Chương trình đang mở sẽ thay đổi khi được mở lại.",
  "cm_own_use": "Dùng các menu này",
  "cm_own_plain": "Dùng menu của hệ thống",
+ "tb_show": "Hiện trên thanh",
+ "tb_hide": "Ẩn",
  "tb_buttons": "Nút trên thanh",
  "tb_end": "Kết thúc tác vụ",
  "tb_end_note": "Kết thúc chương trình cùng mọi cửa sổ, kể cả khi không phản hồi. Dữ liệu chưa lưu sẽ mất.",

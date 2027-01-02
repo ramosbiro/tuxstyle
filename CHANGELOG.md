@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.17.0 (2027-01-01)
+
+With the task bar of TuxStyle on KDE Plasma:
+
+- **Drag a button of the bar to the arrow beside the clock and it goes behind it**: sound, network, battery, Bluetooth, and every widget that is loose on the bar. The arrow lights up while something is dragged. What cannot be beside the clock is hidden.
+- **Hold a button, or use the right button of the mouse, and its options open**: the ones it already had, and Hide. Before, holding a loose button with the finger was the same as touching it.
+- Behind the arrow, the same gesture offers Show on the bar.
+- The icons that programs put beside the clock keep their own menu; they can be dragged too.
+- `tuxstyle --button NAME on|off` does the same without the window.
+
 ## 0.16.1 (2027-01-01)
 
 - **The buttons of the windows are easier to hit.** Minimize, maximize and close answer in the whole height of the title and up to the next button, not only where they are drawn. In a maximized window, close reaches the corner of the screen.

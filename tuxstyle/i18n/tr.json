@@ -374,6 +374,8 @@
  "cm_own_note": "KDE programları gibi Qt 6 ile yapılmış programların menüleri; modun kenarlığı, kıvrımı ve arka planıyla. Açık bir program yeniden açıldığında değişir.",
  "cm_own_use": "Bu menüleri kullan",
  "cm_own_plain": "Sisteminkileri kullan",
+ "tb_show": "Çubukta göster",
+ "tb_hide": "Gizle",
  "tb_buttons": "Çubuk düğmeleri",
  "tb_end": "Görevi sonlandır",
  "tb_end_note": "Yanıt vermese bile programı tüm pencereleriyle sonlandırır. Kaydedilmeyenler kaybolur.",

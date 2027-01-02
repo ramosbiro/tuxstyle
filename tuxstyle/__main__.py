@@ -9,6 +9,7 @@ tuxstyle --list          the modes
 tuxstyle --start on|off  the start menu of TuxStyle, or the one of Plasma
 tuxstyle --tasks on|off  the programs of the bar: the ones of TuxStyle, or the ones of Plasma
 tuxstyle --contexts on|off  the context menus of the programs in the look of the mode, or as they were
+tuxstyle --button NAME on|off  a button of the bar: on it, or behind the arrow beside the clock
 tuxstyle --end PID...    ends a program with all that it started, also one that does not answer
 tuxstyle --page PAGE     opens the window in a page, such as menus/start
 tuxstyle --tray          the icon in the notification area
@@ -48,8 +49,8 @@ def main():
         return 0 if words[1:] and all(word.isdigit() for word in words[1:]) and all([ending.end(int(word)) for word in words[1:]]) else 1
     if words[:1] == ["--tray"]:
         return _tray()
-    if words[:1] and words[0] in ("--apply", "--back", "--list", "--start", "--tasks", "--contexts", "--update", "--renew"):
-        from . import contexts, desktop, modes, start, tasks, update
+    if words[:1] and words[0] in ("--apply", "--back", "--list", "--start", "--tasks", "--contexts", "--button", "--update", "--renew"):
+        from . import contexts, corner, desktop, modes, start, tasks, update
         from .config import Config
         config = Config()
         screen = desktop.session()
@@ -66,6 +67,11 @@ def main():
         if not screen:
             print("tuxstyle: there is no desktop open to work on", file=sys.stderr)
             return 1
+        if words[0] == "--button":
+            if len(words) != 3 or words[2] not in ("on", "off"):
+                print(HELP, file=sys.stderr)
+                return 2
+            return 0 if corner.button(config, desktop.find(), words[1], words[2] == "on") else 1
         if words[0] in ("--start", "--tasks", "--contexts"):
             part = {"--start": start, "--tasks": tasks, "--contexts": contexts}[words[0]]
             if words[1:] not in (["on"], ["off"]) or "own_" + words[0][2:] not in desktop.find().can:

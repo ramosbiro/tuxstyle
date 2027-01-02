@@ -374,6 +374,8 @@
  "cm_own_note": "Menu programów opartych na Qt 6, takich jak programy KDE, z obramowaniem, zaokrągleniem i tłem trybu. Otwarty program zmieni się po ponownym otwarciu.",
  "cm_own_use": "Użyj tych menu",
  "cm_own_plain": "Użyj menu systemowych",
+ "tb_show": "Pokaż na pasku",
+ "tb_hide": "Ukryj",
  "tb_buttons": "Przyciski paska",
  "tb_end": "Zakończ zadanie",
  "tb_end_note": "Kończy program ze wszystkimi oknami, nawet gdy nie odpowiada. Niezapisane dane przepadną.",

@@ -50,13 +50,13 @@ The page and the program exchange small JSON messages. The page never touches th
 
 ## Numbers
 
-Counted in this repository, version 0.16.1.
+Counted in this repository, version 0.17.0.
 
 | What | Count |
 |---|---|
-| Python, in `tuxstyle/` (with the QML and scripts it carries) | 6,244 lines in 29 files |
+| Python, in `tuxstyle/` (with the QML and scripts it carries) | 6,271 lines in 29 files |
 | QML and JavaScript of the start menu | 873 lines |
-| QML and JavaScript of the task bar | 532 lines |
+| QML and JavaScript of the task bar | 653 lines |
 | C++ of the style of the context menus | 228 lines |
 | JavaScript of the page (`app.js`, `dress.js`, `motion.js`) | 1,150 lines |
 | Window effects | 43, of which 33 are drawn by shaders |

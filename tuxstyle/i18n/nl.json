@@ -374,6 +374,8 @@
  "cm_own_note": "De menu's van programma's die met Qt 6 zijn gemaakt, zoals die van KDE, met de rand, de ronding en de achtergrond van de modus. Een geopend programma verandert zodra het opnieuw wordt geopend.",
  "cm_own_use": "Deze menu's gebruiken",
  "cm_own_plain": "Die van het systeem gebruiken",
+ "tb_show": "Op de balk tonen",
+ "tb_hide": "Verbergen",
  "tb_buttons": "Knoppen op de balk",
  "tb_end": "Taak beëindigen",
  "tb_end_note": "Beëindigt het programma met alle vensters, ook als het niet reageert. Niet-opgeslagen werk gaat verloren.",

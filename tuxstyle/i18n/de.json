@@ -374,6 +374,8 @@
  "cm_own_note": "Die Menüs der mit Qt 6 erstellten Programme, etwa der von KDE, mit Rahmen, Rundung und Hintergrund des Modus. Ein offenes Programm ändert sich beim nächsten Öffnen.",
  "cm_own_use": "Diese Menüs verwenden",
  "cm_own_plain": "Die des Systems verwenden",
+ "tb_show": "In der Leiste anzeigen",
+ "tb_hide": "Ausblenden",
  "tb_buttons": "Schaltflächen der Leiste",
  "tb_end": "Task beenden",
  "tb_end_note": "Beendet das Programm mit allen Fenstern, auch wenn es nicht reagiert. Nicht Gespeichertes geht verloren.",

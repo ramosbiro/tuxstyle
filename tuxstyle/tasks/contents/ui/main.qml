@@ -129,6 +129,8 @@ PlasmoidItem {
 
     Glance { id: glance_; root: own.it }
     Sheet { id: sheet_; root: own.it }
+    readonly property alias glance: glance_
+    Buttons { root: own.it; sheet: own.sheet }
     QtObject { id: own; readonly property var it: root; readonly property var glance: glance_; readonly property var sheet: sheet_ }
 
     fullRepresentation: Row_ { root: own.it; glance: own.glance; sheet: own.sheet }

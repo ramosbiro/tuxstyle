@@ -374,6 +374,8 @@
  "cm_own_note": "Menu program yang dibuat dengan Qt 6, seperti program KDE, dengan garis tepi, lengkungan, dan latar mode. Program yang terbuka berubah saat dibuka kembali.",
  "cm_own_use": "Gunakan menu ini",
  "cm_own_plain": "Gunakan menu sistem",
+ "tb_show": "Tampilkan di bilah",
+ "tb_hide": "Sembunyikan",
  "tb_buttons": "Tombol bilah",
  "tb_end": "Akhiri tugas",
  "tb_end_note": "Mengakhiri program beserta semua jendelanya, meski tidak merespons. Yang belum disimpan akan hilang.",

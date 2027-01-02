@@ -374,6 +374,8 @@
  "cm_own_note": "I menu dei programmi fatti con Qt 6, come quelli di KDE, con il bordo, la curva e lo sfondo della modalità. Un programma aperto cambia quando viene riaperto.",
  "cm_own_use": "Usa questi menu",
  "cm_own_plain": "Usa quelli del sistema",
+ "tb_show": "Mostra nella barra",
+ "tb_hide": "Nascondi",
  "tb_buttons": "Pulsanti della barra",
  "tb_end": "Termina attività",
  "tb_end_note": "Termina il programma con tutte le sue finestre, anche se non risponde. Ciò che non è stato salvato va perso.",

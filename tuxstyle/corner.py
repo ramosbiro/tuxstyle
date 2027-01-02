@@ -92,3 +92,17 @@ def rows(found):
     def told(one, at): return next((where[one][at] for where in (found["beside"], found["bar"]) if one in where and where[one][at]), "")
     out = [[one, told(one, 1) or one, told(one, 2), state(found, one), can(found, one)] for one in names]
     return sorted(out, key=lambda one: (("bar", "auto", "popup", "off").index(one[3]), one[1].lower()))
+
+
+def button(config, desk, name, on):
+    """One button, from the bar itself: shown on it, or behind the arrow beside the clock, or only hidden when it cannot be there."""
+    found = desk.corner()
+    if not found:
+        return False
+    choices = can(found, name) if name in {*found["bar"], *found["beside"], *found["disabled"]} else []
+    how = "bar" if on else "popup" if "popup" in choices else "off"
+    if how not in choices:
+        return False
+    if not config["corner"]:
+        config.change(corner=found["was"])
+    return bool(desk.corner((name, how)))

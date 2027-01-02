@@ -110,6 +110,19 @@ class Windows(unittest.TestCase):
                         if name.endswith(".svg"):
                             xml.dom.minidom.parse(os.path.join(folder, "one", name))
 
+    def test_a_button_goes_behind_the_arrow_or_is_hidden(self):
+        from unittest import mock
+        from tuxstyle import corner
+        found = {"seen": "", "extra": [], "hidden": [], "shown": [], "disabled": [], "all": False, "away": [], "was": {"away": []},
+                 "bar": {"a.loose": ["a.loose", "A", "", ""], "b.both": ["b.both", "B", "", ""]}, "beside": {"b.both": ["b.both", "B", "", "Plasmoid"], "c.tray": ["c.tray", "C", "", "Plasmoid"]}}
+        for name, on, how in (("a.loose", False, "off"), ("b.both", False, "popup"), ("c.tray", False, "popup"), ("c.tray", True, "bar")):
+            desk, config = mock.Mock(corner=mock.Mock(return_value=found)), Config(os.path.join(tempfile.gettempdir(), "none", "c.json"))
+            with mock.patch.object(config, "change") as kept:
+                self.assertTrue(corner.button(config, desk, name, on))
+            self.assertEqual(desk.corner.call_args.args, ((name, how),))
+            kept.assert_called_once_with(corner={"away": []})
+        self.assertFalse(corner.button({"corner": {}}, mock.Mock(corner=mock.Mock(return_value=found)), "nobody", False))
+
     def test_the_buttons_of_a_window_answer_in_the_whole_title(self):
         with tempfile.TemporaryDirectory() as folder:
             for finger, wide, high in ((False, 31, 32), (True, 40, 38)):
