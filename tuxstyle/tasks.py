@@ -32,13 +32,14 @@ if (M.on && !ours.length && plain.length) {{
   if (one) {{
     told = {{ type: old.type, from: old.id, to: one.id, was }};
     put(one, "launchers", fixed(old) || FIRST); if (known(was.fill || "")) put(one, "fill", was.fill === "true");
+    for (const [key, value] of Object.entries(M.kept || {{}})) put(one, key, typed(value));
     for (const [key, value] of Object.entries(M.set || {{}})) put(one, key, value);
     all[at] = one; old.remove(); place(all);
   }}
 }} else if (!M.on && ours.length) {{
   const [p, old] = ours[0], all = inOrder(p), at = all.findIndex(w => w.id === old.id), type = M.type && knownWidgetTypes.includes(M.type) ? M.type : "org.kde.plasma.icontasks";
   const one = p.addWidget(type);
-  if (one) {{ told = {{ from: old.id, to: one.id }}; for (const [key, value] of Object.entries(M.was || {{}})) put(one, key, typed(value)); const pins = fixed(old); if (pins) put(one, "launchers", pins); all[at] = one; old.remove(); place(all); }}
+  if (one) {{ told = {{ from: old.id, to: one.id, kept: {{}} }}; for (const key of {json.dumps([*SWITCHES, "sign"])}) {{ const v = get(old, key); if (known(v)) told.kept[key] = v; }} for (const [key, value] of Object.entries(M.was || {{}})) put(one, key, typed(value)); const pins = fixed(old); if (pins) put(one, "launchers", pins); all[at] = one; old.remove(); place(all); }}
 }}
 print(JSON.stringify(told));
 """
@@ -66,7 +67,7 @@ def swap(config, desk, on, worn=None):
     told = found.pop("told", None)
     if told:
         before = config["before"]
-        config.change(tasks={"type": told["type"], "was": told["was"], "on": True} if on else {}, **({"before": {**before, "layout": start.moved(before["layout"], told)}} if before.get("layout") else {}))
+        config.change(tasks={"type": told["type"], "was": told["was"], "on": True} if on else {"kept": told.get("kept") or {}}, **({"before": {**before, "layout": start.moved(before["layout"], told)}} if before.get("layout") else {}))
     return found
 
 

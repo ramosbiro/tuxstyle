@@ -533,14 +533,16 @@ class Writing(unittest.TestCase):
         class Desk:
             def start(self, on, was, change=None, mode=None):
                 asked.append((on, dict(was)))
-                return {"on": on, "told": {"type": "org.kde.plasma.kickoff", "was": {"icon": "a"}, "shelf": "s", "from": 3, "to": 9} if on else {"shelf": "s2", "from": 9, "to": 10}}
+                return {"on": on, "told": {"type": "org.kde.plasma.kickoff", "was": {"icon": "a"}, "shelf": "s", "from": 3, "to": 9} if on else {"shelf": "s2", "from": 9, "to": 10, "kept": {"rail": "left"}}}
         with tempfile.TemporaryDirectory() as folder:
             config = Config(os.path.join(folder, "config.json"))
             config.change(before={"layout": json.dumps({"bar": {"order": [[3, False]]}})})
             self.assertTrue(start.swap(config, Desk(), True)["on"])
             self.assertEqual(config["start"], {"type": "org.kde.plasma.kickoff", "was": {"icon": "a"}, "shelf": "s", "on": True})
             start.swap(config, Desk(), False)
-            self.assertEqual(config["start"], {"shelf": "s2"})
+            self.assertEqual(config["start"], {"shelf": "s2", "kept": {"rail": "left"}})
+            start.swap(config, Desk(), True)
+            self.assertEqual(asked[-1][1]["kept"], {"rail": "left"})
             self.assertEqual(json.loads(config["before"]["layout"])["bar"]["order"][0][0], 10)
 
     def test_the_widget_of_the_sizes_is_written_only_when_it_is_another(self):

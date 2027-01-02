@@ -15,7 +15,8 @@
   <url type="homepage">https://ramosbiro.github.io/tuxstyle/</url>
   <url type="bugtracker">https://github.com/ramosbiro/tuxstyle/issues</url>
   <content_rating type="oars-1.1"/>
-  <releases><release version="0.18.0" date="2027-01-01"><description><p>The start menu has a tab of its own; its column and its button bar can be on either side.</p></description></release>
+  <releases><release version="0.18.1" date="2027-01-01"><description><p>The start menu and the task bar keep their options when they are turned off and on again.</p></description></release>
+  <release version="0.18.0" date="2027-01-01"><description><p>The start menu has a tab of its own; its column and its button bar can be on either side.</p></description></release>
   <release version="0.17.2" date="2027-01-01"><description><p>The lists of choices are drawn by the page, and a window that no longer answers can be closed.</p></description></release>
   <release version="0.17.1" date="2027-01-01"><description><p>Holding the bar no longer opens the panel editing of Plasma while the bar of TuxStyle is in use.</p></description></release>
   <release version="0.17.0" date="2027-01-01"><description><p>Buttons of the bar can be dragged behind the arrow beside the clock, and have options when held.</p></description></release>

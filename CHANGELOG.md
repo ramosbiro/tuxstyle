@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.1 (2027-01-01)
+
+- The start menu and the task bar of TuxStyle keep their options when they are turned off and on again.
+- The small desktop of the window shows the column and the button bar of the start menu where they were put.
+- With the task bar of Plasma and no spacer, the buttons beside the clock stay together at the end.
+
 ## 0.18.0 (2027-01-01)
 
 - **The start menu has a tab of its own**, with everything that belongs to it: Position, Pages, Column, Button bar and Appearance. The context menus have theirs. Each line says what it is for.

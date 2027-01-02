@@ -15,6 +15,7 @@ ONES = {"first": PAGES, "ground": ("bar", "popup"), "column": ("left", "right"),
 SIZES = {"space": (0, 24, 4), "across": (104, 420, 176)}
 OWN = layout.HELP + f"""
 const ours = [], plain = []; panels().forEach(p => p.widgets().forEach(w => {{ if (w.type === "{NAME}") ours.push([p, w]); else if (isStart(w)) plain.push([p, w]); }}));
+const kept = (w, keys) => {{ const out = {{}}; for (const key of keys) {{ const v = get(w, key); if (v !== "" && v !== "undefined" && v !== "null") out[key] = v; }} return out; }};
 """
 READ = OWN + f"""
 const w = ours.length ? ours[0][1] : null;
@@ -24,6 +25,8 @@ if (w) {{ for (const [key, all] of Object.entries({json.dumps(ONES)})) now[key] 
   for (const [key, [,, plain]] of Object.entries({json.dumps(SIZES)})) {{ const size = parseInt(get(w, key)); now[key] = isNaN(size) ? plain : size; }} }}  // Plasma answers nothing for what was never changed
 print(JSON.stringify(now));
 """
+# What the person chose in ours: it is kept while the one of the system is there.
+OWNED = (*SWITCHES, *ONES, *SIZES, "powers", "pin")
 # The one of Plasma is remembered by its name and its settings, and comes back to the same place.
 SWAP = OWN + f"""
 const KEEP = ["icon", "menuLabel", "applicationsDisplay", "favoritesDisplay", "compactMode", "alphaSort", "paneSwap", "primaryActions", "showActionButtonCaptions", "systemFavorites", "favoritesPortedToKAstats", "switchCategoryOnHover", "sideBarWidth", "sideBarIconsOnly", "highlightNewlyInstalledApps"];
@@ -36,13 +39,14 @@ if (M.on && !ours.length && plain.length) {{
     told = {{ type: old.type, from: old.id, to: one.id, shelf: M.shelf || "", was }};
     if (was.icon) put(one, "icon", was.icon);
     put(one, "legacy", String(old.id)); if (M.shelf) put(one, "shelf", M.shelf);
+    for (const [key, value] of Object.entries(M.kept || {{}})) put(one, key, value === "true" ? true : value === "false" ? false : /^\\d+$/.test(value) ? Number(value) : value);
     for (const [key, value] of Object.entries(M.set || {{}})) put(one, key, value);
     all[at] = one; old.remove(); place(all);
   }}
 }} else if (!M.on && ours.length) {{
   const [p, old] = ours[0], all = inOrder(p), at = all.findIndex(w => w.id === old.id), type = M.type && knownWidgetTypes.includes(M.type) ? M.type : "org.kde.plasma.kickoff";
   const one = p.addWidget(type);
-  if (one) {{ told = {{ shelf: get(old, "shelf"), from: old.id, to: one.id }}; for (const [key, value] of Object.entries(M.was || {{}})) put(one, key, value === "true" ? true : value === "false" ? false : value); all[at] = one; old.remove(); place(all); }}
+  if (one) {{ told = {{ shelf: get(old, "shelf"), from: old.id, to: one.id, kept: kept(old, {json.dumps(OWNED)}) }}; for (const [key, value] of Object.entries(M.was || {{}})) put(one, key, value === "true" ? true : value === "false" ? false : value); all[at] = one; old.remove(); place(all); }}
 }}
 print(JSON.stringify(told));
 """
@@ -142,7 +146,7 @@ def swap(config, desk, on, worn=None):
     told = found.pop("told", None)
     if told:
         before = config["before"]
-        config.change(start={"type": told["type"], "was": told["was"], "shelf": told["shelf"], "on": True} if on else {"shelf": told["shelf"]},
+        config.change(start={"type": told["type"], "was": told["was"], "shelf": told["shelf"], "on": True} if on else {"shelf": told["shelf"], "kept": told.get("kept") or {}},
                       **({"before": {**before, "layout": moved(before["layout"], told)}} if before.get("layout") else {}))
     return found
 

@@ -453,7 +453,7 @@ function size(title, low, high, now, take) { const out = make("output", { textCo
 /* Ours, or the one of the system: always the last line of its tab. */
 const ours = (title, note, on, busy, take) => card("", onOff(title, [note, t("own_off")].filter(Boolean).join(" "), on, take, busy));
 /* Our own start menu. It changes at once, as what is beside the clock. */
-const setStart = now => { Object.assign(S.begin, now); ask({ do: "start", set: now }); controls(); };
+const setStart = now => { Object.assign(S.begin, now); ask({ do: "start", set: now }); controls(); reveal(); };
 const startOn = () => !!S.begin?.on;
 function ownStart() {
   if (!S.can.includes("own_start")) return null;
@@ -620,7 +620,7 @@ function build() {
   const task = make("div", { className: "task" }, apps, make("div", { className: "tray" }, glyph("wifi"), glyph("volume"), make("b"), make("i", { className: "peek" })));
   const line = make("i", { className: "line-of-bar" });
   const begin = make("div", { className: "begin", hidden: true }, make("div", { className: "rail" }, ...["bookmark", "layout-grid", "folder", "palette", "terminal-2", "activity"].map(name => glyph(name)), make("button", { title: t("settings"), ariaLabel: t("settings"), onclick: () => run("settings") }, glyph("settings")), make("button", { title: t("turn_off"), ariaLabel: t("turn_off"), onclick: () => night() }, glyph("power"))),
-    make("p", {}, glyph("search"), make("span")), make("div", { className: "all" }));
+    make("p", {}, glyph("search"), make("span")), make("div", { className: "aisle" }, ...["layout-grid", "settings", "palette", "folder", "volume", "edit"].map(name => make("i", {}, glyph(name), make("b")))), make("div", { className: "all" }));
   const quick = make("div", { className: "quick" }, ...["cut", "copy", "clipboard", "edit", "trash"].map(name => glyph(name))), menu = make("div", { className: "menu", hidden: true }, quick, ...["folder-open", "external-link", "refresh", "info-circle"].map((name, i) => make("p", { className: i ? "" : "on" }, glyph(name), make("span"))));
   const signs = make("div", { className: "buttons" }, ...["minimize", "maximize", "close"].map(kind => { const b = make("button", { title: t({ close: "shut" }[kind] || kind), onclick: e => { e.stopPropagation(); if (kind === "maximize") S.large = !S.large; else { S.app = ""; S.away = false; } desk(); } }); b.ariaLabel = b.title; b.dataset.kind = kind; return b; }));
   const other = make("div", { className: "other" }, make("div", { className: "bar" }, make("img", { alt: "" }), make("span"), signs), make("div", { className: "sheet" }));
@@ -694,6 +694,8 @@ function place() {
   const m = S.mode, d = $("desk"), edge = S.can.includes("edge") && m.edge || "bottom", home = S.can.includes("align") && m.align || "center", centre = home === "center", side = edge === "left" || edge === "right";
   d.className = [`e-${edge}`, side ? "upright" : "", centre ? "centre" : home === "end" ? "at-end" : "", lightNow(m) ? "light" : "", S.app ? "" : "alone", S.large ? "large" : "", m.b_side === "left" && S.can.includes("b_side") ? "b-left" : "", `w-${S.win}`, m.start === "center" ? "begin-centre" : m.start === "start" ? "begin-corner" : m.start === "end" ? "begin-end" : "", S.start ? "starting" : "", S.away ? "away" : "", m.peek ? "peek-" + m.peek : "", m.float === "yes" && S.can.includes("float") ? "floats" : "", S.can.includes("hide") && (m.hide === "on" || m.hide === "windows" && (S.win === "max" || S.large && S.app)) ? "hides" : ""].join(" ");
   d.querySelector(".begin").hidden = !S.start;
+  const own = startOn() ? S.begin : null, rail = own?.rail || "left", kinds = own?.side && S.tab === "begin" && partOf("begin") === "column" ? own.narrow ? "slim" : "full" : "";
+  d.querySelector(".begin").className = `begin r-${rail}${own?.named && rail !== "bottom" ? " named" : ""}${kinds ? ` k-${kinds} k-${own.column}` : ""}`;
   d.querySelector(".win").style.translate = S.win === "open" ? S.shift.map(v => v + "px").join(" ") : "";
   const task = d.querySelector(".task"), start = d.querySelector(".start"), apps = d.querySelector(".apps");
   if (m.start === "end") task.append(start); else if (m.start === "start" && home !== "start" || m.start === "center" && home === "end") task.prepend(start); else apps.prepend(start);
@@ -871,7 +873,7 @@ window.tuxstyle = { receive(what) {
   if (what.closing) { ask({ do: "asking" }); leaving(() => ask({ do: "quit" })); }
   if ("changed" in what) S.changed = what.changed;
   if (what.state) { S.said = what.state; }
-  if ("start" in what) { S.begin = what.start; S.beginning = false; if (S.tab === "begin") controls(); }
+  if ("start" in what) { S.begin = what.start; S.beginning = false; if (S.tab === "begin") { controls(); reveal(); } }
   if ("contexts" in what) { S.popups = what.contexts; S.popping = false; if (S.tab === "menus" && partOf("menus") === "context") controls(); }
   if ("tasks" in what) { S.row = what.tasks; S.rowing = false; if (S.tab === "bar") controls(); }
   if ("corner" in what) {
