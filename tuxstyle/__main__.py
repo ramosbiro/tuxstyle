@@ -11,7 +11,7 @@ tuxstyle --tasks on|off  the programs of the bar: the ones of TuxStyle, or the o
 tuxstyle --contexts on|off  the context menus of the programs in the look of the mode, or as they were
 tuxstyle --button NAME on|off  a button of the bar: on it, or behind the arrow beside the clock
 tuxstyle --end PID...    ends a program with all that it started, also one that does not answer
-tuxstyle --page PAGE     opens the window in a page, such as menus/start
+tuxstyle --page PAGE     opens the window in a page, such as begin/column
 tuxstyle --tray          the icon in the notification area
 tuxstyle --update        looks for a new version
 tuxstyle --version"""

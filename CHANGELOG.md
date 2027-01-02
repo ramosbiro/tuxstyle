@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.18.0 (2027-01-01)
+
+- **The start menu has a tab of its own**, with everything that belongs to it: Position, Pages, Column, Button bar and Appearance. The context menus have theirs. Each line says what it is for.
+- The category column can be on the left or on the right, and its width is set in the window too.
+- **The button bar of the start menu** (the pages, the shortcuts and the power button) can be at the bottom, on the left or on the right, with or without names.
+- Bar: the options of the open windows are in Apps.
+- Ours or the one of the system is a switch, at the end of each page.
+- `tuxstyle --page begin/column` opens one of the new pages.
+
 ## 0.17.2 (2027-01-01)
 
 - The lists of choices are drawn by the page. The ones of the system closed by themselves, or stayed in the way, when the page changed below them.

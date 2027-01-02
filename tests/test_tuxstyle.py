@@ -517,6 +517,10 @@ class Writing(unittest.TestCase):
         self.assertEqual(start.moved("", {"from": 3, "to": 9}), "")
         self.assertEqual(start.clean("side", True), ("side", True))
         self.assertEqual(start.clean("ground", "popup"), ("ground", "popup"))
+        for good in (("column", "right"), ("rail", "left"), ("named", False), ("across", 200), ("space", 0)):
+            self.assertEqual(start.clean(*good), good)
+        for bad in (("column", "bottom"), ("rail", "top"), ("across", 20), ("across", True), ("named", "yes")):
+            self.assertIsNone(start.clean(*bad))
         self.assertEqual(json.loads(start.look(modes.clean({"bar": 60, "menus": 37}), "", ""))["bar"], .6)
         self.assertNotIn("bar", json.loads(start.look(modes.clean({}), "", "")))
         for wrong in (("ground", "x"), ("side", 1), ("first", "x"), ("space", 99), ("space", True), ("shelf", "{}"), (None, None)):

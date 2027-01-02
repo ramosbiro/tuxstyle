@@ -26,8 +26,13 @@ FocusScope {
     // the column: as wide as the person left it, or only with the drawings
     property int pulled: -1         // while its edge is being pulled
     readonly property int asked: pulled >= 0 ? pulled : conf.narrow ? 0 : conf.across
-    readonly property bool slim: asked < 104
-    readonly property int sideWide: !conf.side ? 0 : slim ? 54 : Math.min(asked, width - 190)
+    readonly property int most: width - railWide - 190      // what is left beside the programs
+    readonly property bool slim: Math.min(asked, most) < 104
+    readonly property int sideWide: !conf.side ? 0 : slim ? 54 : Math.min(asked, most)
+    readonly property bool sideEnd: conf.column === "right"
+    // the pages, the shortcuts and the button of power: at the bottom, or on one of the sides
+    readonly property bool upright: conf.rail === "left" || conf.rail === "right"
+    readonly property int railWide: !upright ? 0 : conf.named ? Math.min(168, Math.round(width * .34)) : 44
     Layout.minimumWidth: 340; Layout.minimumHeight: 300
     Layout.preferredWidth: conf.wide || Math.max(420, (conf.cols || 5) * cellWide + (conf.side ? 200 : 24))
     Layout.preferredHeight: conf.high || Math.max(360, (conf.rows || 4) * cellHigh + 112)
@@ -64,10 +69,10 @@ FocusScope {
             else { const i = spotIn(inside, p); aim = { folder: i.index + (i.side > 0 ? 1 : 0) }; return; }
         }
         const f = foot.mapFromItem(menu, at.x, at.y);
-        if (f.y > 0) {
-            const tab = tabRow.childAt(tabRow.mapFromItem(menu, at.x, at.y).x, 10);
+        if (upright ? f.x > 0 && f.x < foot.width && f.y > 0 : f.y > 0) {
+            const over = tabRow.mapFromItem(menu, at.x, at.y), tab = upright ? tabRow.childAt(10, over.y) : tabRow.childAt(over.x, 10);
             if (tab?.page === "liked") { if (shown !== "liked") page = "liked"; }
-            else if (f.x > tools.x - 20 && !carried.startsWith("group:")) aim = { tool: true };
+            else if ((upright ? f.y > tools.y - 20 : f.x > tools.x - 20) && !carried.startsWith("group:")) aim = { tool: true };
             return;
         }
         if (shown !== "liked") return;
@@ -228,12 +233,13 @@ FocusScope {
     // ---- the middle
     Item {
         id: middle
-        anchors { left: parent.left; right: parent.right; top: head.bottom; bottom: foot.top; margins: 4 }
+        anchors { left: parent.left; right: parent.right; top: head.bottom; bottom: menu.upright ? parent.bottom : foot.top; margins: 4
+            leftMargin: 4 + (menu.conf.rail === "left" ? menu.railWide + 4 : 0); rightMargin: 4 + (menu.conf.rail === "right" ? menu.railWide + 4 : 0) }
         // the column: the categories beside the programs
         ListView {
             id: column
             readonly property bool on: menu.conf.side && menu.shown === "programs"
-            visible: on; width: menu.sideWide - 8; anchors { top: parent.top; bottom: parent.bottom } clip: true; boundsBehavior: Flickable.StopAtBounds
+            visible: on; x: menu.sideEnd ? parent.width - width : 0; width: menu.sideWide - 8; anchors { top: parent.top; bottom: parent.bottom } clip: true; boundsBehavior: Flickable.StopAtBounds
             model: !on ? [] : [{ name: menu.t("all"), icon: "view-app-grid-symbolic", at: -1 }, ...menu.start.kinds.map(one => ({ name: one.name, icon: one.icon, at: one.row }))]
             delegate: Mark {
                 required property var modelData
@@ -248,22 +254,22 @@ FocusScope {
             }
             QQC.ScrollBar.vertical: Slim { visible: !menu.slim && size < 1 }
         }
-        Rectangle { visible: column.on; x: menu.sideWide - 4 - (width - 1) / 2; width: edge_.pressed || edge_.containsMouse ? 3 : 1; anchors { top: parent.top; bottom: parent.bottom } color: edge_.pressed || edge_.containsMouse ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor; opacity: edge_.pressed || edge_.containsMouse ? .8 : .16 }
+        Rectangle { visible: column.on; x: (menu.sideEnd ? parent.width - menu.sideWide + 4 : menu.sideWide - 4) - (width - 1) / 2; width: edge_.pressed || edge_.containsMouse ? 3 : 1; anchors { top: parent.top; bottom: parent.bottom } color: edge_.pressed || edge_.containsMouse ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor; opacity: edge_.pressed || edge_.containsMouse ? .8 : .16 }
         // its edge: pulled, it changes the width; two touches leave only the drawings, and two more bring the names back
         MouseArea {
             id: edge_
             property real from
-            visible: column.on; z: 4; x: menu.sideWide - 4 - width / 2; width: 18; anchors { top: parent.top; bottom: parent.bottom }
+            visible: column.on; z: 4; x: (menu.sideEnd ? parent.width - menu.sideWide + 4 : menu.sideWide - 4) - width / 2; width: 18; anchors { top: parent.top; bottom: parent.bottom }
             hoverEnabled: true; preventStealing: true; cursorShape: Qt.SplitHCursor
             onPressed: event => from = mapToItem(middle, event.x, 0).x
-            onPositionChanged: event => { if (!pressed) return; const now = mapToItem(middle, event.x, 0).x; if (menu.pulled >= 0 || Math.abs(now - from) > 5) menu.pulled = Math.max(0, Math.min(Math.min(420, menu.width - 190), now + 4)); }
+            onPositionChanged: event => { if (!pressed) return; const now = mapToItem(middle, event.x, 0).x; if (menu.pulled >= 0 || Math.abs(now - from) > 5) menu.pulled = Math.max(0, Math.min(420, menu.most, (menu.sideEnd ? middle.width - now : now) + 4)); }
             onReleased: { if (menu.pulled >= 0) { menu.conf.narrow = menu.slim; if (!menu.slim) menu.conf.across = menu.pulled; } menu.pulled = -1; }
             onCanceled: menu.pulled = -1
             onDoubleClicked: { menu.pulled = -1; menu.conf.narrow = !menu.conf.narrow; }
         }
         Item {
             id: area
-            anchors { fill: parent; leftMargin: column.on ? menu.sideWide : 0 }
+            anchors { fill: parent; leftMargin: column.on && !menu.sideEnd ? menu.sideWide : 0; rightMargin: column.on && menu.sideEnd ? menu.sideWide : 0 }
             // a page comes in from below, a few pixels
             transform: Translate { id: slide }
             ParallelAnimation {
@@ -367,29 +373,31 @@ FocusScope {
     // ---- the bottom
     Item {
         id: foot
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 4 } height: 42
+        readonly property bool up: menu.upright
+        x: menu.conf.rail === "right" ? menu.width - width - 4 : 4; y: up ? head.y + head.height + 6 : menu.height - 46
+        width: up ? menu.railWide : menu.width - 8; height: up ? menu.height - y - 4 : 42
         // the names of the pages give their place to the buttons
         readonly property var buttons: menu.start.shelf.tools.filter(one => menu.start.has(one))
         readonly property real free: width - (buttons.length + (menu.conf.power ? 1 : 0)) * 35 - 12
         readonly property var long: menu.tabs.map(one => Math.ceil(face_.advanceWidth(menu.t(one[0]))) + 52)
-        readonly property int words: menu.tabs.length < 2 ? 2 : long.reduce((a, b) => a + b, 0) <= free ? 2 : Math.max(...long) + (long.length - 1) * 36 <= free ? 1 : 0
+        readonly property int words: up ? menu.conf.named ? 2 : 0 : menu.tabs.length < 2 ? 2 : long.reduce((a, b) => a + b, 0) <= free ? 2 : Math.max(...long) + (long.length - 1) * 36 <= free ? 1 : 0
         FontMetrics { id: face_; font: Kirigami.Theme.defaultFont }
-        Rectangle { width: parent.width; height: 1; color: Kirigami.Theme.textColor; opacity: .16 }
-        Row {
+        Rectangle { x: !foot.up ? 0 : menu.conf.rail === "right" ? -3 : parent.width + 2; width: foot.up ? 1 : parent.width; height: foot.up ? parent.height : 1; color: Kirigami.Theme.textColor; opacity: .16 }
+        Grid {
             id: tabRow
-            y: 5; spacing: 2; visible: menu.tabs.length > 1
-            Repeater { model: menu.tabs; Mark { tab: true; required property var modelData; readonly property string page: modelData[0]; word: foot.words === 2 || foot.words === 1 && menu.shown === page; height: 36; icon: modelData[1]; text: menu.t(page); on: menu.shown === page; onClicked: { search.text = ""; menu.page = page; keys.forceActiveFocus(); } } }
+            columns: foot.up ? 1 : 9; x: foot.up ? 2 : 0; y: foot.up ? 0 : 5; spacing: 2; visible: menu.tabs.length > 1
+            Repeater { model: menu.tabs; Mark { tab: true; required property var modelData; readonly property string page: modelData[0]; word: foot.words === 2 || foot.words === 1 && menu.shown === page; width: foot.up ? foot.width - 4 : implicitWidth; height: 36; icon: modelData[1]; text: menu.t(page); on: menu.shown === page; onClicked: { search.text = ""; menu.page = page; keys.forceActiveFocus(); } } }
         }
-        Row {
+        Grid {
             id: tools
-            anchors.right: parent.right; y: 6; spacing: 1
-            Rectangle { visible: !!menu.aim?.tool; width: 3; height: 32; radius: 2; color: Kirigami.Theme.highlightColor }
+            columns: foot.up ? 1 : 99; x: foot.up ? 2 : parent.width - width; y: foot.up ? parent.height - height : 6; spacing: 1
+            Rectangle { visible: !!menu.aim?.tool; width: foot.up ? 32 : 3; height: foot.up ? 3 : 32; radius: 2; color: Kirigami.Theme.highlightColor }
             Repeater {
-                model: foot.buttons.slice(0, Math.max(0, Math.floor((foot.width - (menu.tabs.length > 1 ? menu.tabs.length * 36 : 0) - 50) / 35)))
-                Mark { required property string modelData; acceptedButtons: Qt.LeftButton | Qt.RightButton; icon: menu.start.iconOf(modelData); text: menu.nameOf(modelData)
+                model: foot.buttons.slice(0, Math.max(0, Math.floor(foot.up ? (foot.height - (menu.tabs.length > 1 ? menu.tabs.length * 38 : 0) - 50) / 35 : (foot.width - (menu.tabs.length > 1 ? menu.tabs.length * 36 : 0) - 50) / 35)))
+                Mark { required property string modelData; word: foot.words === 2 && foot.up; width: foot.up ? foot.width - 4 : implicitWidth; acceptedButtons: Qt.LeftButton | Qt.RightButton; icon: menu.start.iconOf(modelData); text: menu.nameOf(modelData)
                     onClicked: event => event.button === Qt.RightButton ? menu.options(modelData, "tools", mapToItem(menu, event.x, event.y)) : menu.start.run(modelData); onPressAndHold: event => menu.options(modelData, "tools", mapToItem(menu, event.x, event.y)) }
             }
-            Mark { visible: menu.conf.power; icon: "system-shutdown-symbolic"; text: menu.t("power"); onClicked: menu.powerOptions(mapToItem(menu, width, 0)) }
+            Mark { visible: menu.conf.power; word: foot.words === 2 && foot.up; width: foot.up ? foot.width - 4 : implicitWidth; icon: "system-shutdown-symbolic"; text: menu.t("power"); onClicked: menu.powerOptions(mapToItem(menu, width, 0)) }
         }
     }
 

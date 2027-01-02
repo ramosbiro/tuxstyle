@@ -117,7 +117,7 @@ PlasmoidItem {
         if (id === "uefi") shell.connectSource(login + "SetRebootToFirmwareSetup b true"); else session.trigger(ends["session:" + id].row, "", null);
     }
     /** The window of TuxStyle, in the page of this menu. One kept in the home folder may not be where the bar looks. */
-    function settings() { away(); shell.connectSource("PATH=\"$HOME/.local/bin:$PATH\" tuxstyle --page menus/start"); }
+    function settings() { away(); shell.connectSource("PATH=\"$HOME/.local/bin:$PATH\" tuxstyle --page begin"); }
 
     compactRepresentation: MouseArea {
         property bool was

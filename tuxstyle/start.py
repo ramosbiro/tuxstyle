@@ -9,15 +9,19 @@ from . import i18n, icons, layout
 
 NAME = "io.github.ramosbiro.tuxstyle.startmenu"
 FROM = os.path.join(os.path.dirname(os.path.abspath(__file__)), "start")
-SWITCHES = ("side", "liked", "programs", "places", "narrow", "recent", "person", "power")
+SWITCHES = ("side", "liked", "programs", "places", "narrow", "recent", "person", "power", "named")
 PAGES = ("liked", "programs", "places")
+ONES = {"first": PAGES, "ground": ("bar", "popup"), "column": ("left", "right"), "rail": ("bottom", "left", "right")}   # the first is the one of who never changed it
+SIZES = {"space": (0, 24, 4), "across": (104, 420, 176)}
 OWN = layout.HELP + f"""
 const ours = [], plain = []; panels().forEach(p => p.widgets().forEach(w => {{ if (w.type === "{NAME}") ours.push([p, w]); else if (isStart(w)) plain.push([p, w]); }}));
 """
 READ = OWN + f"""
 const w = ours.length ? ours[0][1] : null;
 const now = {{ on: !!w, some: ours.length + plain.length > 0 }};
-if (w) {{ now.first = get(w, "first") || "liked"; for (const key of {json.dumps(SWITCHES)}) now[key] = (get(w, key) || String(key !== "narrow")) === "true"; const space = parseInt(get(w, "space")); now.space = isNaN(space) ? 4 : space; now.ground = get(w, "ground") === "popup" ? "popup" : "bar"; }}  // Plasma answers nothing for what was never changed
+if (w) {{ for (const [key, all] of Object.entries({json.dumps(ONES)})) now[key] = all.includes(get(w, key)) ? get(w, key) : all[0];
+  for (const key of {json.dumps(SWITCHES)}) now[key] = (get(w, key) || String(!["narrow", "named"].includes(key))) === "true";
+  for (const [key, [,, plain]] of Object.entries({json.dumps(SIZES)})) {{ const size = parseInt(get(w, key)); now[key] = isNaN(size) ? plain : size; }} }}  // Plasma answers nothing for what was never changed
 print(JSON.stringify(now));
 """
 # The one of Plasma is remembered by its name and its settings, and comes back to the same place.
@@ -145,6 +149,6 @@ def swap(config, desk, on, worn=None):
 
 def clean(key, value):
     """What the page may change: (key, value), or None."""
-    if key in SWITCHES and isinstance(value, bool) or key == "first" and value in PAGES or key == "ground" and value in ("bar", "popup") or key == "space" and type(value) is int and 0 <= value <= 24:
+    if key in SWITCHES and isinstance(value, bool) or key in ONES and value in ONES[key] or key in SIZES and type(value) is int and SIZES[key][0] <= value <= SIZES[key][1]:
         return key, value
     return None
