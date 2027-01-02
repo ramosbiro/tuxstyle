@@ -15,7 +15,8 @@
   <url type="homepage">https://ramosbiro.github.io/tuxstyle/</url>
   <url type="bugtracker">https://github.com/ramosbiro/tuxstyle/issues</url>
   <content_rating type="oars-1.1"/>
-  <releases><release version="0.17.1" date="2027-01-01"><description><p>Holding the bar no longer opens the panel editing of Plasma while the bar of TuxStyle is in use.</p></description></release>
+  <releases><release version="0.17.2" date="2027-01-01"><description><p>The lists of choices are drawn by the page, and a window that no longer answers can be closed.</p></description></release>
+  <release version="0.17.1" date="2027-01-01"><description><p>Holding the bar no longer opens the panel editing of Plasma while the bar of TuxStyle is in use.</p></description></release>
   <release version="0.17.0" date="2027-01-01"><description><p>Buttons of the bar can be dragged behind the arrow beside the clock, and have options when held.</p></description></release>
   <release version="0.16.1" date="2027-01-01"><description><p>The buttons of the windows answer in a larger area, above all under a finger.</p></description></release>
   <release version="0.16.0" date="2027-01-01"><description><p>Context menus in the look of the mode, End task on the task bar, and the choice of which buttons stay on the bar.</p></description></release>

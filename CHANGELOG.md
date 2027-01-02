@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.2 (2027-01-01)
+
+- The lists of choices are drawn by the page. The ones of the system closed by themselves, or stayed in the way, when the page changed below them.
+- A window that no longer answers closes with its button, after three seconds.
+- Buttons of the bar: the choices are Visible, Hidden icons and Disabled.
+
 ## 0.17.1 (2027-01-01)
 
 - With the task bar of TuxStyle, holding the bar with the finger no longer opens the panel editing of Plasma. An empty place of the bar, held or with the right button, offers Bar settings and Buttons of the bar.

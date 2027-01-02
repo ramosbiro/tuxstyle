@@ -104,6 +104,7 @@ class App(Gtk.Application):
         view.set_background_color(Gdk.RGBA(0, 0, 0, 1))
         view.connect("decide-policy", self._decide)
         view.connect("context-menu", lambda *_a: not look)
+        view.connect("web-process-terminated", self._again)
         view.load_uri("tuxstyle:///index.html")
         self.window = Gtk.ApplicationWindow(application=self, title="TuxStyle", icon_name=APP_ID)
         fit(self.window, *self.config["size"])
@@ -118,14 +119,21 @@ class App(Gtk.Application):
             self.config.change(size=list(self.window.get_size()))
         if self._ready and not self._leave:
             self._leave = True
-            GLib.timeout_add_seconds(20, self._stay)
+            GLib.timeout_add_seconds(3, self._stay)
             self.tell(closing=True)
             return True
         return False
 
     def _stay(self):
-        self._leave = False
+        """The page did not even say that it is asking: it no longer answers, and the window goes."""
+        if self._leave and self.window:
+            self.window.destroy()
         return False
+
+    def _again(self, view, _why):
+        """The process of the page is gone: another one, with what was being changed."""
+        self._ready = self._leave = False
+        view.load_uri("tuxstyle:///index.html")
 
     def _do_asking(self, _what): self._leave = False
     def _do_quit(self, _what): self.window.destroy()

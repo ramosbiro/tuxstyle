@@ -56,6 +56,28 @@ function closePicker(again) {
   picked = "";
   if (again) controls();
 }
+/* A list of choices, drawn by the page. The one of the system stays open over a page that changes below it, and the whole window stops answering. */
+let dropped = null;
+function drop(name, options, value, take, drawn = () => "") {
+  const say = make("span"), b = make("button", { type: "button", className: "dropper", ariaLabel: name, onclick: e => { e.preventDefault(); dropped?.from === b ? dropped.close() : show(); } }, say, glyph("chevron-down"));
+  const put = now => { value = now; const one = options.find(([key]) => key === now) || options[0]; say.textContent = one?.[1] ?? ""; say.style.cssText = one ? drawn(one[0]) : ""; };
+  b.setAttribute("aria-haspopup", "listbox"); b.ariaExpanded = "false"; put(value);
+  function show() {
+    dropped?.close(); closePicker();
+    const list = make("div", { className: "droplist" }, ...options.map(([key, text]) => { const one = make("button", { type: "button", onclick: e => { e.preventDefault(); const before = value; put(key); close(true); if (key !== before) take(key); } }, make("span", { textContent: text, style: drawn(key) }), ...(key === value ? [glyph("check")] : [])); one.setAttribute("role", "option"); one.ariaSelected = String(key === value); return one; }));
+    list.setAttribute("role", "listbox"); list.ariaLabel = name;
+    (b.closest("dialog") || document.body).append(list);
+    const at = b.getBoundingClientRect(), wide = Math.min(Math.max(at.width, list.offsetWidth), innerWidth - 16), below = innerHeight - at.bottom - 14, above = at.top - 14, up = below < Math.min(list.scrollHeight, 260) && above > below;
+    Object.assign(list.style, { width: wide + "px", left: Math.max(8, Math.min(at.right - wide, innerWidth - wide - 8)) + "px", maxHeight: Math.min(up ? above : below, 420) + "px", ...(up ? { bottom: innerHeight - at.top + 6 + "px" } : { top: at.bottom + 6 + "px" }) });
+    list.onkeydown = e => { const all = [...list.children], i = all.indexOf(document.activeElement), to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: all.length - 1 }[e.key]; if (to !== undefined) { e.preventDefault(); all[(to + all.length) % all.length].focus(); } else if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); e.stopPropagation(); close(true); } else if (e.key.length === 1 && e.key !== " ") all.find(one => one.textContent.toLowerCase().startsWith(e.key.toLowerCase()))?.focus(); };
+    b.ariaExpanded = "true"; dropped = { from: b, list, close, later: false };
+    (list.querySelector("[aria-selected=true]") || list.firstChild)?.focus({ preventScroll: true }); list.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });
+  }
+  function close(back) { const was = dropped; if (was?.from !== b) return; dropped = null; was.list.remove(); b.ariaExpanded = "false"; if (back && b.isConnected) b.focus({ preventScroll: true }); if (was.later) setTimeout(controls); }
+  return b;
+}
+addEventListener("pointerdown", e => { if (dropped && !dropped.list.contains(e.target) && !dropped.from.contains(e.target)) dropped.close(); }, true);
+addEventListener("resize", () => dropped?.close());
 addEventListener("pointerdown", e => { if (picking && !$("picker").contains(e.target) && !picking.contains(e.target)) { closePicker(); addEventListener("pointerup", () => setTimeout(controls, 30), { once: true }); } });
 addEventListener("keydown", e => { if (e.key === "Escape") closePicker(true); });
 
@@ -417,8 +439,7 @@ function corner() {
   if (!S.corner) { if (!S.cornering) { S.cornering = true; ask({ do: "corner" }); } return [card(t("corner"), make("small", { textContent: t("c_wait") }))]; }
   if (!S.corner.length) return [card(t("corner"), make("small", { textContent: t("c_none") }))];
   const list = make("div", { className: "beside" }, ...S.corner.map(one => {
-    const [id, name, icon, state, can] = one, pick = make("select", { ariaLabel: name, onchange: () => { one[3] = pick.value; line.dataset.state = pick.value; S.cornered = true; ask({ do: "corner", id, how: pick.value }); } }, ...can.map(how => make("option", { value: how, textContent: t(PLACE[how]) })));
-    pick.value = state;
+    const [id, name, icon, state, can] = one, pick = drop(name, can.map(how => [how, t(PLACE[how])]), state, how => { one[3] = how; line.dataset.state = how; S.cornered = true; ask({ do: "corner", id, how }); });
     const line = make("label", {}, icon ? make("img", { src: icon, alt: "" }) : make("i"), make("span", { textContent: name }), pick);
     line.dataset.state = state;
     return line; }));
@@ -433,7 +454,7 @@ function ownStart() {
   const parts = [], pages = ["liked", "programs", "places"], set = now => { Object.assign(S.begin, now); ask({ do: "start", set: now }); };
   if (S.begin.on) {
     // one line for each subject, with what it shows now
-    const line = (text, options, now, take) => { const pick = make("select", { ariaLabel: t(text), onchange: () => take(pick.value) }, ...options.map(([value, name]) => make("option", { value, textContent: t(name) }))); pick.value = now; parts.push(make("label", { className: "switch" }, make("span", { textContent: t(text) }), pick)); };
+    const line = (text, options, now, take) => { const pick = drop(t(text), options.map(([value, name]) => [value, t(name)]), now, take); parts.push(make("label", { className: "switch" }, make("span", { textContent: t(text) }), pick)); };
     const several = keys => make("div", { className: "several" }, ...keys.map(key => { const b = make("button", { type: "button", className: "word", textContent: t(key === "recent" ? "st_recent" : "st_show_" + key), onclick: () => { if (pages.includes(key) && S.begin[key] && pages.filter(one => S.begin[one]).length === 1) return; set({ [key]: !S.begin[key] }); controls(); } }); b.ariaPressed = !!S.begin[key]; return b; }));
     line("st_column", ["full", "icons", "off"].map(one => [one, "st_column_" + one]), !S.begin.side ? "off" : S.begin.narrow ? "icons" : "full", value => set({ side: value !== "off", narrow: value === "icons" }));
     line("st_first", pages.filter(one => S.begin[one]).map(one => [one, "st_" + one]), S.begin.first, value => set({ first: value }));
@@ -452,7 +473,7 @@ function ownTasks() {
   const busy = S.rowing, go = make("button", { type: "button", className: "wide", disabled: busy, textContent: t(S.row.on ? "tb_own_plain" : "tb_own_use"), onclick: () => { S.rowing = true; go.disabled = true; ask({ do: "tasks", on: !S.row.on }); } });
   const parts = [], set = now => { Object.assign(S.row, now); ask({ do: "tasks", set: now }); };
   if (S.row.on) {
-    const pick = make("select", { ariaLabel: t("tb_sign"), onchange: () => set({ sign: pick.value }) }, ...["line", "dot", "none"].map(one => make("option", { value: one, textContent: t("tb_sign_" + one) }))); pick.value = S.row.sign;
+    const pick = drop(t("tb_sign"), ["line", "dot", "none"].map(one => [one, t("tb_sign_" + one)]), S.row.sign, sign => set({ sign }));
     parts.push(make("label", { className: "switch" }, make("span", { textContent: t("tb_sign") }), pick), make("div", { className: "several" }, ...["together", "peek", "here", "screen", "wheel"].map(key => {
       const b = make("button", { type: "button", className: "word", textContent: t("tb_set_" + key), onclick: () => { set({ [key]: !S.row[key] }); b.setAttribute("aria-pressed", S.row[key]); } }); b.setAttribute("aria-pressed", S.row[key]); return b; })));
   }
@@ -524,8 +545,8 @@ const TABS = {
   effects: ["sparkles", "t_effects", null] };
 /* The fonts of this computer, each one written in itself. */
 function fonts() {
-  const select = make("select", { ariaLabel: t("font"), onchange: () => change({ font: select.value }) }, make("option", { value: "", textContent: t("sys") }), ...[...new Set([S.mode.font, ...S.fonts])].filter(Boolean).map(name => make("option", { value: name, textContent: name, style: `font-family:"${name}"` })));
-  select.value = S.mode.font || ""; select.style.fontFamily = S.mode.font ? `"${S.mode.font}"` : "";
+  const names = [...new Set([S.mode.font, ...S.fonts])].filter(Boolean);
+  const select = drop(t("font"), [["", t("sys")], ...names.map(name => [name, name])], S.mode.font || "", font => change({ font }), name => name ? `font-family:"${name}"` : "");
   return limited("font", card(t("font"), select));
 }
 function toggles(field, title) {
@@ -553,6 +574,7 @@ function tabs() {
   $("which").replaceChildren(glyph(TABS[S.tab][0]), make("span", { textContent: t(TABS[S.tab][1]) }));
 }
 function controls() {
+  if (dropped && !dropped.from.closest("dialog")) { dropped.later = true; return; }   // it waits for the list to be closed
   tabs();
   const at = $("controls").scrollTop, parts = TABS[S.tab][2], part = partOf(S.tab);
   $("parts").hidden = !parts;
@@ -563,7 +585,7 @@ function controls() {
 }
 function open(tab, part) {
   if (S.tab === tab && (!part || partOf(tab) === part)) return reveal();
-  closePicker();
+  closePicker(); dropped?.close();
   const order = Object.keys(TABS), way = Math.sign(order.indexOf(tab) - order.indexOf(S.tab));
   S.tab = tab; if (part) S.part[tab] = part;
   controls();
@@ -789,8 +811,7 @@ function words() {
   document.querySelectorAll("[data-title]").forEach(e => { e.title = t(e.dataset.title); e.setAttribute("aria-label", e.title); });
 }
 function settings() {
-  const u = S.update, select = make("select", { ariaLabel: t("language"), onchange: () => ask({ do: "language", language: select.value }) }, make("option", { value: "", textContent: t("as_system") }), ...Object.entries(S.languages).map(([k, v]) => make("option", { value: k, textContent: v })));
-  select.value = S.chosen;
+  const u = S.update, select = drop(t("language"), [["", t("as_system")], ...Object.entries(S.languages)], S.chosen, language => { S.chosen = language; ask({ do: "language", language }); });
   const tile = (icon, title, ...inside) => make("section", { className: "tile" }, make("h3", {}, glyph(icon), make("span", { textContent: t(title) })), ...inside);
   const toggle = (on, text, more, act) => { const check = make("input", { type: "checkbox", checked: on, onchange: () => act(check.checked) }); check.setAttribute("role", "switch"); return make("label", { className: "switch" }, make("span", {}, make("b", { textContent: t(text) }), more && make("small", { textContent: t(more) })), check); };
   const link = (to, icon) => make("button", { className: "word", onclick: () => ask({ do: "link", to }) }, glyph(icon), make("span", { textContent: t(to) }));
@@ -830,7 +851,7 @@ window.tuxstyle = { receive(what) {
     if (what.hello.invite) invite();
   }
   if (what.logos) { S.logos = what.logos.map(one => one.startsWith("data:") ? one : "data:image/png;base64," + one); $("desk").replaceChildren(); seen = new Set(); look(); if (S.tab === "icons") controls(); }
-  if (what.texts) { S.texts = what.texts; S.language = what.language; S.languages = what.languages; words(); controls(); list(); $("desk").replaceChildren(); seen = new Set(); look(); foot(); if ($("settings").open) { S.chosen = $("settings").querySelector("select").value; settings(); } }
+  if (what.texts) { S.texts = what.texts; S.language = what.language; S.languages = what.languages; words(); controls(); list(); $("desk").replaceChildren(); seen = new Set(); look(); foot(); if ($("settings").open) settings(); }
   if (what.modes) { S.modes = what.modes; controls(); list(); }
   if (what.open) use(what.open);
   if (what.page) { const [tab, part] = what.page.split("/"); if (TABS[tab]) open(tab, TABS[tab][2]?.[part] ? part : undefined); }
