@@ -330,5 +330,10 @@
  "st_own_note": "Favoriten mit Gruppen, Programme von A bis Z und Optionen für Touch. Ein Programm gedrückt halten, um sie zu sehen, oder auf ein anderes ziehen, um eine Gruppe zu erstellen.",
  "st_own_use": "Dieses Menü verwenden",
  "st_own_plain": "Menü von Plasma verwenden",
- "st_own_where": "Gruppen, Namen, Symbole und die Schaltflächen unten werden direkt im Menü geändert."
+ "st_own_where": "Gruppen, Namen, Symbole und die Schaltflächen unten werden direkt im Menü geändert.",
+ "st_recent": "Zuletzt verwendet",
+ "st_ground": "Hintergrund",
+ "st_ground_bar": "Wie die Leiste",
+ "st_ground_popup": "Wie die Menüs",
+ "st_looks": "Erscheinungsbild"
 }

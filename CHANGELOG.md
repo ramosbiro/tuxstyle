@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.14.0 (2027-01-01)
+
+- **The start menu has the same background as the bar**: the same color and the same opacity, so the two look like one piece. It can also follow the other menus, as before.
+- **Recently used**: the programs opened last, at the bottom of the favorites, without the ones that are already there. It can be turned off.
+- The page in use has the same line as the program in use on the bar, and a page comes in with a short movement.
+- The lists have a thin line to show where they are, which gets stronger only while they move.
+- Background, recently used and the picture of the person are together in *Appearance*, in the settings of the menu.
+
 ## 0.13.0 (2027-01-01)
 
 - **The buttons at the bottom of the start menu are chosen in a list**: programs and also lock, sign out, restart and the like. Hold one to move it, change its icon or take it out. Keyboard, settings, files, terminal and system monitor come first.

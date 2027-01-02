@@ -330,5 +330,10 @@
  "st_own_note": "带分组的收藏、按字母排列的应用，以及适合触摸的选项。长按应用即可查看，或将其拖到另一个应用上创建分组。",
  "st_own_use": "使用此菜单",
  "st_own_plain": "使用 Plasma 菜单",
- "st_own_where": "分组、名称、图标和底部按钮在菜单中直接修改。"
+ "st_own_where": "分组、名称、图标和底部按钮在菜单中直接修改。",
+ "st_recent": "最近使用",
+ "st_ground": "背景",
+ "st_ground_bar": "与任务栏相同",
+ "st_ground_popup": "与菜单相同",
+ "st_looks": "外观"
 }

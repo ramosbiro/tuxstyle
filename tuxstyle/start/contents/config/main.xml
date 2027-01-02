@@ -19,6 +19,8 @@
   <entry name="narrow" type="Bool"><default>false</default></entry>
   <entry name="across" type="Int"><default>176</default></entry>
   <entry name="space" type="Int"><default>4</default></entry>
+  <entry name="recent" type="Bool"><default>true</default></entry>
+  <entry name="ground" type="String"><default>bar</default></entry>
   <entry name="powers" type="String"><default>game,lock-screen,switch-user,logout,suspend,hibernate,reboot,uefi,shutdown</default></entry>
   <entry name="look" type="String"><default>{}</default></entry>
   <entry name="language" type="String"><default></default></entry>

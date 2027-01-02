@@ -9,7 +9,7 @@ from . import i18n, icons, layout
 
 NAME = "io.github.ramosbiro.tuxstyle.startmenu"
 FROM = os.path.join(os.path.dirname(os.path.abspath(__file__)), "start")
-SWITCHES = ("side", "liked", "programs", "places", "narrow", "person", "power")
+SWITCHES = ("side", "liked", "programs", "places", "narrow", "recent", "person", "power")
 PAGES = ("liked", "programs", "places")
 OWN = layout.HELP + f"""
 const ours = [], plain = []; panels().forEach(p => p.widgets().forEach(w => {{ if (w.type === "{NAME}") ours.push([p, w]); else if (isStart(w)) plain.push([p, w]); }}));
@@ -17,7 +17,7 @@ const ours = [], plain = []; panels().forEach(p => p.widgets().forEach(w => {{ i
 READ = OWN + f"""
 const w = ours.length ? ours[0][1] : null;
 const now = {{ on: !!w, some: ours.length + plain.length > 0 }};
-if (w) {{ now.first = get(w, "first") || "liked"; for (const key of {json.dumps(SWITCHES)}) now[key] = (get(w, key) || String(key !== "narrow")) === "true"; const space = parseInt(get(w, "space")); now.space = isNaN(space) ? 4 : space; }}  // Plasma answers nothing for what was never changed
+if (w) {{ now.first = get(w, "first") || "liked"; for (const key of {json.dumps(SWITCHES)}) now[key] = (get(w, key) || String(key !== "narrow")) === "true"; const space = parseInt(get(w, "space")); now.space = isNaN(space) ? 4 : space; now.ground = get(w, "ground") === "popup" ? "popup" : "bar"; }}  // Plasma answers nothing for what was never changed
 print(JSON.stringify(now));
 """
 # The one of Plasma is remembered by its name and its settings, and comes back to the same place.
@@ -103,7 +103,8 @@ def write(folder):
 def look(mode, edge, paper):
     """What the mode gives to what opens over the menu: the same curve and the same line."""
     width = mode["hem_w"] if mode["hem_w"] is not None else 1
-    return json.dumps({"curve": mode["curve"] if mode["curve"] is not None else 12, "edge": edge or "", "edge_w": 0 if mode["hem"] == "none" else width, "paper": paper or ""})
+    return json.dumps({"curve": mode["curve"] if mode["curve"] is not None else 12, "edge": edge or "", "edge_w": 0 if mode["hem"] == "none" else width, "paper": paper or "",
+                       "under": .8 if mode["menus"] is None else mode["menus"] / 100, **({} if mode["bar"] is None else {"bar": mode["bar"] / 100})})
 
 
 def sizes(mode):
@@ -136,6 +137,6 @@ def swap(config, desk, on, worn=None):
 
 def clean(key, value):
     """What the page may change: (key, value), or None."""
-    if key in SWITCHES and isinstance(value, bool) or key == "first" and value in PAGES or key == "space" and type(value) is int and 0 <= value <= 24:
+    if key in SWITCHES and isinstance(value, bool) or key == "first" and value in PAGES or key == "ground" and value in ("bar", "popup") or key == "space" and type(value) is int and 0 <= value <= 24:
         return key, value
     return None

@@ -330,5 +330,10 @@
  "st_own_note": "Yêu thích có nhóm, ứng dụng từ A đến Z và tùy chọn cho cảm ứng. Giữ một ứng dụng để xem, hoặc kéo nó lên ứng dụng khác để tạo nhóm.",
  "st_own_use": "Dùng menu này",
  "st_own_plain": "Dùng menu của Plasma",
- "st_own_where": "Nhóm, tên, biểu tượng và các nút phía dưới được thay đổi ngay trong menu."
+ "st_own_where": "Nhóm, tên, biểu tượng và các nút phía dưới được thay đổi ngay trong menu.",
+ "st_recent": "Dùng gần đây",
+ "st_ground": "Nền",
+ "st_ground_bar": "Giống thanh",
+ "st_ground_popup": "Giống menu",
+ "st_looks": "Giao diện"
 }

@@ -330,5 +330,10 @@
  "st_own_note": "Favorites with groups, programs from A to Z and options made for touch. Hold a program to see them, or drag it over another one to make a group.",
  "st_own_use": "Use this menu",
  "st_own_plain": "Use the menu of Plasma",
- "st_own_where": "Groups, names, icons and the buttons at the bottom are changed in the menu itself."
+ "st_own_where": "Groups, names, icons and the buttons at the bottom are changed in the menu itself.",
+ "st_recent": "Recently used",
+ "st_ground": "Background",
+ "st_ground_bar": "Same as the bar",
+ "st_ground_popup": "Same as the menus",
+ "st_looks": "Appearance"
 }

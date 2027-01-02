@@ -330,5 +330,10 @@
  "st_own_note": "Favorieten met groepen, programma's van A tot Z en opties voor aanraking. Houd een programma ingedrukt om ze te zien, of sleep het op een ander om een groep te maken.",
  "st_own_use": "Dit menu gebruiken",
  "st_own_plain": "Menu van Plasma gebruiken",
- "st_own_where": "Groepen, namen, pictogrammen en de knoppen onderaan wijzig je in het menu zelf."
+ "st_own_where": "Groepen, namen, pictogrammen en de knoppen onderaan wijzig je in het menu zelf.",
+ "st_recent": "Onlangs gebruikt",
+ "st_ground": "Achtergrond",
+ "st_ground_bar": "Zoals de balk",
+ "st_ground_popup": "Zoals de menu’s",
+ "st_looks": "Uiterlijk"
 }

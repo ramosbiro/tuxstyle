@@ -330,5 +330,10 @@
  "st_own_note": "Favoritos com grupos, aplicativos de A a Z e opções feitas para o toque. Segure um aplicativo para ver as opções, ou arraste sobre outro para criar um grupo.",
  "st_own_use": "Usar este menu",
  "st_own_plain": "Usar o menu do Plasma",
- "st_own_where": "Grupos, nomes, ícones e botões do rodapé são alterados no próprio menu."
+ "st_own_where": "Grupos, nomes, ícones e botões do rodapé são alterados no próprio menu.",
+ "st_recent": "Usados recentemente",
+ "st_ground": "Fundo",
+ "st_ground_bar": "Igual à barra",
+ "st_ground_popup": "Igual aos menus",
+ "st_looks": "Aparência"
 }

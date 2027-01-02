@@ -434,10 +434,11 @@ function ownStart() {
   if (S.begin.on) {
     // one line for each subject, with what it shows now
     const line = (text, options, now, take) => { const pick = make("select", { ariaLabel: t(text), onchange: () => take(pick.value) }, ...options.map(([value, name]) => make("option", { value, textContent: t(name) }))); pick.value = now; parts.push(make("label", { className: "switch" }, make("span", { textContent: t(text) }), pick)); };
-    const several = keys => make("div", { className: "several" }, ...keys.map(key => { const b = make("button", { type: "button", className: "word", textContent: t("st_show_" + key), onclick: () => { if (pages.includes(key) && S.begin[key] && pages.filter(one => S.begin[one]).length === 1) return; set({ [key]: !S.begin[key] }); controls(); } }); b.ariaPressed = !!S.begin[key]; return b; }));
+    const several = keys => make("div", { className: "several" }, ...keys.map(key => { const b = make("button", { type: "button", className: "word", textContent: t(key === "recent" ? "st_recent" : "st_show_" + key), onclick: () => { if (pages.includes(key) && S.begin[key] && pages.filter(one => S.begin[one]).length === 1) return; set({ [key]: !S.begin[key] }); controls(); } }); b.ariaPressed = !!S.begin[key]; return b; }));
     line("st_column", ["full", "icons", "off"].map(one => [one, "st_column_" + one]), !S.begin.side ? "off" : S.begin.narrow ? "icons" : "full", value => set({ side: value !== "off", narrow: value === "icons" }));
     line("st_first", pages.filter(one => S.begin[one]).map(one => [one, "st_" + one]), S.begin.first, value => set({ first: value }));
-    parts.push(several(pages), several(["person", "power"]));
+    parts.push(several(pages), several(["recent", "person", "power"]));
+    line("st_ground", ["bar", "popup"].map(one => [one, "st_ground_" + one]), S.begin.ground, value => set({ ground: value }));
     const told = make("output", { textContent: S.begin.space + " px" }), space = make("input", { type: "range", min: 0, max: 24, step: 1, value: S.begin.space, ariaLabel: t("st_space"), oninput: () => { told.textContent = space.value + " px"; }, onchange: () => set({ space: +space.value }) });
     parts.push(make("div", { className: "head" }, make("span", { textContent: t("st_space") }), told), space);
   }

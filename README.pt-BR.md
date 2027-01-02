@@ -26,7 +26,7 @@ Colorido, escuro, claro ou o seu. Uma cor para tudo, e depois você troca só o 
 
 ## Um menu iniciar próprio
 
-No KDE Plasma, o TuxStyle traz o próprio menu iniciar. Um aplicativo arrastado sobre outro cria um grupo, que abre sobre o menu com a mesma borda e a mesma curva. Aplicativos de A a Z, coluna lateral completa, só com ícones ou oculta, botões do rodapé à escolha, e nome e ícone de cada item alterados ali mesmo. Feito para o dedo tanto quanto para o mouse, e um botão devolve o menu do Plasma.
+No KDE Plasma, o TuxStyle traz o próprio menu iniciar. Um aplicativo arrastado sobre outro cria um grupo, que abre sobre o menu com a mesma borda e a mesma curva. Aplicativos de A a Z, coluna lateral completa, só com ícones ou oculta, usados recentemente, botões do rodapé à escolha, e nome e ícone de cada item alterados ali mesmo. Feito para o dedo tanto quanto para o mouse, e um botão devolve o menu do Plasma.
 
 ![O menu iniciar do TuxStyle: favoritos com grupos, um grupo aberto, as opções de um aplicativo e a lista de A a Z](docs/img/start.webp)
 

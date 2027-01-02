@@ -330,5 +330,10 @@
  "st_own_note": "Gruplu favoriler, A'dan Z'ye programlar ve dokunmaya uygun seçenekler. Görmek için bir programı basılı tutun veya grup oluşturmak için başka birinin üzerine sürükleyin.",
  "st_own_use": "Bu menüyü kullan",
  "st_own_plain": "Plasma menüsünü kullan",
- "st_own_where": "Gruplar, adlar, simgeler ve alttaki düğmeler menünün kendisinde değiştirilir."
+ "st_own_where": "Gruplar, adlar, simgeler ve alttaki düğmeler menünün kendisinde değiştirilir.",
+ "st_recent": "Son kullanılanlar",
+ "st_ground": "Arka plan",
+ "st_ground_bar": "Çubukla aynı",
+ "st_ground_popup": "Menülerle aynı",
+ "st_looks": "Görünüm"
 }

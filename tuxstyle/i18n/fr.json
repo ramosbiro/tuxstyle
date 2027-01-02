@@ -330,5 +330,10 @@
  "st_own_note": "Favoris avec groupes, applications de A à Z et options pensées pour le tactile. Maintenez une application pour les voir, ou glissez-la sur une autre pour créer un groupe.",
  "st_own_use": "Utiliser ce menu",
  "st_own_plain": "Utiliser le menu de Plasma",
- "st_own_where": "Les groupes, les noms, les icônes et les boutons du bas se modifient dans le menu lui-même."
+ "st_own_where": "Les groupes, les noms, les icônes et les boutons du bas se modifient dans le menu lui-même.",
+ "st_recent": "Utilisés récemment",
+ "st_ground": "Fond",
+ "st_ground_bar": "Comme la barre",
+ "st_ground_popup": "Comme les menus",
+ "st_looks": "Apparence"
 }

@@ -330,5 +330,10 @@
  "st_own_note": "그룹이 있는 즐겨찾기, 이름순 앱, 터치에 맞춘 옵션. 앱을 길게 누르면 보이고, 다른 앱 위로 끌면 그룹이 됩니다.",
  "st_own_use": "이 메뉴 사용",
  "st_own_plain": "Plasma 메뉴 사용",
- "st_own_where": "그룹, 이름, 아이콘, 하단 버튼은 메뉴에서 직접 변경합니다."
+ "st_own_where": "그룹, 이름, 아이콘, 하단 버튼은 메뉴에서 직접 변경합니다.",
+ "st_recent": "최근 사용",
+ "st_ground": "배경",
+ "st_ground_bar": "표시줄과 같게",
+ "st_ground_popup": "메뉴와 같게",
+ "st_looks": "모양"
 }

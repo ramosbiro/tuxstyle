@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls as QQC
 import QtQuick.Layouts
 import org.kde.coreaddons as KCore
 import org.kde.kirigami as Kirigami
@@ -32,6 +33,22 @@ FocusScope {
     Layout.preferredHeight: conf.high || Math.max(360, (conf.rows || 4) * cellHigh + 112)
     focus: true
 
+    // the same surface as the bar: over the one of the popups, only what is missing to get to its opacity
+    Rectangle {
+        id: ground
+        readonly property real want: menu.look.bar ?? .94
+        readonly property real under: menu.look.under ?? .8
+        property point off
+        function place() { off = menu.mapToItem(null, 0, 0); }
+        visible: menu.conf.ground !== "popup"; z: -1
+        x: menu.edgeWidth - off.x; y: menu.edgeWidth - off.y
+        width: (menu.Window.window?.width ?? menu.width) - 2 * menu.edgeWidth; height: (menu.Window.window?.height ?? menu.height) - 2 * menu.edgeWidth
+        radius: Math.max(0, menu.curve - menu.edgeWidth)
+        color: Qt.alpha(menu.paper, want <= under ? 0 : 1 - (1 - want) / Math.max(.001, 1 - under))
+        onWidthChanged: place(); onHeightChanged: place(); onVisibleChanged: place()
+        Connections { target: menu.start; function onExpandedChanged() { Qt.callLater(ground.place); } }
+    }
+
     // the distance from the bar, only where Plasma leaves one
     Binding { target: menu.Window.window; property: "margin"; when: !!menu.Window.window && menu.Window.window.margin !== undefined; value: Plasmoid.containmentDisplayHints & PlasmaCore.Types.ContainmentPrefersFloatingApplets ? menu.conf.space : 0 }
 
@@ -41,7 +58,7 @@ FocusScope {
     property int kind: -1           // the category, or the group, chosen in the column
     readonly property bool finding: search.text !== ""
     readonly property string shown: finding ? "find" : tabs.some(one => one[0] === page) ? page : tabs.length ? tabs[0][0] : "programs"
-    onShownChanged: { kind = -1; likes.currentIndex = -1; }
+    onShownChanged: { kind = -1; likes.currentIndex = -1; if (start.expanded) enter.restart(); }
     readonly property var view: group.open ? inside : shown === "find" ? results : shown === "places" ? places : shown === "liked" ? likes : grid.visible ? grid : letters
     Connections { target: menu.start; function onExpandedChanged() { if (menu.start.expanded) { search.text = ""; menu.page = menu.conf.first; menu.kind = -1; for (const one of [likes, letters, grid, places]) { one.currentIndex = -1; one.positionViewAtBeginning(); } keys.forceActiveFocus(); } else { menu.letGo(); for (const one of [group, sheet, naming, picker, jump, chooser]) one.open = false; } } }
 
@@ -146,6 +163,8 @@ FocusScope {
         const shape = !conf.side ? "column_off" : conf.narrow ? "column_icons" : "column_full";
         const column = () => [["column_full", "sidebar-collapse-left"], ["column_icons", "view-list-icons"], ["column_off", "view-hidden"]].map(([one, icon]) => ({ text: t(one), icon, tick: one === (!conf.side ? "column_off" : conf.narrow ? "column_icons" : "column_full"), stay: true, act: () => { conf.side = one !== "column_off"; conf.narrow = one === "column_icons"; if (one !== "column_off" && conf.programs) page = "programs"; again(column); } }));
         const pages = () => [["liked", "bookmarks"], ["programs", "view-app-grid-symbolic"], ["places", "compass"]].map(([key, icon]) => { const row = tick(key, pages, "show_" + key, icon), act = row.act; row.act = () => { if (!conf[key] || tabs.length > 1) act(); }; return row; });
+        const looks = () => [{ text: t("ground") + ": " + t("ground_bar"), icon: "preferences-desktop-color", tick: conf.ground !== "popup", stay: true, act: () => { conf.ground = conf.ground === "popup" ? "bar" : "popup"; again(looks); } },
+            tick("recent", looks, "recent", "document-open-recent"), tick("person", looks, "show_person", "user-identity")];
         const first = () => tabs.map(one => ({ text: t(one[0]), icon: one[1], tick: conf.first === one[0], stay: true, act: () => { conf.first = one[0]; again(first); } }));
         const power = () => [tick("power", power, "show_power", "system-shutdown-symbolic"), ...(conf.power ? [{ sep: true }, ...powers().map(one => ({ text: start.nameOf(one.id), icon: start.iconOf(one.id), tick: conf.powers.split(",").includes(one.kind), stay: true, act: () => {
             const want = conf.powers.split(","), now = want.includes(one.kind) ? want.filter(x => x !== one.kind) : [...want, one.kind];
@@ -157,7 +176,7 @@ FocusScope {
             { text: t("first"), icon: "go-home", value: t(tabs.some(one => one[0] === conf.first) ? conf.first : tabs[0][0]), more: first() },
             { text: t("tools"), icon: "window-pin", value: String(foot.buttons.length), act: () => { chooser.word = ""; chooser.open = true; } },
             { text: t("show_power"), icon: "system-shutdown-symbolic", value: conf.power ? "" : t("column_off"), more: power() },
-            tick("person", null, "show_person", "user-identity"), { sep: true },
+            { text: t("looks"), icon: "preferences-desktop-color", more: looks() }, { sep: true },
             { text: t("settings"), icon: "configure", act: () => start.settings() }];
     }
     function arrangeMenu(at) { sheet.show(arrangeRows(), at); }
@@ -240,7 +259,7 @@ FocusScope {
                     if (modelData.at > 0) { const row = modelData.at, name = modelData.name, icon = modelData.icon; menu.kind = row; sheet.show([{ text: menu.t("kind_group"), icon: "bookmark-new", act: () => Qt.callLater(() => { const ids = menu.kindIds(); menu.start.arrange(s => { const id = Shelf.group(s, name, ids); if (typeof icon === "string" && !/^applications-/.test(icon)) s.groups[id].icon = icon; }); menu.page = "liked"; }) }], at); }
                 }
             }
-            PC.ScrollBar.vertical: PC.ScrollBar { visible: !menu.slim && size < 1 }
+            QQC.ScrollBar.vertical: Slim { visible: !menu.slim && size < 1 }
         }
         Rectangle { visible: column.on; x: menu.sideWide - 4 - (width - 1) / 2; width: edge_.pressed || edge_.containsMouse ? 3 : 1; anchors { top: parent.top; bottom: parent.bottom } color: edge_.pressed || edge_.containsMouse ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor; opacity: edge_.pressed || edge_.containsMouse ? .8 : .16 }
         // its edge: pulled, it changes the width; two touches leave only the drawings, and two more bring the names back
@@ -258,6 +277,13 @@ FocusScope {
         Item {
             id: area
             anchors { fill: parent; leftMargin: column.on ? menu.sideWide : 0 }
+            // a page comes in from below, a few pixels
+            transform: Translate { id: slide }
+            ParallelAnimation {
+                id: enter
+                NumberAnimation { target: slide; property: "y"; from: 14; to: 0; duration: 190; easing.type: Easing.OutCubic }
+                NumberAnimation { target: area; property: "opacity"; from: 0; to: 1; duration: 150; easing.type: Easing.OutCubic }
+            }
             ListModel { id: liked }
             readonly property var wanted: menu.start.shelf.items.filter(one => one.startsWith("group:") || menu.start.known[one])
             onWantedChanged: {
@@ -267,7 +293,7 @@ FocusScope {
             component Cells: GridView {
                 readonly property int cols: Math.max(1, menu.conf.cols ? Math.min(menu.conf.cols, Math.floor((width - 10) / 60)) : Math.floor((width - 10) / menu.cellWide))
                 clip: true; boundsBehavior: Flickable.DragAndOvershootBounds; cellWidth: Math.floor((width - 10) / cols); cellHeight: menu.cellHigh; currentIndex: -1; highlightFollowsCurrentItem: true; cacheBuffer: 600
-                PC.ScrollBar.vertical: PC.ScrollBar {}
+                QQC.ScrollBar.vertical: Slim {}
             }
             Cells {
                 id: likes
@@ -277,6 +303,19 @@ FocusScope {
                 move: Transition { NumberAnimation { properties: "x,y"; duration: 180; easing.type: Easing.OutCubic } }
                 displaced: Transition { NumberAnimation { properties: "x,y"; duration: 180; easing.type: Easing.OutCubic } }
                 add: Transition { NumberAnimation { property: "scale"; from: .6; to: 1; duration: 160; easing.type: Easing.OutCubic } }
+                // the ones opened last: at the bottom of the page, or after the favorites when they fill it
+                footer: Item {
+                    readonly property real rest: likes.height - Math.ceil(liked.count / likes.cols) * likes.cellHeight
+                    readonly property real own: 26 + menu.cellHigh
+                    readonly property var some: menu.conf.recent ? menu.start.lately.filter(one => !menu.start.shelf.items.includes(one)).slice(0, likes.cols) : []
+                    width: likes.width; height: some.length ? Math.max(own, rest) : 0; visible: some.length > 0
+                    Item {
+                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: parent.own
+                        PC.Label { id: lately_; x: 10; height: 22; verticalAlignment: Text.AlignVCenter; text: menu.t("recent"); font: Kirigami.Theme.smallFont; opacity: .7 }
+                        Rectangle { anchors { left: lately_.right; leftMargin: 10; right: parent.right; rightMargin: 14; verticalCenter: lately_.verticalCenter } height: 1; color: Kirigami.Theme.textColor; opacity: .14 }
+                        Row { y: 24; Repeater { model: likes.footerItem?.some ?? []; Tile { required property string modelData; key: modelData; from: "apps"; menu: menu_.it; width: likes.cellWidth; height: menu.cellHigh } } }
+                    }
+                }
                 // where it will go
                 Rectangle {
                     parent: likes.contentItem; visible: menu.aim?.before !== undefined; width: 3; height: likes.cellHeight - 16; radius: 2; color: Kirigami.Theme.highlightColor; z: 5
@@ -315,7 +354,7 @@ FocusScope {
                     Component { id: program; Tile { key: line.key; from: "apps"; row: true; menu: menu_.it; current: letters.currentIndex === line.index } }
                     Component { id: sign; Mark { word: true; size: 1; icon: ""; text: line.modelData.slice(7); on: letters.currentIndex === line.index; onClicked: jump.open = true } }
                 }
-                PC.ScrollBar.vertical: PC.ScrollBar {}
+                QQC.ScrollBar.vertical: Slim {}
             }
             component Rows: ListView {
                 id: rows
@@ -329,7 +368,7 @@ FocusScope {
                     width: rows.width - 10; height: odd ? 0 : 44; visible: !odd; word: true; size: 28; icon: model.decoration; text: model.display || ""; on: rows.currentIndex === index
                     onClicked: open()
                 }
-                PC.ScrollBar.vertical: PC.ScrollBar {}
+                QQC.ScrollBar.vertical: Slim {}
             }
             Rows { id: places; visible: menu.shown === "places"; model: menu.start.spots; source: menu.start.spots }
             Rows { id: results; visible: menu.shown === "find"; source: menu.start.finder.count ? menu.start.finder.modelForRow(0) : null; model: source
@@ -352,7 +391,7 @@ FocusScope {
         Row {
             id: tabRow
             y: 5; spacing: 2; visible: menu.tabs.length > 1
-            Repeater { model: menu.tabs; Mark { required property var modelData; readonly property string page: modelData[0]; word: foot.words === 2 || foot.words === 1 && menu.shown === page; height: 36; icon: modelData[1]; text: menu.t(page); on: menu.shown === page; onClicked: { search.text = ""; menu.page = page; keys.forceActiveFocus(); } } }
+            Repeater { model: menu.tabs; Mark { tab: true; required property var modelData; readonly property string page: modelData[0]; word: foot.words === 2 || foot.words === 1 && menu.shown === page; height: 36; icon: modelData[1]; text: menu.t(page); on: menu.shown === page; onClicked: { search.text = ""; menu.page = page; keys.forceActiveFocus(); } } }
         }
         Row {
             id: tools
@@ -403,7 +442,7 @@ FocusScope {
         body: Flickable {
             id: roll
             anchors { fill: parent; margins: 8 } contentHeight: lines.height; clip: true; boundsBehavior: Flickable.StopAtBounds
-            PC.ScrollBar.vertical: PC.ScrollBar {}
+            QQC.ScrollBar.vertical: Slim {}
             Column {
                 id: lines
                 width: parent.width - (roll.contentHeight > roll.height ? 12 : 0)
@@ -462,7 +501,7 @@ FocusScope {
                 id: pictures
                 anchors { fill: parent; topMargin: 58; leftMargin: 12; rightMargin: 6; bottomMargin: 12 } clip: true; model: picker.found
                 readonly property int cols: Math.max(3, Math.floor((width - 10) / 60)); cellWidth: Math.floor((width - 10) / cols); cellHeight: 60
-                PC.ScrollBar.vertical: PC.ScrollBar {}
+                QQC.ScrollBar.vertical: Slim {}
                 delegate: Mark { required property string modelData; width: pictures.cellWidth; height: 60; size: 36; quiet: !picker.programs; icon: picker.programs ? menu.start.iconOf(modelData) : modelData; text: picker.programs ? menu.start.nameOf(modelData) : modelData
                     onClicked: menu.setIcon(picker.programs ? (typeof icon === "string" ? icon : "") : modelData) }
             }
@@ -488,7 +527,7 @@ FocusScope {
             ListView {
                 id: choices
                 anchors { fill: parent; topMargin: 90; leftMargin: 10; rightMargin: 6; bottomMargin: 10 } clip: true; boundsBehavior: Flickable.StopAtBounds; model: chooser.found
-                PC.ScrollBar.vertical: PC.ScrollBar {}
+                QQC.ScrollBar.vertical: Slim {}
                 delegate: Mark {
                     required property string modelData
                     readonly property bool there: menu.start.shelf.tools.includes(modelData)

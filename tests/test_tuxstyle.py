@@ -439,7 +439,10 @@ class Writing(unittest.TestCase):
         self.assertEqual(now["launch"][0][0], 9)
         self.assertEqual(start.moved("", {"from": 3, "to": 9}), "")
         self.assertEqual(start.clean("side", True), ("side", True))
-        for wrong in (("side", 1), ("first", "x"), ("space", 99), ("space", True), ("shelf", "{}"), (None, None)):
+        self.assertEqual(start.clean("ground", "popup"), ("ground", "popup"))
+        self.assertEqual(json.loads(start.look(modes.clean({"bar": 60, "menus": 37}), "", ""))["bar"], .6)
+        self.assertNotIn("bar", json.loads(start.look(modes.clean({}), "", "")))
+        for wrong in (("ground", "x"), ("side", 1), ("first", "x"), ("space", 99), ("space", True), ("shelf", "{}"), (None, None)):
             self.assertIsNone(start.clean(*wrong))
 
     def test_swapping_the_start_menu_keeps_what_left(self):

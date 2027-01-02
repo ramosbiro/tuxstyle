@@ -77,6 +77,16 @@ PlasmoidItem {
     function act(id, action, argument) { const one = known[id]; if (one && allModel && allModel.trigger(one.row, action, argument)) away(); }
 
     readonly property Kicker.RunnerModel finder: Kicker.RunnerModel { appletInterface: start; mergeResults: true; favoritesModel: start.tree.favoritesModel }
+    // ---- the programs opened last, each one once
+    readonly property Kicker.RecentUsageModel usage: Kicker.RecentUsageModel { shownItems: Kicker.RecentUsageModel.OnlyApps; ordering: 0; favoritesModel: start.tree.favoritesModel }
+    property var lately: []
+    Instantiator { id: used; model: start.usage; delegate: QtObject { required property var model } onObjectAdded: recall.restart(); onObjectRemoved: recall.restart() }
+    onKnownChanged: recall.restart()
+    Timer { id: recall; interval: 80; onTriggered: {
+        const out = [];
+        for (let i = 0; i < used.count; i++) { const m = used.objectAt(i)?.model; if (!m) continue; let id = start.plain(m.favoriteId); if (!start.known[id]) id = String(m.url || "").split("/").pop(); if (start.known[id] && !out.includes(id)) out.push(id); }
+        if (out.join() !== start.lately.join()) start.lately = out;
+    } }
     readonly property Kicker.ComputerModel spots: Kicker.ComputerModel { appletInterface: start; favoritesModel: start.tree.favoritesModel; systemApplications: [] }
     // ---- leaving: what the system offers, with the ids "session:reboot", and the settings of the firmware where there are some
     readonly property Kicker.SystemModel session: Kicker.SystemModel { favoritesModel: start.tree.systemFavoritesModel }
