@@ -262,7 +262,7 @@ QtObject {
     readonly property color colour: "/*COLOUR*/"
     readonly property int curve: /*CURVE*/
     readonly property int out: 20   // how far from the window a finger still takes it
-    readonly property int into: 5   // and how much of the window itself
+    readonly property int into: 2   // and how much of the window itself
     property var win: null
     property rect g: Qt.rect(0, 0, 0, 0)
     property bool mouse: false      // with a mouse the edges are the ones of the system
@@ -310,9 +310,10 @@ QtObject {
         flags: Qt.BypassWindowManagerHint | Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus | Qt.WindowStaysOnTopHint
         color: "transparent"
         x: side.includes("l") ? root.g.x - o : side.includes("r") ? root.g.x + root.g.width - (diagonal ? corner - o : n) : root.g.x + corner - o
-        y: side.includes("t") ? root.g.y - o : side.includes("b") ? root.g.y + root.g.height - (diagonal ? corner - o : n) : root.g.y + corner - o
+        // above, only from outside: inside are the title and its buttons
+        y: side.includes("t") ? root.g.y - o : side.includes("b") ? root.g.y + root.g.height - (diagonal ? corner - o : n) : root.g.y
         width: diagonal ? corner : side === "l" || side === "r" ? o + n : Math.max(1, root.g.width - 2 * (corner - o))
-        height: diagonal ? corner : side === "t" || side === "b" ? o + n : Math.max(1, root.g.height - 2 * (corner - o))
+        height: side.includes("t") ? o : diagonal ? corner : side === "b" ? o + n : Math.max(1, root.g.height - (corner - o))
         MouseArea {
             anchors.fill: parent
             preventStealing: true

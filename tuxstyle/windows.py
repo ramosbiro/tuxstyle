@@ -138,8 +138,9 @@ def faint(drawing, level, state):
 def _svg(inside, width, height): return f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">\n{inside}</svg>\n'
 
 
-def decoration(folder, name, style, title, frame, colour, tinted, curve, line, rest="", rim=None, own=None, size=24, title_o=None, frame_o=None, rest_o=None, words="", b_o=None):
-    """A window decoration of KDE (Aurorae). line: draws the border too, where nothing else can."""
+def decoration(folder, name, style, title, frame, colour, tinted, curve, line, rest="", rim=None, own=None, size=24, title_o=None, frame_o=None, rest_o=None, words="", b_o=None, finger=False, left=False):
+    """A window decoration of KDE (Aurorae). line: draws the border too, where nothing else can. finger: the buttons are also for a touch screen. left: they are on that side,
+    where otherwise the icon of the program is."""
     os.makedirs(folder, exist_ok=True)
     text, r = words or ink(title), max(4, min(curve, 20))
     plain, thick = mix(title, text, .16), rim or 1
@@ -153,15 +154,20 @@ def decoration(folder, name, style, title, frame, colour, tinted, curve, line, r
     for n, (prefix, fill) in enumerate((("decoration-maximized", title), ("decoration-maximized-inactive", mix(title, text, .03)))):
         pieces += f'<rect id="{prefix}-center" x="{n * 40}" y="{step + 60}" width="32" height="32" fill="{fill}" fill-opacity="{(100 if title_o is None else title_o) / 100:g}"/>\n'
     files = {"decoration.svg": _svg(pieces, 2 * step, step + 100)}
+    # Each button answers in the whole height of the title and up to its neighbour, not only where it is drawn
+    wide, high = size + max(4, round(size * .29)), max(24, size) + 8
+    if finger:
+        wide, high = max(wide, 40), max(high, 38)
+    w, h = round(64 * wide / size, 3), round(64 * high / size, 3)
     for kind in SIGNS:
-        row = "".join(f'<g id="{state}-center" transform="translate({n * 70},0)"><rect width="64" height="64" fill="#000" fill-opacity="0"/>{faint(button(kind, style, colour, text, state, tinted, own), b_o, state)}</g>\n'
+        row = "".join(f'<g id="{state}-center" transform="translate({n * (w + 6):g},0)"><rect width="{w:g}" height="{h:g}" fill="#000" fill-opacity="0"/><g transform="translate({(w - 64) / 2:g} {(h - 64) / 2:g})">{faint(button(kind, style, colour, text, state, tinted, own), b_o, state)}</g></g>\n'
                       for n, state in enumerate(("active", "inactive", "hover", "pressed")))
-        files[kind + ".svg"] = _svg(row, 280, 64)
-    side = thick if line else 0
+        files[kind + ".svg"] = _svg(row, round(4 * (w + 6)), round(h))
+    side, edge_ = thick if line else 0, max(2, 9 - (wide - size) // 2)
     colours = ",".join(map(str, rgb(text)))
     files[os.path.basename(folder) + "rc"] = (f"[General]\nActiveTextColor={colours},255\nInactiveTextColor={colours},150\nTitleAlignment=Center\nTitleVerticalAlignment=Center\nAnimation=120\n\n"
-        f"[Layout]\nBorderLeft={side}\nBorderRight={side}\nBorderBottom={side}\nTitleEdgeTop=4\nTitleEdgeBottom=4\nTitleEdgeLeft=9\nTitleEdgeRight=9\nTitleEdgeTopMaximized=3\nTitleEdgeBottomMaximized=3\nTitleEdgeLeftMaximized=9\nTitleEdgeRightMaximized=9\n"
-        f"TitleBorderLeft=8\nTitleBorderRight=8\nTitleHeight={max(24, size)}\nButtonWidth={size}\nButtonHeight={size}\nButtonSpacing={max(4, round(size * .29))}\nButtonMarginTop=0\nExplicitButtonSpacer=10\nPaddingTop=0\nPaddingBottom=0\nPaddingLeft=0\nPaddingRight=0\n")
+        f"[Layout]\nBorderLeft={side}\nBorderRight={side}\nBorderBottom={side}\nTitleEdgeTop=0\nTitleEdgeBottom=0\nTitleEdgeLeft={edge_ if left else 9}\nTitleEdgeRight={edge_}\nTitleEdgeTopMaximized=0\nTitleEdgeBottomMaximized=0\nTitleEdgeLeftMaximized={0 if left else 9}\nTitleEdgeRightMaximized=0\n"
+        f"TitleBorderLeft=8\nTitleBorderRight=8\nTitleHeight={high}\nButtonWidth={wide}\nButtonWidthMenu={size}\nButtonHeight={high}\nButtonSpacing=0\nButtonMarginTop=0\nExplicitButtonSpacer=10\nPaddingTop=0\nPaddingBottom=0\nPaddingLeft=0\nPaddingRight=0\n")
     files["metadata.desktop"] = f"[Desktop Entry]\nName=TuxStyle: {name}\nType=Service\nX-KDE-PluginInfo-Name={os.path.basename(folder)}\nX-KDE-PluginInfo-License=GPL-3.0-or-later\n"
     files["metadata.json"] = json.dumps({"KPlugin": {"Id": os.path.basename(folder), "Name": "TuxStyle: " + name, "License": "GPL-3.0-or-later"}})
     for file, content in files.items():

@@ -576,7 +576,7 @@ class Plasma(Desktop):
             title = found["title"] or found["paper"] or ("#%02x%02x%02x" % tuple(map(int, colours)) if len(colours) == 3 and all(c.isdigit() for c in colours) else "#eff0f1" if self.light() else "#1b1e20")
             if mode["title_o"] is not None and mode["air"] is not None:  # a colour of its own, that nobody sees: so the ground of the window and the title are told apart
                 title = nudged = title[:5] + f"{int(title[5:], 16) ^ 5:02x}"
-            windows.decoration(os.path.join(home, PREFIX + code), mode["name"], mode["buttons"] or "lines", title, found["frame"], main(mode), bool(mode["tint"]), mode["curve"] if mode["curve"] is not None else 12, not effect, found["rest"], mode["rim"], own_buttons(mode), mode["b_size"] or 24, mode["title_o"], mode["frame_o"], mode["rest_o"], words(mode)[0], mode["b_o"])
+            windows.decoration(os.path.join(home, PREFIX + code), mode["name"], mode["buttons"] or "lines", title, found["frame"], main(mode), bool(mode["tint"]), mode["curve"] if mode["curve"] is not None else 12, not effect, found["rest"], mode["rim"], own_buttons(mode), mode["b_size"] or 24, mode["title_o"], mode["frame_o"], mode["rest_o"], words(mode)[0], mode["b_o"], bool(mode["touch"]), mode["b_side"] == "left")
             self._decorate("org.kde.kwin.aurorae", "__aurorae__svg__" + PREFIX + code)
             self._sweep(home, PREFIX + code)
         if mode["b_side"]:

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.1 (2027-01-01)
+
+- **The buttons of the windows are easier to hit.** Minimize, maximize and close answer in the whole height of the title and up to the next button, not only where they are drawn. In a maximized window, close reaches the corner of the screen.
+- With Resize by touch on, the buttons are farther apart and the title is a little higher, and the edges for the finger no longer cover the corner of the close button.
+
 ## 0.16.0 (2027-01-01)
 
 - **Context menus of our own, on KDE Plasma.** Turn them on in Menus, Context menu: the menus of every program made with Qt 6, and the ones of the desktop and the bar, have the border, the curve and the background of the mode. Lines get taller when a finger opens them. Everything else in the programs stays as it was, and one button gives the ones of the system back.

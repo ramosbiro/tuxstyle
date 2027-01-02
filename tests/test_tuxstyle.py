@@ -110,6 +110,14 @@ class Windows(unittest.TestCase):
                         if name.endswith(".svg"):
                             xml.dom.minidom.parse(os.path.join(folder, "one", name))
 
+    def test_the_buttons_of_a_window_answer_in_the_whole_title(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for finger, wide, high in ((False, 31, 32), (True, 40, 38)):
+                windows.decoration(os.path.join(folder, "one"), "A", "lines", "#101010", "", "#22c55e", False, 12, True, finger=finger)
+                with open(os.path.join(folder, "one", "onerc"), encoding="utf-8") as file:
+                    made = dict(line.strip().split("=", 1) for line in file if "=" in line)
+                self.assertEqual([int(made[key]) for key in ("ButtonWidth", "ButtonHeight", "TitleHeight", "ButtonSpacing", "TitleEdgeTop", "TitleEdgeRightMaximized")], [wide, high, high, 0, 0, 0])
+
     def test_colours(self):
         parts = [("[Colors:Window]", "[Colors:Window]\nBackgroundNormal=1,2,3\nDecorationFocus=9,9,9\n"), ("[WM]", "[WM]\nactiveBackground=1,2,3\n")]
         made = windows.scheme(parts, "#ffffff", "#000000")
