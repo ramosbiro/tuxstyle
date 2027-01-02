@@ -18,11 +18,19 @@ Item {
     function each(item, act, deep = 0) { if (!item || deep > 40 || act(item) === false) return; const inside = item.children || []; for (let i = 0; i < inside.length; i++) each(inside[i], act, deep + 1); }
     function trunk() { let one = root; while (one.parent) one = one.parent; return one; }
     function boxOf(item) { let box = item; while (box && box.applet === undefined) box = box.parent; return box; }
+    /** The bar of the system opens its own editing when it is held. With this one on the bar that is off; it is back as soon as this one leaves. */
+    property var system: []
+    function quiet() {
+        let bar = boxOf(root); while (bar && bar.configOverlay === undefined) bar = bar.parent;
+        for (const one of Array.from(bar?.resources || [])) if (one.longPressThreshold !== undefined && one.enabled) { one.enabled = false; system.push(one); }
+    }
     function look() {
+        quiet();
         const now = new Set(), row = boxOf(root)?.parent;
         for (const box of row?.children || []) {
             const own = box.applet?.plasmoid; if (!own) continue;
             if (/systemtray/.test(own.pluginName)) corner = box;
+            else if (/panelspacer/.test(own.pluginName)) { now.add(box); watch(box, box, box.applet, "", own); }
             else if (!still.test(own.pluginName) && box.visible) { now.add(box); watch(box, box, box.applet, own.pluginName, own); }
         }
         let tray = null;
@@ -50,7 +58,9 @@ Item {
     }
     function show(one) { root.tuxstyle("--button '" + one.name.replace(/[^\w.@:+ -]/g, "") + "' on"); }
     function hide(one) { one.under.opacity = .2; one.back.restart(); root.tuxstyle("--button '" + one.name.replace(/[^\w.@:+ -]/g, "") + "' off"); }
+    function empty(spot) { root.glance.hide(); sheet.button(spot, [{ text: root.t("arrange"), icon: "configure", act: () => root.settings() }, { text: root.t("buttons"), icon: "configure", act: () => root.tuxstyle("--page bar/corner") }]); }
     function options(one) {
+        if (!one.name) return empty(one.spot);
         const rows = [], t = root.t, tidy = text => String(text || "").replace(/&(?=\S)/, "");
         for (const action of Array.from(one.own?.contextualActions || [])) if (action?.text && action.visible !== false && !action.isSeparator && action.enabled !== false && !(/digitalclock/.test(one.name) && /copy/.test(action.icon?.name || ""))) rows.push({ text: tidy(action.text), icon: action.icon?.name || "", tick: action.checkable && action.checked, act: () => action.trigger() });
         const own = one.own?.internalAction?.("configure");
@@ -65,7 +75,7 @@ Item {
     }
     Binding { id: calm; property: "active"; value: false; when: target !== null && all.sheet.visible; restoreMode: Binding.RestoreBindingOrValue }  // no hint over the options
     Timer { interval: 1500; running: true; repeat: true; triggeredOnStart: true; onTriggered: { if (!all.moved && !all.sheet.visible) all.look(); } }
-    Component.onDestruction: { for (const one of grips.values()) { try { one.destroy(); } catch (gone) {} } }
+    Component.onDestruction: { for (const one of system) { try { one.enabled = true; } catch (gone) {} } for (const one of grips.values()) { try { one.destroy(); } catch (gone) {} } }
 
     Component {
         id: grip
@@ -78,12 +88,13 @@ Item {
             property var own: null      // the widget; the icon of a program has its own menu, that stays
             property Timer back: Timer { interval: 6000; onTriggered: if (one.under) one.under.opacity = 1 }
             function free() { if (!under) return; under.enabled = false; Qt.callLater(() => { if (one.under) one.under.enabled = true; }); }  // the touch no longer belongs to the button
+            property Item spot: Item { parent: one; width: 1; height: one.height }   // where an empty place was touched
             anchors.fill: over || parent
             z: 999
-            MouseArea { anchors.fill: parent; enabled: one.own !== null; acceptedButtons: Qt.RightButton; onClicked: { one.free(); all.options(one); } }
-            TapHandler { enabled: one.own !== null; acceptedButtons: Qt.LeftButton; longPressThreshold: .45; onLongPressed: { one.free(); all.options(one); } }
+            MouseArea { anchors.fill: parent; enabled: one.own !== null; acceptedButtons: Qt.RightButton; onClicked: event => { one.spot.x = event.x; one.free(); all.options(one); } }
+            TapHandler { enabled: one.own !== null; acceptedButtons: Qt.LeftButton; longPressThreshold: .45; onLongPressed: { one.spot.x = point.position.x; one.free(); all.options(one); } }
             DragHandler {
-                enabled: !one.behind; target: null; acceptedButtons: Qt.LeftButton; grabPermissions: PointerHandler.CanTakeOverFromAnything
+                enabled: !one.behind && one.name !== ""; target: null; acceptedButtons: Qt.LeftButton; grabPermissions: PointerHandler.CanTakeOverFromAnything
                 onActiveChanged: {
                     if (active) { all.sheet.shut(); all.root.glance.hide(); all.moved = one; ghost.follow(centroid.scenePosition); }
                     else { const there = ghost.near; all.moved = null; if (there) all.hide(one); }

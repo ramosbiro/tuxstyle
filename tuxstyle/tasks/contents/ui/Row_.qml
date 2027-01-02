@@ -50,13 +50,15 @@ Item {
         property bool mouse: false
         property bool held: false
         property point from
+        Item { id: bare; width: 1; height: row.up ? 1 : parent.height }     // the empty place that was touched
         anchors.fill: parent; hoverEnabled: true; preventStealing: true; pressAndHoldInterval: 420
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         onPressed: event => {
-            mouse = event.source === Qt.MouseEventNotSynthesized; held = false; from = Qt.point(event.x, event.y); row.down = row.spot(event);
+            mouse = event.source === Qt.MouseEventNotSynthesized; held = false; from = Qt.point(event.x, event.y); row.down = row.spot(event); bare.x = event.x; bare.y = row.up ? event.y : 0;
+            if (event.button === Qt.RightButton && row.down < 0) row.root.buttons.empty(bare);
             if (event.button === Qt.RightButton && row.down >= 0) { const i = row.down; row.down = -1; row.glance.hide(); row.sheet.options(i); }
         }
-        onPressAndHold: event => { if (row.moving >= 0 || row.down < 0 || event.button !== Qt.LeftButton) return; held = true; row.glance.hide(); row.sheet.options(row.down); }
+        onPressAndHold: event => { if (row.down < 0 && event.button === Qt.LeftButton) { held = true; row.root.buttons.empty(bare); return; } if (row.moving >= 0 || row.down < 0 || event.button !== Qt.LeftButton) return; held = true; row.glance.hide(); row.sheet.options(row.down); }
         onPositionChanged: event => {
             const now = row.spot(event);
             if (!pressed) { row.over = now; if (now < 0) row.glance.leave(); else row.glance.ask(now); return; }

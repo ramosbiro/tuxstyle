@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.1 (2027-01-01)
+
+- With the task bar of TuxStyle, holding the bar with the finger no longer opens the panel editing of Plasma. An empty place of the bar, held or with the right button, offers Bar settings and Buttons of the bar.
+- When the bar of TuxStyle is turned off or removed, the gesture of Plasma is back.
+
 ## 0.17.0 (2027-01-01)
 
 With the task bar of TuxStyle on KDE Plasma:
