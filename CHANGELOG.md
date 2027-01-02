@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.1 (2027-01-01)
+
+- Fixed: with a size chosen for the icons of the bar, the programs of our task bar could be missing after Plasma started again.
+
 ## 0.15.0 (2027-01-01)
 
 - **A task bar of our own, on KDE Plasma.** Turn it on in Bar, Position: the programs of the bar are drawn by TuxStyle, with the ones that were fixed there, and one button gives the ones of Plasma back.

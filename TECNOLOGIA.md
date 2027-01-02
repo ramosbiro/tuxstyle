@@ -50,7 +50,7 @@ A página e o programa trocam pequenas mensagens em JSON. A página nunca mexe n
 
 ## Números
 
-Contados neste repositório, versão 0.15.0.
+Contados neste repositório, versão 0.15.1.
 
 | O quê | Quantidade |
 |---|---|

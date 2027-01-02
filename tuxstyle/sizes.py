@@ -283,7 +283,8 @@ PlasmoidItem {
             if (!box.applet || !box.visible) continue;
             if (peek && box === peeker(row)) { fixed += box[long]; continue; }
             const name = box.applet.plasmoid?.pluginName || "", icons = /panelspacer|systemtray|marginsseparator|pager|digitalclock|taskmanager|icontasks/.test(name) || box === boxOf(root) ? [] : iconsIn(box.applet);
-            if (box === boxOf(tasks) && tasks.iconsOnly) each(tasks, one => { if (one.inPopup === false && one.smartLauncherItem !== undefined) { if (one.visible) count++; return false; } });
+            if (box === boxOf(tasks) && tasks.step !== undefined) count += tasks.tasksModel.count;
+            else if (box === boxOf(tasks) && tasks.iconsOnly) each(tasks, one => { if (one.inPopup === false && one.smartLauncherItem !== undefined) { if (one.visible) count++; return false; } });
             else if (/systemtray/.test(name) && corner) { each(corner, one => { if (one.arrowAnimationDuration !== undefined) { if (one.visible) count++; return false; } if (one.container !== undefined && one.inVisibleLayout) { count++; return false; } }); }
             else if (icons.length === 1 && !worded(box.applet) && (single.some(([one]) => one === box) || held.get(box)?.["Layout.maximumWidth"] || held.get(box)?.["Layout.maximumHeight"] || box[long] <= thick * 1.35)) { single.push([box, icons[0]]); count++; }
             else { if (icons.length) others.push([box, icons]); if (!/panelspacer/.test(name) && box !== boxOf(root)) fixed += box[long]; }
@@ -310,10 +311,10 @@ PlasmoidItem {
             // The words beside an icon (the temperature) are as large as the ones of the clock, and not as the bar.
             each(box.applet, one => { if (one.fontSizeMode !== undefined && one.contentHeight !== undefined && one.fontSizeMode !== Text.FixedSize) keep(one, "font.pixelSize", Math.max(7, Math.round(size * .56))); });
         }
-        if (tasks.iconsOnly) { let n = 0; each(tasks, one => { if (one.inPopup === false && one.smartLauncherItem !== undefined) { if (one.visible) n++; return false; } }); if (tasks.step !== undefined) tasks.step = cell;
+        if (tasks.iconsOnly) { let n = 0; if (tasks.step !== undefined) n = tasks.tasksModel.count; else each(tasks, one => { if (one.inPopup === false && one.smartLauncherItem !== undefined) { if (one.visible) n++; return false; } }); if (tasks.step !== undefined) tasks.step = cell;
             // ours knows how far apart its icons are, so it can have the rest of the bar when nothing else asks for it: what comes after it stays at the other end
             const rest = tasks.step !== undefined && tasks.plasmoid.configuration.fill && ![...row.children].some(one => one.visible && one.applet?.plasmoid?.pluginName === "org.kde.plasma.panelspacer" && one.applet.plasmoid.configuration.expanding);
-            for (const key of ["minimum", "preferred", "maximum"]) keep(boxOf(tasks), "Layout." + key + (up ? "Height" : "Width"), rest && key === "maximum" ? null : Math.ceil(n * cell)); }
+            for (const key of ["minimum", "preferred", "maximum"]) keep(boxOf(tasks), "Layout." + key + (up ? "Height" : "Width"), !n || rest && key === "maximum" ? null : Math.ceil(n * cell)); }
         for (const box of row.children) if (/digitalclock/.test(box.applet?.plasmoid?.pluginName || "")) { const own = box.applet.plasmoid.configuration, points = Math.max(4, Math.round(size * .56 * 72 / (Screen.pixelDensity * 25.4 || 96))); if (own.fontSize !== points) own.fontSize = points; if (own.autoFontAndSize) { own.fontFamily = Kirigami.Theme.defaultFont.family; own.fontWeight = Kirigami.Theme.defaultFont.weight; own.autoFontAndSize = false; } }
     }
     // Plasma works out how wide the icons of the bar are only when it starts, sometimes before the bar has its size: then they stay
