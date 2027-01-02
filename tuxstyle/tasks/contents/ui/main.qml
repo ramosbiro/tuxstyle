@@ -122,7 +122,10 @@ PlasmoidItem {
     function ownOption(one) { brought.trigger(0, one.actionId, one.actionArgument); }
 
     P5Support.DataSource { id: shell; engine: "executable"; onNewData: source => { disconnectSource(source); } }
-    function settings() { shell.connectSource("PATH=\"$HOME/.local/bin:$PATH\" tuxstyle --page bar/place"); }
+    /** The program of that window is over, with all its windows, also when it does not answer. */
+    function end(pids) { tuxstyle("--end " + pids.map(Math.round).join(" ")); }
+    function tuxstyle(what) { shell.connectSource("PATH=\"$HOME/.local/bin:$PATH\" tuxstyle " + what + " #" + Date.now()); }
+    function settings() { tuxstyle("--page bar/place"); }
 
     Glance { id: glance_; root: own.it }
     Sheet { id: sheet_; root: own.it }

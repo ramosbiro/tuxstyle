@@ -458,6 +458,13 @@ function ownTasks() {
   }
   return card(t("tb_own"), ...(S.row.on ? [] : [make("small", { textContent: t("tb_own_note") })]), ...parts, go);
 }
+/* The context menus of the programs, ours or as they were. */
+function ownContexts() {
+  if (!S.can.includes("own_contexts")) return null;
+  if (!S.popups) { if (!S.popping) { S.popping = true; ask({ do: "contexts" }); } return null; }
+  const go = make("button", { type: "button", className: "wide", disabled: S.popping, textContent: t(S.popups.on ? "cm_own_plain" : "cm_own_use"), onclick: () => { S.popping = true; go.disabled = true; ask({ do: "contexts", on: !S.popups.on }); } });
+  return card(t("cm_own"), make("small", { textContent: t("cm_own_note") }), go);
+}
 /* The weather may not be on the bar: then it is said that it will be put there. Where there is none, ours is installed with one press. */
 function sky() {
   if (S.weather === "missing" && S.can.includes("weather")) {
@@ -498,7 +505,7 @@ const TABS = {
   menus: ["menu-2", "t_menus", {
     start: ["start", () => pick2(ownStart(), choices("start", t("start"), sides("s_")), S.mode.start !== "end" && slider("menu_w", t("menu_w"), 300, 1600, 1, 640, " px"), S.mode.start !== "end" && slider("menu_h", t("menu_h"), 260, 1200, 1, 560, " px"), S.can.includes("cols") && slider("cols", t("cols"), 2, 12, 1, 5, "", "reset"), S.can.includes("rows") && slider("rows", t("rows"), 2, 10, 1, 4, "", "reset"), slider("launch", t("launch"), 8, 128, 1, 48, " px"))],
     ground: ["ground", () => [colours("skin", t("skin"), [["", t("sys")], ["auto", t("same")]]), slider("menus", t("menus"), 0, 100, 1, 85, "%"), haze("gl_start", "menus", "start")]],
-    context: ["context", () => [slider("ctx_o", t("opacity"), 0, 100, 1, 100, "%", "opaque"), haze("gl_menu", "ctx_o", "context")]],
+    context: ["context", () => [...pick2(ownContexts()), slider("ctx_o", t("opacity"), 0, 100, 1, 100, "%", "opaque"), haze("gl_menu", "ctx_o", "context")]],
     border: ["s_edge", () => pick2(colours("hem", t("hem"), [["", t("sys")], ["none", t("none")], ["auto", t("same")]]), S.mode.hem !== "none" && slider("hem_w", t("width"), 1, 6, 1, 1, " px"), S.mode.hem !== "none" && slider("hem_o", t("opacity"), 0, 100, 1, 100, "%", "reset"))],
     curve: ["curve", () => [slider("curve", t("curve"), 0, 28, 1, 16, " px")]] }],
   bar: ["desktop-bar", "t_bar", {
@@ -831,6 +838,7 @@ window.tuxstyle = { receive(what) {
   if ("changed" in what) S.changed = what.changed;
   if (what.state) { S.said = what.state; }
   if ("start" in what) { S.begin = what.start; S.beginning = false; if (S.tab === "menus" && partOf("menus") === "start") controls(); }
+  if ("contexts" in what) { S.popups = what.contexts; S.popping = false; if (S.tab === "menus" && partOf("menus") === "context") controls(); }
   if ("tasks" in what) { S.row = what.tasks; S.rowing = false; if (S.tab === "bar" && partOf("bar") === "place") controls(); }
   if ("corner" in what) {
     if (what.corner && S.corner) { const at = S.corner.map(one => one[0]); what.corner.sort((a, b) => (at.indexOf(a[0]) + 1 || 999) - (at.indexOf(b[0]) + 1 || 999)); }  // nothing jumps under the finger

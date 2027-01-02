@@ -36,31 +36,16 @@ PlasmaCore.Dialog {
         if (is(R.CanLaunchNewInstance) || !running) rows.push({ text: t(running ? "new_window" : "open"), icon: "window-new", act: () => running ? model.requestNewInstance(root.at(i)) : model.requestActivate(root.at(i)) });
         if (String(url || "")) rows.push({ text: t(fixed ? "unpin" : "pin"), icon: fixed ? "window-unpin" : "window-pin", act: () => fixed ? model.requestRemoveLauncher(url) : model.requestAddLauncher(url) });
         if (running) {
-            const win = [], flip = (what, can, text, icon, act) => { if (can === true || is(can)) win.push({ text: t(text), icon, tick: is(what), act: () => act(root.at(i)) }); };
-            flip(R.IsMinimized, R.IsMinimizable, "minimize", "window-minimize", x => model.requestToggleMinimized(x));
-            flip(R.IsMaximized, R.IsMaximizable, "maximize", "window-maximize", x => model.requestToggleMaximized(x));
-            flip(R.IsFullScreen, R.IsFullScreenable, "full", "view-fullscreen", x => model.requestToggleFullScreen(x));
-            flip(R.IsKeepAbove, true, "above", "window-keep-above", x => model.requestToggleKeepAbove(x));
-            flip(R.IsKeepBelow, true, "below", "window-keep-below", x => model.requestToggleKeepBelow(x));
-            if (is(R.IsMovable)) win.push({ text: t("move"), icon: "transform-move", act: () => model.requestMove(root.at(i)) });
-            if (is(R.IsResizable)) win.push({ text: t("resize"), icon: "transform-scale", act: () => model.requestResize(root.at(i)) });
-            if (!many) rows.push({ text: t("window"), icon: "window", more: win });
             const ids = root.desks.desktopIds, names = root.desks.desktopNames;
             if (ids.length > 1 && is(R.IsVirtualDesktopsChangeable)) { const on = root.read(index, R.VirtualDesktops) || [], every = is(R.IsOnAllVirtualDesktops);
                 rows.push({ text: t("desktop"), icon: "virtual-desktops", value: every ? t("every") : "", more: [{ text: t("every"), tick: every, act: () => model.requestVirtualDesktops(root.at(i), []) }, sep, ...ids.map((id, n) => ({ text: names[n], tick: !every && on.includes(id), act: () => model.requestVirtualDesktops(root.at(i), [id]) }))] }); }
         }
-        rows.push(sep, { text: t("arrange"), icon: "configure", more: settings() });
+        rows.push(sep, { text: t("arrange"), icon: "configure", act: () => root.settings() });
         if (running) rows.push(sep, { text: t(many ? "close_all" : "close"), icon: "window-close", act: () => model.requestClose(root.at(i)) });
+        const pids = running ? [...new Set(Array.from({ length: many ? model.rowCount(index) : 1 }, (_one, n) => Number(root.read(many ? root.at(i, n) : index, R.AppPid)) || 0))].filter(one => one > 1) : [];
+        if (pids.length) rows.push({ text: t("end"), icon: "process-stop", more: [{ note: t("end_note") }, { text: t("end_now"), icon: "process-stop", act: () => root.end(pids) }] });
         return rows;
     }
-    /** How the bar behaves: each line says how it is now. */
-    function settings() {
-        const t = root.t, conf = root.conf, again = () => { rows = settings(); }, flip = (key, icon) => ({ text: t("set_" + key), icon, tick: conf[key], stay: true, act: () => { conf[key] = !conf[key]; again(); } });
-        return [{ text: t("sign"), icon: "format-stroke-color", value: t("sign_" + conf.sign), stay: true, act: () => { const all = ["line", "dot", "none"]; conf.sign = all[(all.indexOf(conf.sign) + 1) % 3]; again(); } },
-            flip("together", "object-group"), flip("peek", "view-preview"), flip("here", "virtual-desktops"), flip("screen", "video-display"), flip("wheel", "input-mouse"), { sep: true },
-            { text: t("settings"), icon: "configure", act: () => root.settings() }];
-    }
-
     mainItem: Item {
         id: whole
         readonly property real tall: Math.min(lines.height + 16, Screen.height * .75)
@@ -80,10 +65,11 @@ PlasmaCore.Dialog {
                     model: sheet.rows
                     Item {
                         required property var modelData
-                        width: lines.width; height: modelData.sep ? 9 : 38
+                        width: lines.width; height: modelData.sep ? 9 : modelData.note ? note.implicitHeight + 16 : 38
+                        PC.Label { id: note; visible: !!modelData.note; anchors { left: parent.left; right: parent.right; margins: 12; verticalCenter: parent.verticalCenter } text: modelData.note || ""; textFormat: Text.PlainText; wrapMode: Text.Wrap; opacity: .75 }
                         Rectangle { visible: !!modelData.sep; anchors.centerIn: parent; width: parent.width - 16; height: 1; color: Kirigami.Theme.textColor; opacity: .16 }
                         Mark {
-                            anchors.fill: parent; visible: !modelData.sep; word: true; icon: modelData.icon || ""; text: modelData.text || ""
+                            anchors.fill: parent; visible: !modelData.sep && !modelData.note; word: true; icon: modelData.icon || ""; text: modelData.text || ""
                             onClicked: { const one = modelData, out = sheet; if (one.more) { roll.contentY = 0; out.title = one.text; const was = out.rows; out.above = [...out.above, was]; out.rows = one.more; } else { if (!one.stay) out.shut(); one.act(); } }
                             PC.Label { anchors { right: parent.right; rightMargin: modelData.more ? 30 : 10; verticalCenter: parent.verticalCenter } width: Math.min(implicitWidth, 110); elide: Text.ElideRight; text: modelData.value || ""; textFormat: Text.PlainText; opacity: .6 }
                             Kirigami.Icon { anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } width: 16; height: 16; visible: !!modelData.more || modelData.tick === true; source: modelData.more ? "go-next" : "checkmark" }

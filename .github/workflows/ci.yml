@@ -28,6 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y rpm
+      - run: make menus && test -s tuxstyle/qt/tuxstyle.so
       - run: make deb rpm && cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
       - uses: actions/upload-artifact@v4
         with: {name: packages, path: dist}

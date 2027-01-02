@@ -50,14 +50,15 @@ A página e o programa trocam pequenas mensagens em JSON. A página nunca mexe n
 
 ## Números
 
-Contados neste repositório, versão 0.15.1.
+Contados neste repositório, versão 0.16.0.
 
 | O quê | Quantidade |
 |---|---|
-| Python, em `tuxstyle/` (com o QML e os scripts que ele carrega) | 6.016 linhas em 27 arquivos |
+| Python, em `tuxstyle/` (com o QML e os scripts que ele carrega) | 6.244 linhas em 29 arquivos |
 | QML e JavaScript do menu iniciar | 873 linhas |
-| QML e JavaScript da barra de tarefas | 543 linhas |
-| JavaScript da página (`app.js`, `dress.js`, `motion.js`) | 1.142 linhas |
+| QML e JavaScript da barra de tarefas | 532 linhas |
+| C++ do estilo dos menus de contexto | 228 linhas |
+| JavaScript da página (`app.js`, `dress.js`, `motion.js`) | 1.150 linhas |
 | Efeitos de janela | 43, dos quais 33 desenhados por shader |
 | `effects.glsl` | 397 linhas |
 | Desenhos de ícone / nomes de ícone diferentes que eles atendem | 174 / 2.768 |
@@ -85,6 +86,7 @@ Contados neste repositório, versão 0.15.1.
 
 - O KDE Plasma recebe tudo; os outros ambientes recebem a parte que permitem. A [tabela do README em inglês](README.md#on-each-desktop) mostra cada um.
 - Os efeitos de janela existem só no KDE Plasma. Nele, os cantos redondos das janelas precisam do efeito *Rounded Corners*.
+- Os menus de contexto do TuxStyle alcançam programas em Qt 6 instalados no sistema, em x86_64. Os de Flatpak, GTK e navegadores desenham os próprios.
 - A barra de tarefas mostra as janelas ao vivo somente no Wayland; no X11 aparecem os ícones.
 - O menu iniciar usa os aplicativos, as categorias e a busca do mesmo modelo que o Plasma usa no menu dele. Essa interface não é pública e pode mudar entre versões.
 - O widget que ajusta tamanhos depende da estrutura interna do Plasma 6, que pode mudar entre versões.

@@ -50,14 +50,15 @@ The page and the program exchange small JSON messages. The page never touches th
 
 ## Numbers
 
-Counted in this repository, version 0.15.1.
+Counted in this repository, version 0.16.0.
 
 | What | Count |
 |---|---|
-| Python, in `tuxstyle/` (with the QML and scripts it carries) | 6,016 lines in 27 files |
+| Python, in `tuxstyle/` (with the QML and scripts it carries) | 6,244 lines in 29 files |
 | QML and JavaScript of the start menu | 873 lines |
-| QML and JavaScript of the task bar | 543 lines |
-| JavaScript of the page (`app.js`, `dress.js`, `motion.js`) | 1,142 lines |
+| QML and JavaScript of the task bar | 532 lines |
+| C++ of the style of the context menus | 228 lines |
+| JavaScript of the page (`app.js`, `dress.js`, `motion.js`) | 1,150 lines |
 | Window effects | 43, of which 33 are drawn by shaders |
 | `effects.glsl` | 397 lines |
 | Drawings of icons / different icon names they serve | 174 / 2,768 |
@@ -85,6 +86,7 @@ Counted in this repository, version 0.15.1.
 
 - KDE Plasma receives everything; the other desktops receive the part they allow. The [table in the README](README.md#on-each-desktop) shows each one.
 - Window effects exist only on KDE Plasma. Round window corners there need the *Rounded Corners* effect.
+- The context menus of TuxStyle reach programs made with Qt 6 on x86_64 that come with the system. The ones of Flatpak, GTK and browsers draw their own.
 - The task bar shows live windows only on Wayland; on X11 it shows their icons.
 - The start menu takes programs, categories and search from the model Plasma uses for its own menu, which is not a public interface and can change between versions.
 - The widget that sets sizes depends on the internal structure of Plasma 6, which can change between versions.

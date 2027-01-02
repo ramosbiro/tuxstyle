@@ -17,6 +17,11 @@ Recommends:     polkit
 Recommends:     libnotify
 
 %global __python %{nil}
+# the style of the context menus is a small library, that only an x86_64 machine uses
+%global _binaries_in_noarch_packages_terminate_build 0
+%global debug_package %{nil}
+%global __requires_exclude_from ^/usr/share/tuxstyle/.*$
+%global __provides_exclude_from ^/usr/share/tuxstyle/.*$
 %global __brp_python_bytecompile %{nil}
 
 %description

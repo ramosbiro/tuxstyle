@@ -8,6 +8,8 @@ tuxstyle --back          the system goes back to how it was
 tuxstyle --list          the modes
 tuxstyle --start on|off  the start menu of TuxStyle, or the one of Plasma
 tuxstyle --tasks on|off  the programs of the bar: the ones of TuxStyle, or the ones of Plasma
+tuxstyle --contexts on|off  the context menus of the programs in the look of the mode, or as they were
+tuxstyle --end PID...    ends a program with all that it started, also one that does not answer
 tuxstyle --page PAGE     opens the window in a page, such as menus/start
 tuxstyle --tray          the icon in the notification area
 tuxstyle --update        looks for a new version
@@ -41,10 +43,13 @@ def main():
     if words[:1] in (["--help"], ["-h"]):
         print(HELP)
         return 0
+    if words[:1] == ["--end"]:
+        from . import ending
+        return 0 if words[1:] and all(word.isdigit() for word in words[1:]) and all([ending.end(int(word)) for word in words[1:]]) else 1
     if words[:1] == ["--tray"]:
         return _tray()
-    if words[:1] and words[0] in ("--apply", "--back", "--list", "--start", "--tasks", "--update", "--renew"):
-        from . import desktop, modes, start, tasks, update
+    if words[:1] and words[0] in ("--apply", "--back", "--list", "--start", "--tasks", "--contexts", "--update", "--renew"):
+        from . import contexts, desktop, modes, start, tasks, update
         from .config import Config
         config = Config()
         screen = desktop.session()
@@ -61,8 +66,8 @@ def main():
         if not screen:
             print("tuxstyle: there is no desktop open to work on", file=sys.stderr)
             return 1
-        if words[0] in ("--start", "--tasks"):
-            part = start if words[0] == "--start" else tasks
+        if words[0] in ("--start", "--tasks", "--contexts"):
+            part = {"--start": start, "--tasks": tasks, "--contexts": contexts}[words[0]]
             if words[1:] not in (["on"], ["off"]) or "own_" + words[0][2:] not in desktop.find().can:
                 print(HELP, file=sys.stderr)
                 return 2
@@ -72,7 +77,7 @@ def main():
                 own = desktop.find()
                 if config["corner"]:
                     own.corner(None, config["corner"])
-                for name, part in (("start", start), ("tasks", tasks)):
+                for name, part in (("start", start), ("tasks", tasks), ("contexts", contexts)):
                     if config[name].get("on"):
                         part.swap(config, own, False)
                 own.back(config["before"])

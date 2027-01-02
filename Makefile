@@ -6,7 +6,7 @@ VERSION := $(shell sed -n 's/^__version__ = "\(.*\)"/\1/p' tuxstyle/__init__.py)
 APP      = $(DESTDIR)$(DATADIR)/tuxstyle/tuxstyle
 PYTHON  ?= /usr/bin/python3
 
-.PHONY: check install install-user uninstall-user deb rpm dist clean
+.PHONY: menus check install install-user uninstall-user deb rpm dist clean
 
 check:
 	$(PYTHON) -m unittest discover -s tests
@@ -21,6 +21,7 @@ install:
 	install -m644 tuxstyle/start/metadata.json $(APP)/start/
 	install -m644 tuxstyle/start/contents/ui/* $(APP)/start/contents/ui/
 	install -m644 tuxstyle/start/contents/config/* $(APP)/start/contents/config/
+	if [ -f tuxstyle/qt/tuxstyle.so ]; then install -Dm644 tuxstyle/qt/tuxstyle.so $(APP)/qt/tuxstyle.so; fi
 	install -d $(APP)/tasks/contents/ui $(APP)/tasks/contents/config
 	install -m644 tuxstyle/tasks/metadata.json $(APP)/tasks/
 	install -m644 tuxstyle/tasks/contents/ui/* $(APP)/tasks/contents/ui/
@@ -47,13 +48,19 @@ uninstall-user:
 	-$(HOME)/.local/bin/tuxstyle --back
 	-systemctl --user disable --now tuxstyle-update.timer
 	rm -f $(HOME)/.config/autostart/$(ID).Tray.desktop
-	rm -rf $(HOME)/.local/share/tuxstyle
+	rm -rf $(HOME)/.local/share/tuxstyle $(HOME)/.local/share/tuxstyle-qt
 	rm -f $(HOME)/.local/bin/tuxstyle $(HOME)/.local/share/applications/$(ID).desktop $(HOME)/.local/share/icons/hicolor/scalable/apps/$(ID).svg \
 	      $(HOME)/.local/share/metainfo/$(ID).metainfo.xml $(HOME)/.local/share/man/man1/tuxstyle.1 $(HOME)/.config/systemd/user/tuxstyle-update.service $(HOME)/.config/systemd/user/tuxstyle-update.timer
 
+# The style of the context menus, with the oldest Qt 6 that is still in use: it works with the newer ones.
+menus:
+	mkdir -p tuxstyle/qt
+	docker run --rm --security-opt label=disable -v "$(CURDIR)":/work debian:12 sh -ec 'apt-get -qq update >/dev/null; apt-get -qq install -y --no-install-recommends cmake g++ make qt6-base-dev libgl-dev >/dev/null 2>&1; \
+	  cmake -S /work/menus -B /tmp/made -DCMAKE_BUILD_TYPE=Release >/dev/null; cmake --build /tmp/made; cp /tmp/made/tuxstyle.so /work/tuxstyle/qt/; chown -R '$$(id -u):$$(id -g)' /work/tuxstyle/qt'
+
 dist:
 	mkdir -p dist
-	tar czf dist/tuxstyle-$(VERSION).tar.gz --exclude=__pycache__ --transform 's|^|tuxstyle-$(VERSION)/|' tuxstyle data tests packaging Makefile LICENSE README.md README.pt-BR.md CHANGELOG.md
+	tar czf dist/tuxstyle-$(VERSION).tar.gz --exclude=__pycache__ --transform 's|^|tuxstyle-$(VERSION)/|' tuxstyle menus data tests packaging Makefile LICENSE README.md README.pt-BR.md CHANGELOG.md
 
 deb: ; packaging/deb.sh $(VERSION)
 rpm: dist ; packaging/rpm.sh $(VERSION)

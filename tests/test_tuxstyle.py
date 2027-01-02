@@ -2,6 +2,8 @@ import io
 import json
 import os
 import re
+import subprocess
+import sys
 import tempfile
 import unittest
 import xml.dom.minidom
@@ -447,13 +449,43 @@ class Writing(unittest.TestCase):
             self.assertIn(ui + piece + ".qml", made)
         asked = {one for pair in re.findall(r'\bt\((?:\w+ \? )?"(\w+)"(?: : "(\w+)")?\)', code) for one in pair if one} | {"set_" + key for key in tasks.SWITCHES} | {"sign_" + one for one in tasks.SIGNS}
         asked |= set(re.findall(r'flip\(R\.\w+, [\w.]+, "(\w+)"', code))
-        self.assertGreater(len(asked), 30)
+        self.assertGreater(len(asked), 20)
         for language in i18n.available():
             with open(os.path.join(os.path.dirname(i18n.__file__), language + ".json"), encoding="utf-8") as file:
                 have = json.load(file)
             for key in asked:
                 self.assertIn("tb_" + key, have, language)
         self.assertEqual((tasks.clean("peek", False), tasks.clean("sign", "dot"), tasks.clean("sign", "x"), tasks.clean("launchers", "x")), (("peek", False), ("sign", "dot"), None, None))
+
+    def test_a_program_is_ended_with_all_that_it_started(self):
+        from tuxstyle import ending
+        known = {1: (0, "systemd"), 5: (1, "plasmashell"), 10: (5, "bwrap"), 11: (10, "chrome"), 12: (11, "chrome"), 20: (5, "kate"), 30: (5, "steam"), 31: (30, "steamwebhelper"), 32: (31, "steamwebhelper"), 33: (30, "reaper"),
+                 40: (33, "game.exe"), 41: (1, "wineserver")}
+        home = {40: b"/p/1", 41: b"/p/1"}.get
+        self.assertEqual(ending.family(11, known, home), [10, 11, 12])
+        self.assertEqual(ending.family(20, known, home), [20])
+        self.assertEqual(set(ending.family(32, known, home)), {30, 31, 32, 33, 40})
+        self.assertEqual(set(ending.family(40, known, home)), {40, 41})
+        for never in (1, 5, 99):
+            self.assertEqual(ending.family(never, known, home), [])
+        stuck = subprocess.Popen([sys.executable, "-c", "import signal,time,subprocess; signal.signal(15, signal.SIG_IGN); subprocess.Popen(['sleep','60']); print(1, flush=True); time.sleep(60)"], stdout=subprocess.PIPE)
+        stuck.stdout.readline()
+        self.assertTrue(ending.end(stuck.pid, .3))
+        self.assertEqual(stuck.wait(3), -9)
+        stuck.stdout.close()
+
+    def test_the_menus_of_the_programs_follow_the_mode(self):
+        from tuxstyle import contexts
+        look = json.dumps({"curve": 18, "edge": "#112233", "edge_w": 2, "paper": "", "under": .8})
+        self.assertEqual(contexts.conf(look, .9, "breeze").splitlines(), ["[Menus]", "on=true", "base=breeze", "curve=18", 'edge="#112233"', "edge_w=2", 'paper=""', "under=0.9"])
+        self.assertEqual(contexts.paths("/a:/b", "/x", True), "/x:/a:/b")
+        self.assertEqual(contexts.paths("/x:/a", "/x", False), "/a")
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertTrue(contexts.script(folder, "/x"))
+            self.assertFalse(contexts.script(folder, "/x"))
+            self.assertTrue(contexts.tell(folder, "a"))
+            contexts.drop(folder, os.path.join(folder, "none"))
+            self.assertFalse(os.path.exists(os.path.join(folder, contexts.SCRIPT)))
 
     def test_the_menu_that_left_the_bar_is_remembered_in_its_place(self):
         from tuxstyle import start

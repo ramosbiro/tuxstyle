@@ -14,7 +14,7 @@ import time
 
 from gi.repository import Gio, GLib
 
-from . import __version__, corner, effects, forecast, gtk, icons, layout, overlays, plasma, sizes, start, tasks, windows
+from . import __version__, contexts, corner, effects, forecast, gtk, icons, layout, overlays, plasma, sizes, start, tasks, windows
 from .modes import HAZE, clean, highlight, main, own_buttons
 from .modes import menus as around
 from .modes import windows as wanted
@@ -98,6 +98,7 @@ class Desktop:
     def font(self, mode): pass
     def moves(self, mode, before): pass
     def haze(self, mode): pass
+    def popups(self, mode): pass  # the context menus, where they are ours
     def restore(self, before): pass
     def settled(self, exact=False): pass
     def drawn(self): return __version__
@@ -164,6 +165,7 @@ class Desktop:
             self.frames(mode, code)
         if any(mode[key] is not None for key in (*HAZE, "ctx_o")):
             self.haze(mode)
+        self.popups(mode)
         if mode["moves"] and "moves" in self.can:
             self.moves(mode, before)
         self.settled()
@@ -213,7 +215,7 @@ class Plasma(Desktop):
         super().__init__()
         self._readc, self._writec = _tool("kreadconfig6", "kreadconfig5"), _tool("kwriteconfig6", "kwriteconfig5")
         self.styles = os.path.join(self.data, "plasma", "desktoptheme")
-        self.can = (*self.can, "corner", *(("own_start", "own_tasks") if (self._readc or "").endswith("6") else ()), "ctx_o", *(HAZE if self._plugin(GLASSY) else HAZE[2:]))  # the blur of KWin itself only takes the menus and the bar
+        self.can = (*self.can, "corner", *(("own_start", "own_tasks") if (self._readc or "").endswith("6") else ()), *(("own_contexts",) if (self._readc or "").endswith("6") and contexts.there() else ()), "ctx_o", *(HAZE if self._plugin(GLASSY) else HAZE[2:]))  # the blur of KWin itself only takes the menus and the bar
 
     def get(self, file, group, key):
         found = _run(self._readc, "--file", file, "--group", group, "--key", key) if self._readc else None
@@ -644,6 +646,8 @@ class Plasma(Desktop):
         if os.path.isdir(self._forecast()) and forecast.write(self._forecast()) and not os.path.isdir(self._helper()):
             self._reload()
         made = [write(folder) for folder, write in ((self._helper(), sizes.write), (self._start(), start.write), (self._tasks(), tasks.write)) if os.path.isdir(folder)]
+        if self._dressed() and contexts.there() and contexts.write(self._menus()):
+            made.append(True)
         if any(made):
             self._reload()
         super().renew(config)
@@ -776,6 +780,54 @@ class Plasma(Desktop):
     def tasks(self, on=None, was=None, change=None, mode=None):
         """The same for the programs of the bar."""
         return self._ours_on_bar(tasks, self._tasks(), {"look": self._started(mode)["look"]} if mode else {}, on, was, change)
+
+    def popups(self, mode):
+        if self._dressed():
+            self._tell_menus(mode)
+
+    def _menus(self): return os.path.join(self.data, "tuxstyle-qt")
+
+    def _dressed(self): return os.path.isdir(self._menus())
+
+    def contexts(self, on=None, was=None, change=None, mode=None):
+        """The context menus of every Qt 6 program in the look of the mode, or as they were: what there is now, and the style of before."""
+        config, folder, style = GLib.get_user_config_dir(), self._menus(), self.get("kdeglobals", "KDE", "widgetStyle")
+        if on and not contexts.there():
+            return {"on": self._dressed(), "some": False}
+        if on:
+            contexts.write(folder)
+            contexts.script(config, folder)
+            self._tell_menus(mode or {}, style if style != contexts.NAME else (was or {}).get("was") or "")
+            self.set("kdeglobals", "KDE", "widgetStyle", contexts.NAME)
+        elif on is False and self._dressed():
+            self.set("kdeglobals", "KDE", "widgetStyle", (was or {}).get("was") or "")
+            contexts.drop(config, folder)
+        if on is not None:
+            self._plugin_path(folder, on)
+            self._say("/KGlobalSettings", "org.kde.KGlobalSettings", "notifyChange", GLib.Variant("(ii)", (2, 0)))  # the style is another one
+            self._reload()  # the programs that the bar opens learn it from the bar
+        return {"on": self._dressed(), "some": True, "was": style if style != contexts.NAME else ""}
+
+    def _tell_menus(self, mode, base=None):
+        """The look of the mode for the menus; the programs that are open read it with the next menu."""
+        mode, config = clean(mode), GLib.get_user_config_dir()
+        if base is None:
+            try:
+                with open(os.path.join(config, "tuxstyle", "menus.conf"), encoding="utf-8") as file:
+                    base = (re.findall(r"(?m)^base=(.*)$", file.read()) or [""])[0]
+            except OSError:
+                base = ""
+        level = next((mode[key] for key in ("ctx_o", "bar") if mode[key] is not None), 90)  # the same ground as the bar, unless the mode says another one
+        contexts.tell(config, contexts.conf(self._started(mode)["look"], level / 100, base or "breeze"))
+
+    @staticmethod
+    def _plugin_path(folder, on):
+        """Where Qt looks for its parts, for what opens from now on, without leaving the session."""
+        found = _run("systemctl", "--user", "show-environment")
+        now = (re.findall(r"(?m)^QT_PLUGIN_PATH=(.*)$", found.stdout if found else "") or [os.environ.get("QT_PLUGIN_PATH", "")])[0]
+        new = contexts.paths(now, folder, on)
+        _run("systemctl", "--user", *(["set-environment", "QT_PLUGIN_PATH=" + new] if new else ["unset-environment", "QT_PLUGIN_PATH"]))
+        Plasma._bus("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "UpdateActivationEnvironment", GLib.Variant("(a{ss})", ({"QT_PLUGIN_PATH": new},)))
 
     def _ours_on_bar(self, part, folder, dressed, on, was, change):
         told = None

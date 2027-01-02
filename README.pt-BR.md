@@ -36,6 +36,10 @@ Os aplicativos da barra, também no KDE Plasma: janelas ao vivo ao passar o mous
 
 ![A barra de tarefas do TuxStyle: duas janelas de um aplicativo, ao vivo, e as opções](docs/img/bar.webp)
 
+## Menus de contexto também
+
+Os menus dos programas em Qt 6, da área de trabalho e da barra usam a borda, a curva e o fundo do modo, com linhas mais altas no toque. Na barra de tarefas, cada programa aberto pode ser fechado ou, quando não responde, encerrado.
+
 ## Texto, como num editor
 
 Fonte, tamanho, negrito e itálico. A cor e a opacidade das letras, a sombra, o brilho e o contorno, cada um com sua cor e intensidade. No KDE Plasma vale para todas as janelas, barras de título e menus.

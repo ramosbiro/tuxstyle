@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.0 (2027-01-01)
+
+- **Context menus of our own, on KDE Plasma.** Turn them on in Menus, Context menu: the menus of every program made with Qt 6, and the ones of the desktop and the bar, have the border, the curve and the background of the mode. Lines get taller when a finger opens them. Everything else in the programs stays as it was, and one button gives the ones of the system back.
+- **End task**, in the options of an open program on our task bar: it ends the program with all its windows, also when it does not answer.
+- The options of a program on our task bar are shorter: what the program offers, a new window, keeping it on the bar, closing it and ending it. How the bar works is in one place, Bar settings, that opens TuxStyle.
+- The page Notification area is now **Bar buttons**: each button that is loose on the bar can be kept there, behind the arrow beside the clock, or hidden.
+- `tuxstyle --contexts on|off` and `--end PID` do the same without the window.
+
 ## 0.15.1 (2027-01-01)
 
 - Fixed: with a size chosen for the icons of the bar, the programs of our task bar could be missing after Plasma started again.

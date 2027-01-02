@@ -1,0 +1,11 @@
+# The menus of every Qt 6 program in the look of the mode in use. Made with the oldest Qt there is, it works with the newer ones.
+cmake_minimum_required(VERSION 3.22)
+project(tuxstyle-menus LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_AUTOMOC ON)
+find_package(Qt6 REQUIRED COMPONENTS Widgets)
+add_library(tuxstyle MODULE menus.cpp)
+target_compile_options(tuxstyle PRIVATE -Wall -Wextra -O2)
+target_link_options(tuxstyle PRIVATE -static-libstdc++ -static-libgcc -s)
+target_link_libraries(tuxstyle PRIVATE Qt6::Widgets)
+set_target_properties(tuxstyle PROPERTIES PREFIX "" CXX_VISIBILITY_PRESET hidden)

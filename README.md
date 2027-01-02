@@ -36,6 +36,10 @@ The programs of the bar, also on KDE Plasma: their windows live when the mouse i
 
 ![The task bar of TuxStyle: two windows of a program, live, and its options](docs/img/bar.webp)
 
+## Context menus too
+
+The menus of the programs made with Qt 6, of the desktop and of the bar take the border, the curve and the background of the mode, and get taller lines under a finger. On the task bar, each open program can be closed or, when it does not answer, ended.
+
 ## Writing, like in a word processor
 
 Font, size, bold and italic. The color and the opacity of the letters, their shadow, glow and outline, each one with its color and strength. On KDE Plasma it goes for every window, title bar and menu.

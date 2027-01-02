@@ -23,7 +23,7 @@ for version in ("4.1", "4.0"):
         continue
 from gi.repository import WebKit2  # noqa: E402
 
-from . import APP_ID, __version__, corner, desktop, effects, i18n, icons, modes, start, tasks, tray, update  # noqa: E402
+from . import APP_ID, __version__, contexts, corner, desktop, effects, i18n, icons, modes, start, tasks, tray, update  # noqa: E402
 from .config import Config, colours  # noqa: E402
 from .update import Updater, lasting, timer  # noqa: E402
 
@@ -263,6 +263,10 @@ class App(Gtk.Application):
         """The same for the programs of the bar."""
         self._ours("tasks", tasks, what)
 
+    def _do_contexts(self, what):
+        """The same for the context menus of the programs."""
+        self._ours("contexts", contexts, what)
+
     def _ours(self, name, part, what):
         on, change = what.get("on") if isinstance(what.get("on"), bool) else None, dict(filter(None, (part.clean(*one) for one in (what.get("set") or {}).items())))
 
@@ -298,7 +302,7 @@ class App(Gtk.Application):
         def work():
             if was:
                 self.desktop.corner(None, was)
-            for name, part in (("start", start), ("tasks", tasks)):
+            for name, part in (("start", start), ("tasks", tasks), ("contexts", contexts)):
                 if self.config[name].get("on"):
                     part.swap(self.config, self.desktop, False)
             self.desktop.back(self.config["before"])
