@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.15.0 (2027-01-01)
+
+- **A task bar of our own, on KDE Plasma.** Turn it on in Bar, Position: the programs of the bar are drawn by TuxStyle, with the ones that were fixed there, and one button gives the ones of Plasma back.
+  - **The windows of each program, live**, when the mouse is over it. A program with many windows shows all of them with a touch, and what is playing has its buttons there too.
+  - **Options in the style of the theme**, with the same border, curve and background as the bar: what the program itself offers, its recent files, the window, the desktop. Hold to open them, and keep holding to move the program.
+  - **A line for each window**, longer in the one in use; it can be a dot, or nothing.
+  - **The number of notices** since the program was last in use, on its icon, and how far a copy or a download is, under it.
+  - A file dragged to a program opens in it, and a program dragged from the start menu of Plasma or the desktop stays on the bar.
+- With a size chosen for the icons of the bar, what is beside the clock stays at its end, also on a bar without spacers.
+- Fixed: changing the mode, or going back, could mix up the order of the bar when something on it had been replaced in the meantime.
+- Long words no longer go over one another in the buttons of the page of the start menu.
+- `tuxstyle --tasks on|off` does the same without the window.
+
 ## 0.14.0 (2027-01-01)
 
 - **The start menu has the same background as the bar**: the same color and the same opacity, so the two look like one piece. It can also follow the other menus, as before.

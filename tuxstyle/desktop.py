@@ -14,7 +14,7 @@ import time
 
 from gi.repository import Gio, GLib
 
-from . import __version__, corner, effects, forecast, gtk, icons, layout, overlays, plasma, sizes, start, windows
+from . import __version__, corner, effects, forecast, gtk, icons, layout, overlays, plasma, sizes, start, tasks, windows
 from .modes import HAZE, clean, highlight, main, own_buttons
 from .modes import menus as around
 from .modes import windows as wanted
@@ -213,7 +213,7 @@ class Plasma(Desktop):
         super().__init__()
         self._readc, self._writec = _tool("kreadconfig6", "kreadconfig5"), _tool("kwriteconfig6", "kwriteconfig5")
         self.styles = os.path.join(self.data, "plasma", "desktoptheme")
-        self.can = (*self.can, "corner", *(("own_start",) if (self._readc or "").endswith("6") else ()), "ctx_o", *(HAZE if self._plugin(GLASSY) else HAZE[2:]))  # the blur of KWin itself only takes the menus and the bar
+        self.can = (*self.can, "corner", *(("own_start", "own_tasks") if (self._readc or "").endswith("6") else ()), "ctx_o", *(HAZE if self._plugin(GLASSY) else HAZE[2:]))  # the blur of KWin itself only takes the menus and the bar
 
     def get(self, file, group, key):
         found = _run(self._readc, "--file", file, "--group", group, "--key", key) if self._readc else None
@@ -643,7 +643,7 @@ class Plasma(Desktop):
         """After an update, of TuxStyle or of the round corners, the windows are drawn again as they were asked for."""
         if os.path.isdir(self._forecast()) and forecast.write(self._forecast()) and not os.path.isdir(self._helper()):
             self._reload()
-        made = [write(folder) for folder, write in ((self._helper(), sizes.write), (self._start(), start.write)) if os.path.isdir(folder)]
+        made = [write(folder) for folder, write in ((self._helper(), sizes.write), (self._start(), start.write), (self._tasks(), tasks.write)) if os.path.isdir(folder)]
         if any(made):
             self._reload()
         super().renew(config)
@@ -767,25 +767,33 @@ class Plasma(Desktop):
 
     def _start(self): return os.path.join(self.data, "plasma", "plasmoids", start.NAME)
 
+    def _tasks(self): return os.path.join(self.data, "plasma", "plasmoids", tasks.NAME)
+
     def start(self, on=None, was=None, change=None, mode=None):
         """Our own start menu: what it shows now. on: it takes the place of the one of Plasma, or gives it back; told: what left."""
+        return self._ours_on_bar(start, self._start(), self._started(mode) if mode else {}, on, was, change)
+
+    def tasks(self, on=None, was=None, change=None, mode=None):
+        """The same for the programs of the bar."""
+        return self._ours_on_bar(tasks, self._tasks(), {"look": self._started(mode)["look"]} if mode else {}, on, was, change)
+
+    def _ours_on_bar(self, part, folder, dressed, on, was, change):
         told = None
-        known = os.path.isdir(self._start())
-        if on and start.write(self._start()) and known:  # a new one is found at once; only another version needs the bar to start again
+        known = os.path.isdir(folder)
+        if on and part.write(folder) and known:  # a new one is found at once; only another version needs the bar to start again
             self._reload()
         if on is not None:
-            dressed = self._started(mode) if on and mode else {}
             try:
-                told = json.loads(self._plasma(layout.ask(start.SWAP, {**(was or {}), "on": on, "set": dressed})) or "null")
+                told = json.loads(self._plasma(layout.ask(part.SWAP, {**(was or {}), "on": on, "set": dressed if on else {}})) or "null")
             except ValueError:
                 pass
             time.sleep(.6)
             if told and self._plasma(layout.WHOLE).strip() == "no":
                 self._reload()
         elif change:
-            self._plasma(layout.ask(start.SET, change))
+            self._plasma(layout.ask(part.SET, change))
         try:
-            return {**json.loads(self._plasma(start.READ)), "told": told}
+            return {**json.loads(self._plasma(part.READ)), "told": told}
         except ValueError:
             return None
 
@@ -839,6 +847,8 @@ class Plasma(Desktop):
                 self._reload()
         if os.path.isdir(self._start()):
             self._plasma(layout.ask(start.SET, self._started(mode)))
+        if os.path.isdir(self._tasks()):
+            self._plasma(layout.ask(tasks.SET, {"look": self._started(mode)["look"]}))
         was = self._come_out(mode["edge"])
         edge = self._plasma(layout.ask(layout.CHANGE, {**{key: mode[key] for key in (*layout.KEYS, *layout.SIZES)}, "ground": around(mode)["skin"] or "", "ours": forecast.NAME if os.path.isdir(self._forecast()) else "", "float": mode["float"], "wide": mode["menu_w"], "high": mode["menu_h"], "apart": apart, "names": icons.programs.where(self.theme), "desk": layout.desk_size(size) if size else None}))
         self._hide(layout.HIDING.get(mode["hide"], was), was)

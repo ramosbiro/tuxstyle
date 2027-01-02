@@ -7,6 +7,7 @@ tuxstyle --apply MODE    colorful, dark, light or the name of one of yours, with
 tuxstyle --back          the system goes back to how it was
 tuxstyle --list          the modes
 tuxstyle --start on|off  the start menu of TuxStyle, or the one of Plasma
+tuxstyle --tasks on|off  the programs of the bar: the ones of TuxStyle, or the ones of Plasma
 tuxstyle --page PAGE     opens the window in a page, such as menus/start
 tuxstyle --tray          the icon in the notification area
 tuxstyle --update        looks for a new version
@@ -42,8 +43,8 @@ def main():
         return 0
     if words[:1] == ["--tray"]:
         return _tray()
-    if words[:1] and words[0] in ("--apply", "--back", "--list", "--start", "--update", "--renew"):
-        from . import desktop, modes, start, update
+    if words[:1] and words[0] in ("--apply", "--back", "--list", "--start", "--tasks", "--update", "--renew"):
+        from . import desktop, modes, start, tasks, update
         from .config import Config
         config = Config()
         screen = desktop.session()
@@ -60,18 +61,20 @@ def main():
         if not screen:
             print("tuxstyle: there is no desktop open to work on", file=sys.stderr)
             return 1
-        if words[0] == "--start":
-            if words[1:] not in (["on"], ["off"]) or "own_start" not in desktop.find().can:
+        if words[0] in ("--start", "--tasks"):
+            part = start if words[0] == "--start" else tasks
+            if words[1:] not in (["on"], ["off"]) or "own_" + words[0][2:] not in desktop.find().can:
                 print(HELP, file=sys.stderr)
                 return 2
-            return 0 if start.swap(config, desktop.find(), words[1] == "on", config["worn"] or None)["on"] == (words[1] == "on") else 1
+            return 0 if part.swap(config, desktop.find(), words[1] == "on", config["worn"] or None)["on"] == (words[1] == "on") else 1
         if words[0] == "--back":
             if config["before"]:
                 own = desktop.find()
                 if config["corner"]:
                     own.corner(None, config["corner"])
-                if config["start"].get("on"):
-                    start.swap(config, own, False)
+                for name, part in (("start", start), ("tasks", tasks)):
+                    if config[name].get("on"):
+                        part.swap(config, own, False)
                 own.back(config["before"])
                 config.change(before={}, worn={}, corner={})
             return 0

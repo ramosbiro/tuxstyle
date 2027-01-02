@@ -1,0 +1,13 @@
+{
+ "KPackageStructure": "Plasma/Applet",
+ "KPlugin": {
+  "Id": "io.github.ramosbiro.tuxstyle.taskmanager",
+  "Name": "TuxStyle: task bar",
+  "Icon": "preferences-system-windows",
+  "Category": "Windows and Tasks",
+  "License": "GPL-3.0-or-later",
+  "EnabledByDefault": true
+ },
+ "X-Plasma-API-Minimum-Version": "6.0",
+ "X-Plasma-Provides": ["org.kde.plasma.multitasking"]
+}

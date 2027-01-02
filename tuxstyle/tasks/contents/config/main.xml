@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"><kcfgfile name=""/><group name="General">
+  <entry name="launchers" type="StringList"><default></default></entry>
+  <entry name="fill" type="Bool"><default>true</default></entry>
+  <entry name="sign" type="String"><default>line</default></entry>
+  <entry name="together" type="Bool"><default>true</default></entry>
+  <entry name="peek" type="Bool"><default>true</default></entry>
+  <entry name="here" type="Bool"><default>true</default></entry>
+  <entry name="screen" type="Bool"><default>false</default></entry>
+  <entry name="wheel" type="Bool"><default>true</default></entry>
+  <entry name="ground" type="String"><default>bar</default></entry>
+  <entry name="look" type="String"><default>{}</default></entry>
+  <entry name="language" type="String"><default></default></entry>
+</group></kcfg>

@@ -276,7 +276,7 @@ PlasmoidItem {
     function sizeBar() {
         const row = boxOf(tasks)?.parent;
         if (!row) return;
-        if (!even || stood !== tasks.vertical) { if (held.size) letGo(); stood = tasks.vertical; sizePeek(); if (!even) return; }  // on another side, what was held belongs to the other direction
+        if (!even || stood !== tasks.vertical) { if (held.size) letGo(); if (tasks.step) tasks.step = 0; stood = tasks.vertical; sizePeek(); if (!even) return; }  // on another side, what was held belongs to the other direction
         const up = tasks.vertical, long = up ? "height" : "width", thick = up ? row.width : row.height, single = [], others = [];
         let count = 0, fixed = 0;
         for (const box of row.children) {
@@ -310,7 +310,10 @@ PlasmoidItem {
             // The words beside an icon (the temperature) are as large as the ones of the clock, and not as the bar.
             each(box.applet, one => { if (one.fontSizeMode !== undefined && one.contentHeight !== undefined && one.fontSizeMode !== Text.FixedSize) keep(one, "font.pixelSize", Math.max(7, Math.round(size * .56))); });
         }
-        if (tasks.iconsOnly) { let n = 0; each(tasks, one => { if (one.inPopup === false && one.smartLauncherItem !== undefined) { if (one.visible) n++; return false; } }); for (const key of ["minimum", "preferred", "maximum"]) keep(boxOf(tasks), "Layout." + key + (up ? "Height" : "Width"), Math.ceil(n * cell)); }
+        if (tasks.iconsOnly) { let n = 0; each(tasks, one => { if (one.inPopup === false && one.smartLauncherItem !== undefined) { if (one.visible) n++; return false; } }); if (tasks.step !== undefined) tasks.step = cell;
+            // ours knows how far apart its icons are, so it can have the rest of the bar when nothing else asks for it: what comes after it stays at the other end
+            const rest = tasks.step !== undefined && tasks.plasmoid.configuration.fill && ![...row.children].some(one => one.visible && one.applet?.plasmoid?.pluginName === "org.kde.plasma.panelspacer" && one.applet.plasmoid.configuration.expanding);
+            for (const key of ["minimum", "preferred", "maximum"]) keep(boxOf(tasks), "Layout." + key + (up ? "Height" : "Width"), rest && key === "maximum" ? null : Math.ceil(n * cell)); }
         for (const box of row.children) if (/digitalclock/.test(box.applet?.plasmoid?.pluginName || "")) { const own = box.applet.plasmoid.configuration, points = Math.max(4, Math.round(size * .56 * 72 / (Screen.pixelDensity * 25.4 || 96))); if (own.fontSize !== points) own.fontSize = points; if (own.autoFontAndSize) { own.fontFamily = Kirigami.Theme.defaultFont.family; own.fontWeight = Kirigami.Theme.defaultFont.weight; own.autoFontAndSize = false; } }
     }
     // Plasma works out how wide the icons of the bar are only when it starts, sometimes before the bar has its size: then they stay
@@ -336,7 +339,7 @@ PlasmoidItem {
         asked = want;
     }
     Binding { target: root.tasks; property: "Layout.minimumWidth"; value: root.asked; when: root.tasks !== null && root.asked > 0; restoreMode: Binding.RestoreBindingOrValue }
-    Component.onDestruction: { asked = 0; sign?.destroy(); letGo(true); }
+    Component.onDestruction: { asked = 0; if (tasks?.step) tasks.step = 0; sign?.destroy(); letGo(true); }
     Timer { interval: 1500; running: true; repeat: true; onTriggered: root.widen() }
     function smallest(list) { let least = 0; each(list, one => { if (one.inPopup === false && one.smartLauncherItem !== undefined) { if (one.visible && one.width > 0) least = least ? Math.min(least, one.width) : one.width; return false; } }); return least; }
     Timer { interval: 5000; running: root.looked < 4; repeat: true; onTriggered: { root.looked++; if (!root.tasks) root.find(); root.mend(); } }

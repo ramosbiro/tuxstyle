@@ -444,6 +444,20 @@ function ownStart() {
   }
   return card(t("st_own"), make("small", { textContent: t(S.begin.on ? "st_own_where" : "st_own_note") }), ...parts, go);
 }
+/* The programs of the bar, ours or the ones of Plasma. */
+function ownTasks() {
+  if (!S.can.includes("own_tasks")) return null;
+  if (!S.row) { if (!S.rowing) { S.rowing = true; ask({ do: "tasks" }); } return null; }
+  if (!S.row.some) return null;
+  const busy = S.rowing, go = make("button", { type: "button", className: "wide", disabled: busy, textContent: t(S.row.on ? "tb_own_plain" : "tb_own_use"), onclick: () => { S.rowing = true; go.disabled = true; ask({ do: "tasks", on: !S.row.on }); } });
+  const parts = [], set = now => { Object.assign(S.row, now); ask({ do: "tasks", set: now }); };
+  if (S.row.on) {
+    const pick = make("select", { ariaLabel: t("tb_sign"), onchange: () => set({ sign: pick.value }) }, ...["line", "dot", "none"].map(one => make("option", { value: one, textContent: t("tb_sign_" + one) }))); pick.value = S.row.sign;
+    parts.push(make("label", { className: "switch" }, make("span", { textContent: t("tb_sign") }), pick), make("div", { className: "several" }, ...["together", "peek", "here", "screen", "wheel"].map(key => {
+      const b = make("button", { type: "button", className: "word", textContent: t("tb_set_" + key), onclick: () => { set({ [key]: !S.row[key] }); b.setAttribute("aria-pressed", S.row[key]); } }); b.setAttribute("aria-pressed", S.row[key]); return b; })));
+  }
+  return card(t("tb_own"), ...(S.row.on ? [] : [make("small", { textContent: t("tb_own_note") })]), ...parts, go);
+}
 /* The weather may not be on the bar: then it is said that it will be put there. Where there is none, ours is installed with one press. */
 function sky() {
   if (S.weather === "missing" && S.can.includes("weather")) {
@@ -488,7 +502,7 @@ const TABS = {
     border: ["s_edge", () => pick2(colours("hem", t("hem"), [["", t("sys")], ["none", t("none")], ["auto", t("same")]]), S.mode.hem !== "none" && slider("hem_w", t("width"), 1, 6, 1, 1, " px"), S.mode.hem !== "none" && slider("hem_o", t("opacity"), 0, 100, 1, 100, "%", "reset"))],
     curve: ["curve", () => [slider("curve", t("curve"), 0, 28, 1, 16, " px")]] }],
   bar: ["desktop-bar", "t_bar", {
-    place: ["s_place", () => [slider("thick", t("thick"), 16, 128, 1, 44, " px"), slider("apps", t("apps"), 8, 120, 1, 32, " px"), slider("gap", t("gap"), 0, 60, 1, 10, " px"),
+    place: ["s_place", () => [...pick2(ownTasks()), slider("thick", t("thick"), 16, 128, 1, 44, " px"), slider("apps", t("apps"), 8, 120, 1, 32, " px"), slider("gap", t("gap"), 0, 60, 1, 10, " px"),
       choices("edge", t("edge"), [["", t("sys"), SMALL[""]], ...["bottom", "top", "left", "right"].map(e => [e, t("e_" + e), SMALL[e]])]), choices("float", t("float"), [["", t("sys"), SMALL[""]], ["yes", t("f_yes"), SMALL.f_yes], ["no", t("f_no"), SMALL.f_no]]), choices("align", t("align"), sides("a_")),
       choices("hide", t("hide"), [["", t("sys"), SMALL[""]], ["no", t("h_no"), SMALL.bottom], ["on", t("h_on"), SMALL.h_on], ["windows", t("h_windows"), SMALL.h_windows]]), choices("peek", t("peek"), [["", t("p_icon"), SMALL.p_icon], ["line", t("p_line"), SMALL.p_line], ["dot", t("p_dot"), SMALL.p_dot], ["none", t("none"), SMALL.p_none]]), sky()].filter(Boolean)],
     ground: ["ground", () => [slider("bar", t("bar"), 0, 100, 1, 85, "%"), haze("gl_bar", "bar", "t_bar"), colours("skin", t("skin"), [["", t("sys")], ["auto", t("same")]])]],
@@ -817,6 +831,7 @@ window.tuxstyle = { receive(what) {
   if ("changed" in what) S.changed = what.changed;
   if (what.state) { S.said = what.state; }
   if ("start" in what) { S.begin = what.start; S.beginning = false; if (S.tab === "menus" && partOf("menus") === "start") controls(); }
+  if ("tasks" in what) { S.row = what.tasks; S.rowing = false; if (S.tab === "bar" && partOf("bar") === "place") controls(); }
   if ("corner" in what) {
     if (what.corner && S.corner) { const at = S.corner.map(one => one[0]); what.corner.sort((a, b) => (at.indexOf(a[0]) + 1 || 999) - (at.indexOf(b[0]) + 1 || 999)); }  // nothing jumps under the finger
     S.corner = what.corner; S.cornered = what.cornered; S.cornering = false; if (S.tab === "bar" && partOf("bar") === "corner") controls(); }

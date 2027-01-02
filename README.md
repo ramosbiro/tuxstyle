@@ -30,6 +30,12 @@ On KDE Plasma, TuxStyle brings its own start menu. Drag a program over another o
 
 ![The start menu of TuxStyle: favorites with groups, a group open, the options of a program and the list from A to Z](docs/img/start.webp)
 
+## A task bar of its own
+
+The programs of the bar, also on KDE Plasma: their windows live when the mouse is over them, options with the border and the curve of the theme, a line for each window, the number of notices on the icon and the progress of a copy under it. Hold a program to see its options, and keep holding to move it. One button gives back the one of Plasma.
+
+![The task bar of TuxStyle: two windows of a program, live, and its options](docs/img/bar.webp)
+
 ## Writing, like in a word processor
 
 Font, size, bold and italic. The color and the opacity of the letters, their shadow, glow and outline, each one with its color and strength. On KDE Plasma it goes for every window, title bar and menu.

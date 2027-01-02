@@ -21,6 +21,10 @@ install:
 	install -m644 tuxstyle/start/metadata.json $(APP)/start/
 	install -m644 tuxstyle/start/contents/ui/* $(APP)/start/contents/ui/
 	install -m644 tuxstyle/start/contents/config/* $(APP)/start/contents/config/
+	install -d $(APP)/tasks/contents/ui $(APP)/tasks/contents/config
+	install -m644 tuxstyle/tasks/metadata.json $(APP)/tasks/
+	install -m644 tuxstyle/tasks/contents/ui/* $(APP)/tasks/contents/ui/
+	install -m644 tuxstyle/tasks/contents/config/* $(APP)/tasks/contents/config/
 	sed 's|@datadir@|$(DATADIR)|' data/tuxstyle.in > $(DESTDIR)$(PREFIX)/bin/tuxstyle
 	chmod 755 $(DESTDIR)$(PREFIX)/bin/tuxstyle
 	install -Dm644 data/$(ID).desktop $(DESTDIR)$(DATADIR)/applications/$(ID).desktop

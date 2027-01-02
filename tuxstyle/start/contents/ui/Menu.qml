@@ -34,20 +34,7 @@ FocusScope {
     focus: true
 
     // the same surface as the bar: over the one of the popups, only what is missing to get to its opacity
-    Rectangle {
-        id: ground
-        readonly property real want: menu.look.bar ?? .94
-        readonly property real under: menu.look.under ?? .8
-        property point off
-        function place() { off = menu.mapToItem(null, 0, 0); }
-        visible: menu.conf.ground !== "popup"; z: -1
-        x: menu.edgeWidth - off.x; y: menu.edgeWidth - off.y
-        width: (menu.Window.window?.width ?? menu.width) - 2 * menu.edgeWidth; height: (menu.Window.window?.height ?? menu.height) - 2 * menu.edgeWidth
-        radius: Math.max(0, menu.curve - menu.edgeWidth)
-        color: Qt.alpha(menu.paper, want <= under ? 0 : 1 - (1 - want) / Math.max(.001, 1 - under))
-        onWidthChanged: place(); onHeightChanged: place(); onVisibleChanged: place()
-        Connections { target: menu.start; function onExpandedChanged() { Qt.callLater(ground.place); } }
-    }
+    Ground { visible: menu.conf.ground !== "popup"; look: menu.look; paper: menu.paper; line: menu.edgeWidth; curve: menu.curve }
 
     // the distance from the bar, only where Plasma leaves one
     Binding { target: menu.Window.window; property: "margin"; when: !!menu.Window.window && menu.Window.window.margin !== undefined; value: Plasmoid.containmentDisplayHints & PlasmaCore.Types.ContainmentPrefersFloatingApplets ? menu.conf.space : 0 }

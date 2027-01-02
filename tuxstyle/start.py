@@ -47,11 +47,12 @@ ours.forEach(([, w]) => { for (const [key, value] of Object.entries(M)) if (get(
 """
 
 
-def _texts():
+def texts(mark, apart):
+    """The words of a widget of ours: the ones that begin with `mark`, but not the ones that only the window uses."""
     out = {}
     for language in i18n.available():
         with open(os.path.join(os.path.dirname(i18n.__file__), language + ".json"), encoding="utf-8") as file:
-            out[language] = {key[3:]: value for key, value in json.load(file).items() if key.startswith("st_") and not key.startswith("st_own")}
+            out[language] = {key[3:]: value for key, value in json.load(file).items() if key.startswith(mark) and not key.startswith(apart)}
     return (".pragma library\nconst all = " + json.dumps(out, ensure_ascii=False, indent=0) + ";\n"
             "function of(name) { return all[name] || all[name.split(/[_-]/)[0]] || Object.entries(all).find(([key]) => key.split('_')[0] === name.split(/[_-]/)[0])?.[1] || all.en; }\n")
 
@@ -68,22 +69,29 @@ def drawings():
     return sorted(set(found.values()))
 
 
-def files():
-    """{where: what} of the whole widget."""
+def read(where):
+    """{where: what} of a folder of ours."""
     out = {}
-    for folder, _folders, names in os.walk(FROM):
+    for folder, _folders, names in os.walk(where):
         for name in names:
             with open(os.path.join(folder, name), encoding="utf-8") as file:
-                out[os.path.relpath(os.path.join(folder, name), FROM)] = file.read()
-    ui = os.path.join("contents", "ui", "")
-    out[ui + "texts.js"] = _texts()
+                out[os.path.relpath(os.path.join(folder, name), where)] = file.read()
+    return out
+
+
+def files():
+    """{where: what} of the whole widget."""
+    out, ui = read(FROM), os.path.join("contents", "ui", "")
+    out[ui + "texts.js"] = texts("st_", "st_own")
     out[ui + "icons.js"] = ".pragma library\nconst all = " + json.dumps(drawings()) + ";\n"
     return out
 
 
-def write(folder):
+def write(folder): return put(folder, files())
+
+
+def put(folder, made):
     """Whether something changed on the disk: then Plasma has to read it again."""
-    made = files()
     code = hashlib.sha256(json.dumps(made, sort_keys=True).encode()).hexdigest()
     try:
         with open(os.path.join(folder, "made"), encoding="utf-8") as file:
@@ -115,7 +123,7 @@ def moved(text, told):
     """What is remembered of the bar as it was, with the menu that is there now in the place of the one that left."""
     try:
         was = json.loads(text)
-        for rows in ((was.get("bar") or {}).get("order") or [], was.get("launch") or []):
+        for rows in ((was.get("bar") or {}).get("order") or [], was.get("launch") or [], (was.get("bar") or {}).get("fill") or []):
             for row in rows:
                 if row[0] == told["from"]:
                     row[0] = told["to"]

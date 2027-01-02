@@ -128,7 +128,14 @@ if (was) {
     if (!one && space) { one = was.addWidget("org.kde.plasma.panelspacer"); put(one, "expanding", true); }
     if (one) order.push(one);
   });
-  place([...order, ...have.filter(w => !known.includes(w.id) && !wide(w) && (M.sky || !isWeather(w) || get(w, "tuxstyle") !== "true"))]);
+  // what came to the bar after that stays beside the one it is beside now
+  const now = have.slice().sort((a, b) => a.index - b.index);
+  now.forEach((w, i) => {
+    if (known.includes(w.id) || wide(w) || !M.sky && isWeather(w) && get(w, "tuxstyle") === "true") return;
+    let at = -1; for (let j = i - 1; j >= 0 && at < 0; j--) at = order.findIndex(one => one.id === now[j].id);
+    order.splice(at + 1, 0, w);
+  });
+  place(order);
   M.bar.fill.forEach(([id, value]) => { const one = have.find(w => w.id === id); if (one) put(one, "fill", value !== "false"); });
 }
 const each = (list, act) => (list || []).forEach(([id, ...values]) => { let one = null; panels().forEach(p => { one = one || p.widgets().find(w => w.id === id); }); if (one) act(one, ...values); }), none = v => v === "" || v === "undefined";

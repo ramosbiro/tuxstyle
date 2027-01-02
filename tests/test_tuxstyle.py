@@ -431,6 +431,30 @@ class Writing(unittest.TestCase):
             for pair in asked:
                 self.assertIn("st_" + (pair[0] or pair[1]), have, language)
 
+    def test_the_task_bar_has_every_word_and_every_piece(self):
+        from tuxstyle import tasks
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertTrue(tasks.write(folder))
+            self.assertFalse(tasks.write(folder))
+        made, ui = tasks.files(), os.path.join("contents", "ui", "")
+        self.assertEqual(json.loads(made["metadata.json"])["KPlugin"]["Id"], tasks.NAME)
+        code = "".join(text for name, text in made.items() if name.endswith(".qml"))
+        for name, text in made.items():
+            if name.endswith(".qml"):
+                self.assertEqual(text.count("{"), text.count("}"), name)
+                self.assertNotRegex(text, r"\{ ?\.\.\.", name)  # Plasma does not read a spread object
+        for piece in re.findall(r"\b(Mark|Slim|Ground|Glance|Sheet|Windows|Task|Row_) \{", code):
+            self.assertIn(ui + piece + ".qml", made)
+        asked = {one for pair in re.findall(r'\bt\((?:\w+ \? )?"(\w+)"(?: : "(\w+)")?\)', code) for one in pair if one} | {"set_" + key for key in tasks.SWITCHES} | {"sign_" + one for one in tasks.SIGNS}
+        asked |= set(re.findall(r'flip\(R\.\w+, [\w.]+, "(\w+)"', code))
+        self.assertGreater(len(asked), 30)
+        for language in i18n.available():
+            with open(os.path.join(os.path.dirname(i18n.__file__), language + ".json"), encoding="utf-8") as file:
+                have = json.load(file)
+            for key in asked:
+                self.assertIn("tb_" + key, have, language)
+        self.assertEqual((tasks.clean("peek", False), tasks.clean("sign", "dot"), tasks.clean("sign", "x"), tasks.clean("launchers", "x")), (("peek", False), ("sign", "dot"), None, None))
+
     def test_the_menu_that_left_the_bar_is_remembered_in_its_place(self):
         from tuxstyle import start
         was = json.dumps({"bar": {"order": [[3, False], [5, False]]}, "launch": [[3, "", "", ""]]})

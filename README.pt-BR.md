@@ -30,6 +30,12 @@ No KDE Plasma, o TuxStyle traz o próprio menu iniciar. Um aplicativo arrastado 
 
 ![O menu iniciar do TuxStyle: favoritos com grupos, um grupo aberto, as opções de um aplicativo e a lista de A a Z](docs/img/start.webp)
 
+## Uma barra de tarefas própria
+
+Os aplicativos da barra, também no KDE Plasma: janelas ao vivo ao passar o mouse, opções com a borda e a curva do tema, uma linha para cada janela, o número de notificações no ícone e o andamento de uma cópia abaixo dele. Segure um aplicativo para ver as opções e continue segurando para mover. Um botão devolve a do Plasma.
+
+![A barra de tarefas do TuxStyle: duas janelas de um aplicativo, ao vivo, e as opções](docs/img/bar.webp)
+
 ## Texto, como num editor
 
 Fonte, tamanho, negrito e itálico. A cor e a opacidade das letras, a sombra, o brilho e o contorno, cada um com sua cor e intensidade. No KDE Plasma vale para todas as janelas, barras de título e menus.

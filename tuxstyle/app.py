@@ -23,7 +23,7 @@ for version in ("4.1", "4.0"):
         continue
 from gi.repository import WebKit2  # noqa: E402
 
-from . import APP_ID, __version__, corner, desktop, effects, i18n, icons, modes, start, tray, update  # noqa: E402
+from . import APP_ID, __version__, corner, desktop, effects, i18n, icons, modes, start, tasks, tray, update  # noqa: E402
 from .config import Config, colours  # noqa: E402
 from .update import Updater, lasting, timer  # noqa: E402
 
@@ -257,14 +257,21 @@ class App(Gtk.Application):
 
     def _do_start(self, what):
         """Our own start menu: on, off, or one of its parts. What left the bar is remembered, and comes back with its settings."""
-        on, change = what.get("on") if isinstance(what.get("on"), bool) else None, dict(filter(None, (start.clean(*one) for one in (what.get("set") or {}).items())))
+        self._ours("start", start, what)
+
+    def _do_tasks(self, what):
+        """The same for the programs of the bar."""
+        self._ours("tasks", tasks, what)
+
+    def _ours(self, name, part, what):
+        on, change = what.get("on") if isinstance(what.get("on"), bool) else None, dict(filter(None, (part.clean(*one) for one in (what.get("set") or {}).items())))
 
         def work():
             if on is not None:
-                return start.swap(self.config, self.desktop, on, self.config["worn"] or None)
-            return self.desktop.start(change=change or None) or {"on": False, "some": False}
-        if not self._in_back(work, lambda found: self.tell(start=found or {"on": False, "some": False})):
-            GLib.timeout_add(300, lambda: self._do_start(what) and False)
+                return part.swap(self.config, self.desktop, on, self.config["worn"] or None)
+            return getattr(self.desktop, name)(change=change or None) or {"on": False, "some": False}
+        if not self._in_back(work, lambda found: self.tell(**{name: found or {"on": False, "some": False}})):
+            GLib.timeout_add(300, lambda: self._ours(name, part, what) and False)
 
     def _picture(self, name):
         """An icon of the system, by its name, for the page."""
@@ -291,8 +298,9 @@ class App(Gtk.Application):
         def work():
             if was:
                 self.desktop.corner(None, was)
-            if self.config["start"].get("on"):
-                start.swap(self.config, self.desktop, False)
+            for name, part in (("start", start), ("tasks", tasks)):
+                if self.config[name].get("on"):
+                    part.swap(self.config, self.desktop, False)
             self.desktop.back(self.config["before"])
             return True
 
